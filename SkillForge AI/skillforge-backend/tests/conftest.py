@@ -109,14 +109,34 @@ def gap_service(skill_dictionary):
     return SkillGapService(skill_dictionary)
 
 
+@pytest.fixture(scope="session")
+def seed_resources(seed_data):
+    from app.services.learning_path.relevance_scorer import Resource
+
+    return [
+        Resource(r["resource_id"], r["title"], r.get("description", ""), r["url"], r["resource_type"],
+                 r.get("source", ""), tuple(r.get("topics", [])), tuple(sorted(r["skills"])), r.get("estimated_hours"))
+        for r in seed_data.resources
+    ]
+
+
+@pytest.fixture(scope="session")
+def learning_service(skill_dictionary, embedding_service, seed_resources, gap_service):
+    from app.services.learning_path.service import LearningPathService
+
+    return LearningPathService(skill_dictionary, embedding_service, seed_resources, gap_service)
+
+
 @pytest.fixture
-def live_client(client, seeded, analyzer, gap_service):
+def live_client(client, seeded, analyzer, gap_service, learning_service):
     """TestClient with the seeded database and the real model-backed services plugged in."""
     app.state.resume_analyzer = analyzer
     app.state.skill_gap_service = gap_service
+    app.state.learning_path_service = learning_service
     yield client
     app.state.resume_analyzer = None
     app.state.skill_gap_service = None
+    app.state.learning_path_service = None
 
 
 @pytest.fixture

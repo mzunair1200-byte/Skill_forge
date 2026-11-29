@@ -1,6 +1,6 @@
 # SkillForge AI — Backend (FastAPI)
 
-Work in progress. Build plan: `../plan.md` (Phases 0–4 done).
+Work in progress. Build plan: `../plan.md` (Phases 0–5 done; next: connect the frontend).
 
 ## Setup (Windows, Python 3.14)
 
@@ -72,6 +72,8 @@ Every `/profiles/{id}/...` request needs the browser's session token in `X-Sessi
 
 | POST | `/api/profiles/{id}/skill-gap` | `{role_id}` → skill gap report: each role skill matched / partial / missing with priority (uses confirmed skills only). 404 unknown role |
 
-Resume and skill-gap endpoints answer 503 while the models are still loading.
+| POST | `/api/profiles/{id}/learning-path` | `{role_id}` → ordered learning plan: gap skills plus missing prerequisites, each with up to 3 relevance-checked resources (or `no_resources_found`). Reuses the latest gap report unless the skills changed |
+
+Resume, skill-gap and learning-path endpoints answer 503 while the models are still loading. Learning resources are read once at startup: restart the server after running `seed_db.py` again.
 
 Scoring weights and thresholds are in `app/config.py` (`ScoringConfig`). `T_PARTIAL` was calibrated to 0.55 on real skill pairs (see `../plan.md` progress log).
