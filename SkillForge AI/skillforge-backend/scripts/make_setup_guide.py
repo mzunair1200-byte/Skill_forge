@@ -118,7 +118,7 @@ def build() -> None:
     ]
     story += bullets([
         "1. Install the tools (Git, Python, Node.js)",
-        "2. Get the code from GitHub",
+        "2. Get the code (ZIP file or GitHub)",
         "3. Set up the backend (AI server) - first time only",
         "4. Start the backend",
         "5. Set up and start the frontend (website)",
@@ -147,16 +147,34 @@ def build() -> None:
                 "and close and reopen PowerShell.", "small")]
 
     # 2. Code
-    story += [p("2. Get the code from GitHub", "h1"),
+    story += [p("2. Get the code", "h1"),
+              p("Use <b>one</b> of the two options. Either way you end up with a folder called <b>Skill_forge</b> in "
+                "your Documents, and every later step is the same."),
+              p("Option A - from the ZIP file Zunair sent you", "h2"),
+              *bullets([
+                  "Save <b>SkillForge_AI.zip</b> to your <b>Documents</b> folder.",
+                  "Right-click it, choose <b>Extract All...</b>, set the destination to your <b>Documents</b> folder "
+                  "(remove anything Windows adds after <b>Documents</b>) and click <b>Extract</b>.",
+                  "You should now have <b>Documents\\Skill_forge</b> containing <b>README.md</b> and the "
+                  "<b>SkillForge AI</b> folder. If you got <b>Documents\\SkillForge_AI\\Skill_forge</b> instead, that "
+                  "is fine: use that path wherever this guide says Documents\\Skill_forge.",
+              ]),
+              p("Then open PowerShell and go into the folder:"),
+              code("cd $HOME\\Documents\\Skill_forge"),
+              note("The ZIP has only the project files. It does <b>not</b> contain the Python environment "
+                   "(.venv), node_modules, the database or the .env file: those are created on your laptop in "
+                   "steps 3-5, because they depend on the computer. Do not copy them from someone else's laptop.",
+                   warn=True),
+              p("Option B - with Git (gets updates later with git pull)", "h2"),
               p(f"The project is at <b>{REPO}</b>. Ask Zunair to add your GitHub account as a collaborator if the "
-                "repository is private. Then, in PowerShell, choose a folder (for example your Documents) and clone it:"),
+                "repository is private. Then, in PowerShell:"),
               code("cd $HOME\\Documents\n"
                    f"git clone {REPO}.git\n"
                    "cd Skill_forge"),
+              p("GitHub's <b>Code - Download ZIP</b> button also works (like option A), but the folder is then called "
+                "<b>Skill_forge-main</b>: rename it to <b>Skill_forge</b>.", "small"),
               p("Everything below happens inside this <b>Skill_forge</b> folder. Note that the project folder is called "
-                "<b>SkillForge AI</b> (with a space), so paths are always written in quotes."),
-              note("Without Git you can also click <b>Code - Download ZIP</b> on the GitHub page and unzip it. "
-                   "Git is better because you can pull updates later with <b>git pull</b>.")]
+                "<b>SkillForge AI</b> (with a space), so paths are always written in quotes.")]
 
     # 3. Backend setup
     story += [p("3. Set up the backend (first time only)", "h1"),
@@ -262,6 +280,11 @@ def build() -> None:
               code("cd \"$HOME\\Documents\\Skill_forge\\SkillForge AI\\skillforge-frontend\"\n"
                    "npm run dev"),
               p("To get the latest version of the code first:", "h2"),
+              p("<b>If you used the ZIP (option A):</b> stop both servers (Ctrl+C), extract the new ZIP to the same "
+                "Documents folder and choose <b>Replace the files in the destination</b>. Your .venv, node_modules and "
+                "database are kept because the ZIP doesn't contain them. Then run the commands below, skipping "
+                "<b>git pull</b>.", "small"),
+              p("<b>If you used Git (option B):</b> run all of these:", "small"),
               code("cd $HOME\\Documents\\Skill_forge\n"
                    "git pull\n"
                    "cd \"SkillForge AI\\skillforge-backend\"\n"
