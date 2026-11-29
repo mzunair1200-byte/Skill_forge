@@ -59,6 +59,10 @@ class SkillDictionary:
                 self._index.setdefault(normalize_text(alias), skill_id)
                 self._terms.append(SkillTerm(alias, skill_id, False))
         self.embeddings: np.ndarray | None = None
+        # One vector per surface form (name or alias) for matching unknown resume terms: short phrases compare
+        # much better against names ("Postgres DB" vs "PostgreSQL" = 0.89) than against descriptions (0.62).
+        self.term_embeddings: np.ndarray | None = None
+        self._term_skill_ids: list[str] = [t.skill_id for t in self._terms]
         self._row: dict[str, int] = {sid: i for i, sid in enumerate(self._order)}
 
     # ---------- construction ----------
@@ -75,9 +79,30 @@ class SkillDictionary:
             prerequisites.setdefault(p.skill_id, []).append(p.prerequisite_skill_id)
         return cls(skills, aliases, prerequisites)
 
+    @classmethod
+    def from_seed(cls, data) -> "SkillDictionary":
+        """Build straight from app.seed.SeedData (no database), e.g. for tests."""
+        skills = [
+            DictSkill(s["skill_id"], s["name"], s["category"], s.get("description", ""),
+                      tuple(s.get("topics", [])), bool(s.get("case_sensitive", False)))
+            for s in sorted(data.skills, key=lambda s: s["skill_id"])
+        ]
+        aliases = {a: s["skill_id"] for s in data.skills for a in s.get("aliases", [])}
+        prerequisites = {p["skill_id"]: list(p["requires"]) for p in data.prerequisites}
+        return cls(skills, aliases, prerequisites)
+
     def attach_embeddings(self, service: EmbeddingService) -> None:
-        """Pre-compute one unit vector per skill (row order = self._order)."""
+        """Pre-compute one unit vector per skill ("name: description") and one per name/alias."""
         self.embeddings = service.encode([self.skills[sid].embedding_text for sid in self._order])
+        self.term_embeddings = service.encode([t.text for t in self._terms])
+
+    def best_term_match(self, query_vector: np.ndarray) -> tuple[DictSkill, float] | None:
+        """Closest dictionary skill to a unit query vector, comparing against every name and alias."""
+        if self.term_embeddings is None or len(self._terms) == 0:
+            return None
+        scores = self.term_embeddings @ query_vector
+        best = int(np.argmax(scores))
+        return self.skills[self._term_skill_ids[best]], float(scores[best])
 
     # ---------- lookups ----------
 

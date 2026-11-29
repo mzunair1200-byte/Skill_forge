@@ -271,8 +271,9 @@ For each link: open it, confirm it is free, still online, in English, and actual
   - Redux ← state management
   - AWS ← ec2, s3, lambda
   - MongoDB ← nosql
-  - Figma ← adobe xd, sketch, wireframing
+  - Figma ← adobe xd, wireframing
   - Excel ← google sheets
+- [ ] **Removed on purpose (Phase 3)** because they are everyday words that caused false matches in resumes: spring (the season matched Spring Boot), cv (means résumé), rest, dash, render, sketch, charts, monitoring, documentation, tf, dl, spark, hive, chef, puppet. Check no other alias is an everyday word.
 - [ ] **Case-sensitive names**: C, Go, R, Swift only match resume text with exactly that capitalisation (so "go to market" is not the Go language).
 
 ## Sign-off

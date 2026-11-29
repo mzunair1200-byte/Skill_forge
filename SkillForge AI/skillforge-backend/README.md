@@ -1,6 +1,6 @@
 # SkillForge AI — Backend (FastAPI)
 
-Work in progress. Build plan: `../plan.md` (Phases 0–2 done).
+Work in progress. Build plan: `../plan.md` (Phases 0–3 done).
 
 ## Setup (Windows, Python 3.14)
 
@@ -44,7 +44,13 @@ If you change a table definition during development, delete `skillforge.db` and 
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Tests use a temporary database and upload folder, deleted afterwards. Tests that need the embedding model share one copy, loaded once per run (~40 s), so a full run takes about 1.5 minutes.
+Tests use a temporary database and upload folder, deleted afterwards. Tests that need the embedding model share one copy, loaded once per run (~40 s), so a full run takes about 2 minutes.
+
+Sample resumes for the tests (all fictional people) live in `tests/fixtures/resumes/`. To regenerate them:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\make_sample_resumes.py
+```
 
 ## API so far
 
@@ -60,3 +66,8 @@ Every `/profiles/{id}/...` request needs the browser's session token in `X-Sessi
 | GET | `/api/profiles/{id}/skills` | active skills |
 | PUT | `/api/profiles/{id}/skills` | `{skills: [...]}` full replace (removed skills are remembered) |
 | GET | `/api/roles` | career roles with `required_skills_count` (needs `seed_db.py`) |
+| POST | `/api/profiles/{id}/resume` | multipart field `file` (PDF/DOCX, ≤ 5 MB). 415 wrong type, 413 too big, 422 unreadable/password-protected |
+| POST | `/api/profiles/{id}/resume/analysis` | analyses the uploaded resume: `{ats_result, extracted_skills}` (full skill list after merging). 422 if too little text. The file is deleted afterwards |
+| GET | `/api/profiles/{id}/resume/analysis` | latest ATS result, 404 if none |
+
+Resume endpoints answer 503 while the models are still loading.

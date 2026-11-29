@@ -74,6 +74,42 @@ def embedding_service():
     return EmbeddingService(get_settings().embedding_model)
 
 
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "resumes"
+
+
+@pytest.fixture(scope="session")
+def skill_dictionary(seed_data, embedding_service):
+    from app.nlp.skill_dictionary import SkillDictionary
+
+    dictionary = SkillDictionary.from_seed(seed_data)
+    dictionary.attach_embeddings(embedding_service)
+    return dictionary
+
+
+@pytest.fixture(scope="session")
+def skill_extractor(skill_dictionary):
+    from app.config import get_settings
+    from app.main import load_spacy
+    from app.nlp.skill_extractor import SkillExtractor
+
+    return SkillExtractor(skill_dictionary, load_spacy(get_settings().spacy_model))
+
+
+@pytest.fixture(scope="session")
+def analyzer(skill_dictionary, skill_extractor, embedding_service):
+    from app.services.resume_analyzer.service import ResumeAnalyzerService
+
+    return ResumeAnalyzerService(skill_dictionary, skill_extractor, embedding_service)
+
+
+@pytest.fixture
+def live_client(client, seeded, analyzer):
+    """TestClient with the seeded database and the real resume analyzer plugged in."""
+    app.state.resume_analyzer = analyzer
+    yield client
+    app.state.resume_analyzer = None
+
+
 @pytest.fixture
 def profile_id(client) -> str:
     res = client.post("/api/profiles", json={}, headers=auth())

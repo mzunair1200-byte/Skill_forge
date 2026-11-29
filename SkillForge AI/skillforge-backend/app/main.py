@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import profiles, roles
+from app.api import profiles, resume, roles
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.errors import register_error_handlers
@@ -21,9 +21,18 @@ settings = get_settings()
 logger = logging.getLogger("skillforge")
 
 
+def load_spacy(model_name: str):
+    """spaCy pipeline used only for tokenising (PhraseMatcher); the heavy components are left out."""
+    import spacy
+
+    return spacy.load(model_name, exclude=["tok2vec", "tagger", "parser", "attribute_ruler", "lemmatizer", "ner"])
+
+
 def load_models(app: FastAPI) -> None:
-    """Build the in-memory skill dictionary and pre-compute skill embeddings (slow: ~40 s+)."""
+    """Build the skill dictionary, load spaCy + the embedding model, create the resume analyzer (~45 s)."""
     from app.nlp.embedding_service import EmbeddingService
+    from app.nlp.skill_extractor import SkillExtractor
+    from app.services.resume_analyzer.service import ResumeAnalyzerService
 
     with SessionLocal() as db:
         dictionary = SkillDictionary.from_db(db)
@@ -31,10 +40,12 @@ def load_models(app: FastAPI) -> None:
         logger.warning("Skill dictionary is empty. Run scripts/seed_db.py first.")
     service = EmbeddingService(settings.embedding_model)
     dictionary.attach_embeddings(service)
+    extractor = SkillExtractor(dictionary, load_spacy(settings.spacy_model))
     app.state.embedding_service = service
     app.state.skill_dictionary = dictionary
+    app.state.resume_analyzer = ResumeAnalyzerService(dictionary, extractor, service)
     app.state.models_loaded = True
-    logger.info("Skill dictionary ready: %d skills", len(dictionary))
+    logger.info("Models ready: %d skills in the dictionary", len(dictionary))
 
 
 @asynccontextmanager
@@ -44,6 +55,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.models_loaded = False
     app.state.embedding_service = None
     app.state.skill_dictionary = None
+    app.state.resume_analyzer = None
     if settings.load_models:
         load_models(app)
     yield
@@ -63,6 +75,7 @@ register_error_handlers(app)
 
 app.include_router(profiles.router, prefix="/api")
 app.include_router(roles.router, prefix="/api")
+app.include_router(resume.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["health"])
