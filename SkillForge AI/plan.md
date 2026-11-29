@@ -240,12 +240,12 @@ Add `data/seed/REVIEW.md` listing every resource URL with a checkbox for the hum
 
 ## Phase 1 — Skeleton, database, profiles, roles
 
-- [ ] `config.py`, `db.py`, `errors.py`, `security.py` as above. CORS from `CORS_ORIGINS`, allowing headers `X-Session-Token`, `Authorization`, `Content-Type`.
-- [ ] All ORM models (Section 4); `Base.metadata.create_all` on startup for now.
-- [ ] Profile endpoints, `/profiles/{id}/skills` GET/PUT, `/roles` GET (empty list until Phase 2).
-- [ ] `GET /api/health` → `{status: "ok", models_loaded: bool}`.
-- [ ] README: setup, run `uvicorn app.main:app --reload --port 8000`, test.
-- [ ] Tests: create/get/update/delete profile; wrong token → 404; unknown id → 404.
+- [x] `config.py`, `db.py`, `errors.py`, `security.py` as above. CORS from `CORS_ORIGINS`, allowing headers `X-Session-Token`, `Authorization`, `Content-Type`.
+- [x] All ORM models (Section 4); `Base.metadata.create_all` on startup for now.
+- [x] Profile endpoints, `/profiles/{id}/skills` GET/PUT, `/roles` GET (empty list until Phase 2).
+- [x] `GET /api/health` → `{status: "ok", models_loaded: bool}`.
+- [x] README: setup, run `uvicorn app.main:app --reload --port 8000`, test.
+- [x] Tests: create/get/update/delete profile; wrong token → 404; unknown id → 404.
 
 **Check:** `pytest` passes. With the server running, `curl` creates a profile and reads it back with the same token; another token gets 404.
 
@@ -343,3 +343,4 @@ Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics + data 
 Add one line per finished phase: `YYYY-MM-DD — Phase N done — notes (Python version used, timings, anything changed from this plan)`.
 - 2026-11-29 — Frontend reordered to the system flow ahead of Phase 6 (7-step journey, new nav order, chooseCareer, market_visited). Phases 0–5 not started.
 - 2026-11-29 — Phase 0 done — Python **3.14.2** works (no 3.12 needed): spaCy 3.8.18, sentence-transformers 6.3.0, torch 2.15.0 (CPU), PyMuPDF 2.2, FastAPI 0.165.0; pinned in `requirements.txt`. `check_models.py`: cos(PostgreSQL, MySQL) = 0.547, cos(PostgreSQL, Painting) = 0.072. Load times on this machine: spaCy 15–32 s, embedding model 42 s cached (431 s first run incl. download) → load models **once at startup** and keep them out of per-test setup (session-scoped fixtures); consider `HF_HUB_OFFLINE=1` once cached. Note: MySQL/PostgreSQL similarity (0.55) is below `T_PARTIAL` 0.65 — check thresholds against real pairs in Phases 3–4. Git repo initialised at `E:\h.pr` (remote github.com/mzunair1200-byte/Skill_forge).
+- 2026-11-29 — Phase 1 done — 22 tests pass (`pytest -q`, ~17 s); curl check OK (create → read back with same token 200, other token 404, delete 200). Additions beyond the plan: `app/ids.py` (`new_id`, `utcnow`), `app/schemas/common.py` (`UtcDatetime` → ISO with `Z`), `app/nlp/skill_normalizer.py` started early (`normalize_text`, `find_skill_exact`, `custom_skill_id`; Phase 3 extends it). `profile_skill` got `user_edited`, `removed_by_user` (soft delete so re-analysis won't bring removed skills back), `sort_order`. Skills not in the dictionary are returned with `skill_id = "custom_<name>"`. The browser's `ps_` id is kept when unused so later edits match. Missing/invalid token → 401; validation errors → 400 with a plain string `detail`. POST `/profiles` returns 201. **Port 8000 is used on this machine by another project** (`Desktop\mobile app\backend`), so the check ran on 8001 — sort out before Phase 6.

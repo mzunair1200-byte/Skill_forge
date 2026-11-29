@@ -1,0 +1,75 @@
+"""Settings (from environment / .env) and scoring configuration.
+
+SRDS 4.3.3: thresholds and weights live in configuration, not scattered through the code.
+"""
+
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    database_url: str = "sqlite:///./skillforge.db"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    upload_dir: str = "storage/uploads"
+    max_upload_mb: int = 5
+    embedding_model: str = "all-MiniLM-L6-v2"
+    spacy_model: str = "en_core_web_sm"
+    config_version: str = "v1"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+@dataclass(frozen=True)
+class ScoringConfig:
+    """All tunable weights and thresholds (plan.md section 2). Change here, not in services."""
+
+    # Resume Analyzer (Algorithm 5.1, Table 5.15)
+    ATS_WEIGHTS: dict[str, float] = field(
+        default_factory=lambda: {
+            "section_availability": 0.20,
+            "contact_information": 0.15,
+            "structure_formatting": 0.20,
+            "readability": 0.20,
+            "skills_experience": 0.25,
+        }
+    )
+    ATS_LOW_SCORE: float = 0.75
+    MIN_WORDS: int = 50
+    T_SKILL_MATCH: float = 0.80
+    T_FLAG_MIN: float = 0.55
+
+    # Skill Gap Analyzer (Algorithm 5.2, Table 5.17)
+    T_PARTIAL: float = 0.65
+    ALPHA: float = 0.6
+    IMPORTANCE_SCALE: dict[str, float] = field(
+        default_factory=lambda: {
+            "required": 1.0,
+            "preferred": 0.6,
+            "bonus": 0.3,
+            "high": 1.0,
+            "medium": 0.6,
+            "low": 0.3,
+        }
+    )
+    PRIORITY_HIGH: float = 0.6
+    PRIORITY_MEDIUM: float = 0.3
+
+    # Learning Path Generator (Algorithms 5.4-5.5)
+    RELEVANCE_WEIGHTS: tuple[float, float, float] = (0.4, 0.3, 0.3)
+    RELEVANCE_THRESHOLD: float = 0.65
+    MAX_RESOURCES: int = 3
+    HOURS_PER_WEEK: int = 8
+
+
+SCORING = ScoringConfig()
