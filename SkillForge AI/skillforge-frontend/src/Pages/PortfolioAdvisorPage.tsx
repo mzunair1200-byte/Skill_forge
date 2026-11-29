@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import VisualMockupPreview from '../Components/Portfolio/VisualMockupPreview';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
+import ExampleDataNote from '../Components/Common/ExampleDataNote';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import { Badge, Button, Card, PageHeader, SectionTitle } from '../Components/UI/primitives';
@@ -69,6 +70,8 @@ export const PortfolioAdvisorPage: React.FC<PortfolioAdvisorPageProps> = ({ onNa
         title="Portfolio tips"
         description="Suggestions for what to include in your portfolio, how to present your projects, and a look that suits your field."
       />
+
+      <ExampleDataNote module="portfolio" />
 
       <Card>
         <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">

@@ -1,6 +1,6 @@
 # SkillForge AI — Backend (FastAPI)
 
-Work in progress. Build plan: `../plan.md` (Phases 0–5 done; next: connect the frontend).
+Build plan: `../plan.md` (Phases 0–6 done: the frontend uses this backend for Resume, Skills, Skill gaps and Learning plan).
 
 ## Setup (Windows, Python 3.14)
 
@@ -29,14 +29,22 @@ If you change a table definition during development, delete `skillforge.db` and 
 ## Run
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
 ```
 
-- API base: http://localhost:8000/api (health check: `/api/health`)
-- Interactive docs: http://localhost:8000/docs
+- API base: http://localhost:8001/api (health check: `/api/health`)
+- Interactive docs: http://localhost:8001/docs
+- Port 8001 is used because 8000 is taken by another project on the dev machine. The frontend `.env` points at 8001.
 - Tables are created automatically on startup in `skillforge.db` (SQLite).
 - Startup takes ~45 s: it loads the embedding model and pre-computes one vector per skill. `/api/health` shows `models_loaded: true` when ready. Set `LOAD_MODELS=false` to skip this while working on non-AI endpoints.
-- If port 8000 is busy, use another (`--port 8001`) and set `VITE_API_BASE_URL` in the frontend `.env` to match.
+
+## Run the whole app
+
+1. Start the backend (above) and wait until `/api/health` shows `models_loaded: true`.
+2. In `../skillforge-frontend`: copy `.env.example` to `.env` (first time), then `npm install` and `npm run dev`.
+3. Open http://localhost:5173. Make sure the **Example data** switch in the header is off.
+
+Resume, Skills, Skill gaps and Learning plan use the server; Careers, Portfolio and Job market still show example data and say so.
 
 ## Test
 

@@ -163,7 +163,7 @@ export interface SkillGapItem {
   status: SkillGapStatus;
   similarity: number; // 0.0 to 1.0 (exact match = 1.0, semantic match >= threshold)
   matched_with_skill?: string;
-  importance: 'high' | 'medium' | 'low' | 'required' | 'preferred';
+  importance: 'high' | 'medium' | 'low' | 'required' | 'preferred' | 'bonus';
   priority_score: number; // calculated from role importance & posting frequency
   priority: SkillPriority;
   posting_frequency?: number;

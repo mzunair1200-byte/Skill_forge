@@ -13,7 +13,7 @@ Last full analysis: 2026-11-25 (updated after the guided-journey redesign)
 **SkillForge AI** — a career-intelligence web app (COMSATS Final Year Project). Users upload a resume, get an ATS score, see skill gaps for a target role, get career recommendations, a learning path, portfolio advice and job-market analytics.
 
 - Frontend: React 19 + TypeScript + Vite 8 (complete, runs on example data).
-- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–5 done** 2026-11-29: Resume Analyzer, Skill Gap Analyzer and Learning Path Generator work; next: Phase 6 connect the frontend). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at `http://localhost:8000/api`.
+- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–6 done** 2026-11-29: Resume Analyzer, Skill Gap Analyzer and Learning Path Generator work and the frontend uses them; next: Phase 7 finish). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at **`http://localhost:8001/api`** (port 8001 chosen by the user because 8000 is used by another project).
 - The app has a **Mock mode** (built-in sample data, no backend needed) and a **Live mode** (calls backend).
 - **Git repo** rooted at `E:\h.pr` (branch `main`, remote `origin` = https://github.com/mzunair1200-byte/Skill_forge). Commits are authored as **Muhammad Zunair** (repo-local `git config`), with **no Claude co-author line**. Root `.gitignore` excludes PDFs (proposal/SRDS), `.env` (use `.env.example`), `node_modules`, `dist`, `.venv`, `*.db`, uploads, `.claude/settings.local.json`.
 - Code comments/UI text reference spec documents: **SRDS** tables (5.5–5.18), **FR-xx** (functional requirements), **UC-xx** (use cases), **NFR-xx**, Algorithms 5.2–5.6. Keep these references when editing.
@@ -41,7 +41,7 @@ E:\h.pr\
     │   ├── .env.example              ← optional settings
     │   └── README.md                 ← setup, run, test, API table
     └── skillforge-frontend\
-        ├── .env                      ← VITE_API_BASE_URL, VITE_USE_MOCK, VITE_APP_NAME, VITE_APP_VERSION
+        ├── .env                      ← VITE_API_BASE_URL (8001), VITE_USE_MOCK=false, VITE_LIVE_MODULES, VITE_APP_NAME, VITE_APP_VERSION (not committed; .env.example is)
         ├── .gitignore, .oxlintrc.json
         ├── index.html                ← loads Google Fonts (Plus Jakarta Sans, JetBrains Mono), mounts /src/main.tsx
         ├── package.json / package-lock.json
@@ -91,13 +91,13 @@ Backend (run inside `SkillForge AI\skillforge-backend`, PowerShell):
 
 | Command | What it does |
 |---|---|
-| `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000` | API → http://localhost:8000/api, docs at `/docs` |
+| `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001` | API → http://localhost:8001/api, docs at `/docs` (startup ~50 s) |
 | `.\.venv\Scripts\python.exe scripts\seed_db.py` | load `data/seed/*.json` into `skillforge.db` (run once after setup; again after editing seed files) |
 | `.\.venv\Scripts\python.exe -m pytest -q` | tests (temp DB + upload dir; ~2 min because the embedding model loads once) |
 | `.\.venv\Scripts\python.exe scripts\make_sample_resumes.py` | regenerate the fictional test resumes |
 | `.\.venv\Scripts\python.exe scripts\check_models.py` | NLP model check |
 
-⚠ Port 8000 on this machine is often taken by another project (`C:\Users\zunair\Desktop\mobile app\backend`, uvicorn). Don't kill it; use `--port 8001` for checks.
+SkillForge's backend uses **port 8001** (decided 2026-11-29): port 8000 on this machine is taken by another project (`C:\Users\zunair\Desktop\mobile app\backend`, uvicorn) — don't kill it. To run the whole app: start the backend (above), then `npm run dev` in the frontend.
 
 ## 4. Tech stack / dependencies
 
@@ -114,7 +114,7 @@ TS settings of note (`tsconfig.app.json`): target ES2023, `noUnusedLocals`, `noU
 
 ## 5. Configuration & browser storage
 
-`.env` keys: `VITE_API_BASE_URL` (default `http://localhost:8000/api`), `VITE_USE_MOCK` (`true` = mock), `VITE_APP_NAME`, `VITE_APP_VERSION`.
+`.env` keys: `VITE_API_BASE_URL` (default `http://localhost:8001/api`), `VITE_USE_MOCK` (`true` = every module on example data), `VITE_LIVE_MODULES` (comma list of live modules: profile, resume, gaps, learning, recommendations, portfolio, market; empty = all live; currently `profile,resume,gaps,learning`), `VITE_APP_NAME`, `VITE_APP_VERSION`.
 
 localStorage keys:
 
@@ -128,16 +128,16 @@ localStorage keys:
 | `skillforge_target_role_mock` / `_live` | client.ts | career currently shown/targeted (`getSavedTargetRole`/`saveTargetRole`); cleared by `clearSession()` |
 | `skillforge_flag_career_chosen_<mode>`, `skillforge_flag_market_visited_<mode>` | client.ts | journey flags (`getJourneyFlag`/`setJourneyFlag`); all `skillforge_flag_*` keys cleared by `clearSession()` |
 
-Mock mode logic (`isMockMode`): localStorage override → else `VITE_USE_MOCK==='true'` or no `VITE_API_BASE_URL`.
+Mock mode logic (`isMockMode`): localStorage override → else `VITE_USE_MOCK==='true'` or no `VITE_API_BASE_URL`. Per-module: `isModuleLive(m)` = not mock mode AND (`VITE_LIVE_MODULES` unset or lists `m`). **Note:** an old `skillforge_use_mock=true` in localStorage overrides `.env` — turn off the header "Example data" switch to use the server.
 
 ## 6. API layer
 
 ### client.ts
 - `apiClient` axios instance, baseURL from env, **timeout 45 s**, JSON headers.
 - Request interceptor adds token headers. Response interceptor converts errors to `ApiError(message, status)`; message = FastAPI `detail` → `message` → `Request failed (status)` → "Could not reach the SkillForge server…".
-- Exports: `ApiError`, `getOrCreateSessionToken`, `getActiveProfileId`, `setActiveProfileId`, `clearActiveProfileId`, `getSavedTargetRole`, `saveTargetRole`, `getJourneyFlag`, `setJourneyFlag` (type `JourneyFlag`), `clearSession`, `isMockMode`, `setMockMode`, `apiClient` (default).
+- Exports: `ApiError`, `getOrCreateSessionToken`, `getActiveProfileId`, `setActiveProfileId`, `clearActiveProfileId`, `getSavedTargetRole`, `saveTargetRole`, `getJourneyFlag`, `setJourneyFlag` (type `JourneyFlag`), `clearSession`, `isMockMode`, `setMockMode`, `isModuleLive` (type `ModuleId`), `apiClient` (default).
 
-### skillforgeApi.ts — every function has `if (isMockMode()) { await delay(ms); return MOCK... }` then a live call. **Live mode never falls back to mock data.**
+### skillforgeApi.ts — every function has `if (!isModuleLive('<module>')) { await delay(ms); return MOCK... }` then a live call. Modules: profile/skills/roles → `profile`; upload/analyze/getResumeAnalysis → `resume`; createSkillGapReport → `gaps`; getLearningPath → `learning`; getCareerRecommendations → `recommendations`; getPortfolioGuidance → `portfolio`; market functions → `market`. **Live mode never falls back to mock data.**
 
 | Function | Live endpoint | Mock delay |
 |---|---|---|
@@ -173,7 +173,7 @@ Role ids: `role_fullstack_ai`, `role_ml_engineer`, `role_cloud_devops`, `role_da
 
 **State:** `profile`, `education`, `experience`, `projects`, `skills`, `atsResult`, `roles`, `selectedRoleId` (starts from saved target role), `selectedRole` (derived), `roleChosen` (true once the user chose a career on the Careers page; flag `career_chosen`), `marketVisited` (Job market page opened; flag `market_visited`), `skillGapReport`, `recommendations`, `learningPath`, `portfolioGuidance`, `loading`, `error`, `mockMode`.
 
-**Actions:** `toggleMockMode(enabled)` (saves + reloads page), `setSelectedRoleId(id)` (switches the career shown, saves it, clears gap report + learning path; does NOT count as choosing), `chooseCareer(id)` (sets the career_chosen flag + setSelectedRoleId; used by Careers "Choose this career"), `markMarketVisited()`, `updateProfileInfo(updates)`, `addSkill(name, category='backend')` (rejects duplicates), `confirmSkill(id)`, `editSkill(id, name, category?)`, `discardSkill(id)`, `setAtsResult`, `setSkills` (no persist — used after resume analysis), `loadSkillGap(roleId?)`, `loadRecommendations()`, `loadLearningPath(roleId?)`, `loadPortfolioGuidance(goal?)`, `resetAll()` (deletes profile on server, clears session, reloads).
+**Actions:** `toggleMockMode(enabled)` (saves + reloads page), `setSelectedRoleId(id)` (switches the career shown, saves it, clears gap report + learning path; does NOT count as choosing), `chooseCareer(id)` (sets the career_chosen flag + setSelectedRoleId; used by Careers "Choose this career"), `markMarketVisited()`, `updateProfileInfo(updates)`, `addSkill(name, category='backend')` (rejects duplicates), `confirmSkill(id)`, `editSkill(id, name, category?)`, `discardSkill(id)`, `setAtsResult`, `setSkills` (no persist — used after resume analysis), `reloadProfileDetails()` (re-reads education/experience/projects; called after resume analysis), `loadSkillGap(roleId?)`, `loadRecommendations()`, `loadLearningPath(roleId?)`, `loadPortfolioGuidance(goal?)`, `resetAll()` (deletes profile on server, clears session, reloads).
 
 **Key behaviours:**
 - **Init on mount:** token → saved profile id → `getProfile` (404 ⇒ clear & create new) → `getRoles` → `getResumeAnalysis` (404 ignored) → set state. Initial role via `pickInitialRole`: current if valid → role whose title equals career_goal → `role_fullstack_ai` (`DEFAULT_ROLE_ID`) → first role.
@@ -222,6 +222,7 @@ Removed in the redesign: Table 5.16 test-scenario buttons, skill-gap α/T_partia
 | `Common/EmptyState` | icon?, title, description, actionText?, onAction? | empty placeholder |
 | `Common/ErrorAlert` | title?, message, onRetry? | error box with "Try again" |
 | `Common/LoadingSpinner` | message?, stageSteps?, durationEstimateSeconds? | spinner + optional staged progress; exports `RESUME_ANALYSIS_STAGES` |
+| `Common/ExampleDataNote` | module, className? | "This page shows example data. This part of SkillForge is still being built." — shown under the header of Careers, Portfolio, Job market when that module isn't live; hidden when the header switch is on |
 | `Layout/AppShell` | activePage, onNavigate, children | header + top nav shell; exports `PageId` |
 | `Layout/DisclaimerBanner` | type 'ats' / 'general' / 'market' | small "guidance, not guarantees" note |
 | `Resume/AtsScoreCard` | result | score ring, label (Strong / Good / Needs work), 5 criteria bars with plain descriptions, suggestions by severity, ATS disclaimer |
@@ -332,7 +333,7 @@ Status: **Phases 0–5 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlc
 
 **Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder and `LOAD_MODELS=false` before importing the app, recreates tables per test; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, `SEED_DIR`; fixtures `client`, `db`, `profile_id`, `seed_data` (session), `seeded` (upserts real seed files), `embedding_service`, `skill_dictionary`, `skill_extractor`, `analyzer`, `gap_service`, `seed_resources`, `learning_service` (session — real models, loaded once), `live_client` (client + seeded DB + all three model services on `app.state`); `FIXTURES` = sample resume folder.
 
-**Frontend follow-ups (Phase 6):** (1) after resume analysis the frontend doesn't reload education/experience/projects (`ProfileContext` loads them only at start) — reload the profile after analysis; (2) widen `SkillGapItem.importance` in `types.ts` to include `'bonus'`.
+**Frontend follow-ups:** done in Phase 6 (`reloadProfileDetails` after analysis; `SkillGapItem.importance` includes `'bonus'`).
 
 **Calibrated settings:** `T_PARTIAL` 0.65 → **0.55** (Phase 4, measured on 36 skill pairs; unrelated ≤ 0.49). `RELEVANCE_THRESHOLD` 0.65 kept (Phase 5: tagged resources median 0.83, others median 0.35). To tune in evaluation: week estimates sum all kept resources' hours (generous).
 
@@ -361,3 +362,4 @@ Add one line per change: `YYYY-MM-DD — what changed — files`.
 - 2026-11-29 — Progress review: re-ran backend tests (67 passed, 3 min 26 s) and checked 3 sample resumes through the API; fixed outdated lines (7-step journey, test status, backend status) — `CLAUDE.md`
 - 2026-11-29 — **Backend Phase 4 done (Skill Gap Analyzer)**: Algorithm 5.2 (`classify`, priorities, summary), POST `/profiles/{id}/skill-gap`, reports + items saved, T_PARTIAL calibrated 0.65 → 0.55, 13 new tests (80 total) — `SkillForge AI/skillforge-backend/app/services/skill_gap_service.py`, `app/schemas/skill_gap.py`, `app/api/skill_gap.py`, `app/main.py`, `app/config.py`, `tests/test_skill_gap.py`, `tests/conftest.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
 - 2026-11-29 — **Backend Phase 5 done (Learning Path Generator)**: sequencer (prerequisites, levels, cycle breaking), relevance scorer (Alg. 5.4, threshold 0.65 checked on data), LearningPathService (reuses fresh gap report, reasons, week estimates, saves path), POST `/profiles/{id}/learning-path`, 15 new tests (95 total) — `SkillForge AI/skillforge-backend/app/services/learning_path/**`, `app/schemas/learning.py`, `app/api/learning_path.py`, `app/main.py`, `tests/test_learning_path.py`, `tests/conftest.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-11-29 — **Phase 6 done (frontend connected)**: backend port 8001; `isModuleLive`/`ModuleId` + `VITE_LIVE_MODULES=profile,resume,gaps,learning`; API functions switch per module; `ExampleDataNote` on Careers/Portfolio/Job market; `reloadProfileDetails` after resume analysis; `importance` type includes `bonus`; build + lint pass; frontend request sequence replayed against the live backend (browser walk-through left to the user: Claude in Chrome not installed) — `skillforge-frontend/.env.example`, `src/API_Client/client.ts`, `src/API_Client/skillforgeApi.ts`, `src/API_Client/types.ts`, `src/context/ProfileContext.tsx`, `src/Pages/ResumeAnalyzerPage.tsx`, `src/Pages/RecommendationsPage.tsx`, `src/Pages/PortfolioAdvisorPage.tsx`, `src/Pages/MarketAnalyticsPage.tsx`, `src/Components/Common/ExampleDataNote.tsx`, backend `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import PlotlyChart from '../Charts/PlotlyChart';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
+import ExampleDataNote from '../Components/Common/ExampleDataNote';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import { Badge, Card, PageHeader, SectionTitle, SelectField } from '../Components/UI/primitives';
@@ -155,6 +156,8 @@ export const MarketAnalyticsPage: React.FC<MarketAnalyticsPageProps> = ({ onNavi
           </SelectField>
         }
       />
+
+      <ExampleDataNote module="market" />
 
       {error && <ErrorAlert message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
 

@@ -1,4 +1,4 @@
-import apiClient, { isMockMode } from './client';
+import apiClient, { isModuleLive } from './client';
 import {
   Profile,
   ProfileSkill,
@@ -40,7 +40,7 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * 1. Profile Management Endpoints (SRDS Table 3.27 & UC-01)
  */
 export async function createProfile(data?: Partial<Profile>): Promise<Profile> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(300);
     return {
       ...MOCK_PROFILE,
@@ -61,7 +61,7 @@ export async function getProfile(profileId: string): Promise<{
   projects: ProfileProject[];
   skills: ProfileSkill[];
 }> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(250);
     return {
       profile: MOCK_PROFILE,
@@ -76,7 +76,7 @@ export async function getProfile(profileId: string): Promise<{
 }
 
 export async function updateProfile(profileId: string, data: Partial<Profile>): Promise<Profile> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(200);
     return { ...MOCK_PROFILE, ...data, updated_at: new Date().toISOString() };
   }
@@ -85,7 +85,7 @@ export async function updateProfile(profileId: string, data: Partial<Profile>): 
 }
 
 export async function deleteProfile(profileId: string): Promise<{ success: boolean; message: string }> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(200);
     return { success: true, message: 'Profile data wiped successfully.' };
   }
@@ -97,7 +97,7 @@ export async function deleteProfile(profileId: string): Promise<{ success: boole
  * 2. Resume Upload & Analysis Endpoints (SRDS Table 3.27 & UC-02, UC-03)
  */
 export async function uploadResume(profileId: string, file: File): Promise<{ resume_id: string; message: string; file_name: string }> {
-  if (isMockMode()) {
+  if (!isModuleLive('resume')) {
     await delay(1200); // simulate upload
     return {
       resume_id: 'res_' + Math.random().toString(36).substring(2, 8),
@@ -114,7 +114,7 @@ export async function uploadResume(profileId: string, file: File): Promise<{ res
 }
 
 export async function analyzeResume(profileId: string): Promise<{ ats_result: AtsResult; extracted_skills: ProfileSkill[] }> {
-  if (isMockMode()) {
+  if (!isModuleLive('resume')) {
     await delay(2200); // simulate NLP parsing & scoring pipeline
     return {
       ats_result: MOCK_ATS_RESULT,
@@ -126,7 +126,7 @@ export async function analyzeResume(profileId: string): Promise<{ ats_result: At
 }
 
 export async function getResumeAnalysis(profileId: string): Promise<AtsResult> {
-  if (isMockMode()) {
+  if (!isModuleLive('resume')) {
     await delay(200);
     return MOCK_ATS_RESULT;
   }
@@ -138,7 +138,7 @@ export async function getResumeAnalysis(profileId: string): Promise<AtsResult> {
  * 3. Skill Profile Review & Update (SRDS Table 3.27 & UC-04)
  */
 export async function getProfileSkills(profileId: string): Promise<ProfileSkill[]> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(150);
     return MOCK_SKILLS;
   }
@@ -147,7 +147,7 @@ export async function getProfileSkills(profileId: string): Promise<ProfileSkill[
 }
 
 export async function updateProfileSkills(profileId: string, skills: ProfileSkill[]): Promise<ProfileSkill[]> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(300);
     return skills;
   }
@@ -159,7 +159,7 @@ export async function updateProfileSkills(profileId: string, skills: ProfileSkil
  * 4. Career Roles (SRDS Table 3.27)
  */
 export async function getRoles(): Promise<CareerRole[]> {
-  if (isMockMode()) {
+  if (!isModuleLive('profile')) {
     await delay(150);
     return MOCK_CAREER_ROLES;
   }
@@ -171,7 +171,7 @@ export async function getRoles(): Promise<CareerRole[]> {
  * 5. Skill Gap Analysis (SRDS Table 3.27 & UC-05)
  */
 export async function createSkillGapReport(profileId: string, roleId: string): Promise<SkillGapReport> {
-  if (isMockMode()) {
+  if (!isModuleLive('gaps')) {
     await delay(1000); // simulate semantic comparison
     const matchedRole = MOCK_CAREER_ROLES.find(r => r.role_id === roleId) || MOCK_CAREER_ROLES[0];
     return {
@@ -188,7 +188,7 @@ export async function createSkillGapReport(profileId: string, roleId: string): P
  * 6. Career Recommendations (SRDS Table 3.27 & UC-06)
  */
 export async function getCareerRecommendations(profileId: string): Promise<CareerRecommendation[]> {
-  if (isMockMode()) {
+  if (!isModuleLive('recommendations')) {
     await delay(1200); // simulate 4-factor scoring
     return MOCK_RECOMMENDATIONS;
   }
@@ -200,7 +200,7 @@ export async function getCareerRecommendations(profileId: string): Promise<Caree
  * 7. Personalized Learning Path (SRDS Table 3.27 & UC-07)
  */
 export async function getLearningPath(profileId: string, roleId: string): Promise<LearningPath> {
-  if (isMockMode()) {
+  if (!isModuleLive('learning')) {
     await delay(1400); // simulate prerequisite graph topological ordering
     const matchedRole = MOCK_CAREER_ROLES.find(r => r.role_id === roleId) || MOCK_CAREER_ROLES[0];
     return {
@@ -217,7 +217,7 @@ export async function getLearningPath(profileId: string, roleId: string): Promis
  * 8. AI Portfolio Advisor (SRDS Table 3.27 & UC-08)
  */
 export async function getPortfolioGuidance(profileId: string, careerGoal?: string): Promise<PortfolioGuidance> {
-  if (isMockMode()) {
+  if (!isModuleLive('portfolio')) {
     await delay(1300); // simulate generative portfolio structuring
     return {
       ...MOCK_PORTFOLIO_GUIDANCE,
@@ -232,7 +232,7 @@ export async function getPortfolioGuidance(profileId: string, careerGoal?: strin
  * 9. Job Market Analytics Dashboard (SRDS Table 3.27 & UC-09, UC-10)
  */
 export async function getMarketOverview(roleCategory?: string): Promise<MarketOverviewData> {
-  if (isMockMode()) {
+  if (!isModuleLive('market')) {
     await delay(200);
     return MOCK_MARKET_OVERVIEW;
   }
@@ -243,7 +243,7 @@ export async function getMarketOverview(roleCategory?: string): Promise<MarketOv
 }
 
 export async function getMarketTrends(roleId?: string): Promise<MarketTrendPoint[]> {
-  if (isMockMode()) {
+  if (!isModuleLive('market')) {
     await delay(250);
     if (!roleId || roleId === 'all') return MOCK_MARKET_TRENDS;
     return MOCK_MARKET_TRENDS.filter(t => t.role_id === roleId);
@@ -255,7 +255,7 @@ export async function getMarketTrends(roleId?: string): Promise<MarketTrendPoint
 }
 
 export async function getMarketLocations(): Promise<MarketLocationData[]> {
-  if (isMockMode()) {
+  if (!isModuleLive('market')) {
     await delay(200);
     return MOCK_LOCATION_DATA;
   }

@@ -4,6 +4,7 @@ import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import RoleRecommendationCard from '../Components/Recommendations/RoleRecommendationCard';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
+import ExampleDataNote from '../Components/Common/ExampleDataNote';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import EmptyState from '../Components/Common/EmptyState';
@@ -85,6 +86,8 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
           </Button>
         }
       />
+
+      <ExampleDataNote module="recommendations" />
 
       {showTuning && (
         <Card>

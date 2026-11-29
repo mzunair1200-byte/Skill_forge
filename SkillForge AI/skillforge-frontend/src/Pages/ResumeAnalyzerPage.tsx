@@ -34,7 +34,7 @@ function formatSize(bytes: number): string {
 }
 
 export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNavigate }) => {
-  const { profile, atsResult, skills, setAtsResult, setSkills, confirmSkill, editSkill, discardSkill, addSkill, mockMode } = useProfile();
+  const { profile, atsResult, skills, setAtsResult, setSkills, reloadProfileDetails, confirmSkill, editSkill, discardSkill, addSkill, mockMode } = useProfile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -57,6 +57,7 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
       const result = await api.analyzeResume(profile.profile_id);
       setAtsResult(result.ats_result);
       setSkills(result.extracted_skills);
+      void reloadProfileDetails(); // the analysis also saved education, experience and projects
       setFile(null);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'We couldn’t read your resume. Please check the file and try again.');

@@ -97,7 +97,25 @@ export function setMockMode(enabled: boolean): void {
   localStorage.setItem(MOCK_OVERRIDE_KEY, String(enabled));
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
+/**
+ * Per-module live switch. The backend is built module by module, so modules that aren't built yet
+ * keep using example data (and say so on their page) while the others use the server.
+ * - The "Example data" switch in the header (isMockMode) puts every module on example data.
+ * - Otherwise a module is live if it is listed in VITE_LIVE_MODULES (comma-separated); unset = all live.
+ *
+ * Profile ids: `profile` is live whenever any module is live, and example-data modules never send
+ * the profile id anywhere, so a mock profile id is never sent to the server.
+ */
+export type ModuleId = 'profile' | 'resume' | 'gaps' | 'learning' | 'recommendations' | 'portfolio' | 'market';
+
+export function isModuleLive(module: ModuleId): boolean {
+  if (isMockMode()) return false;
+  const listed = (import.meta.env.VITE_LIVE_MODULES as string | undefined)?.trim();
+  if (!listed) return true;
+  return listed.split(',').map((m) => m.trim()).includes(module);
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001/api';
 
 // Create configured Axios instance
 export const apiClient: AxiosInstance = axios.create({

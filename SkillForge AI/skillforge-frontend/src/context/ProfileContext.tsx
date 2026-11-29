@@ -67,6 +67,8 @@ interface ProfileContextType {
   discardSkill: (profileSkillId: string) => void;
   setAtsResult: (result: AtsResult | null) => void;
   setSkills: (skills: ProfileSkill[]) => void;
+  /** Re-reads education, experience and projects (the resume analysis replaces them on the server). */
+  reloadProfileDetails: () => Promise<void>;
   loadSkillGap: (roleId?: string) => Promise<void>;
   loadRecommendations: () => Promise<void>;
   loadLearningPath: (roleId?: string) => Promise<void>;
@@ -226,6 +228,19 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
   };
 
   const selectedRole = roles.find((r) => r.role_id === selectedRoleId) || (roles.length > 0 ? roles[0] : null);
+
+  const reloadProfileDetails = async () => {
+    if (!profile) return;
+    try {
+      const data = await api.getProfile(profile.profile_id);
+      setEducation(data.education);
+      setExperience(data.experience);
+      setProjects(data.projects);
+    } catch (err) {
+      // Not fatal: the analysis itself succeeded; the lists refresh on the next page load.
+      console.warn('Profile details could not be reloaded:', err);
+    }
+  };
 
   const updateProfileInfo = async (updates: Partial<Profile>) => {
     if (!profile) return;
@@ -411,6 +426,7 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
         discardSkill,
         setAtsResult,
         setSkills,
+        reloadProfileDetails,
         loadSkillGap,
         loadRecommendations,
         loadLearningPath,
