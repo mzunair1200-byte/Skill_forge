@@ -1,9 +1,15 @@
 """FastAPI application: CORS, error handlers, routers.
 
-Run: uvicorn app.main:app --reload --port 8000
+Run: uvicorn app.main:app --reload --port 8001
+
+The server starts answering within seconds. The AI models load in a background thread (~1 minute, mostly
+importing PyTorch); until they are ready the resume, skill-gap and learning-path endpoints answer 503
+"still starting up", and /api/health reports models_status "loading".
 """
 
 import logging
+import threading
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -40,7 +46,7 @@ def load_models(app: FastAPI) -> None:
         dictionary = SkillDictionary.from_db(db)
     if len(dictionary) == 0:
         logger.warning("Skill dictionary is empty. Run scripts/seed_db.py first.")
-    service = EmbeddingService(settings.embedding_model)
+    service = EmbeddingService(settings.embedding_model, cache_dir=settings.cache_dir)
     dictionary.attach_embeddings(service)
     extractor = SkillExtractor(dictionary, load_spacy(settings.spacy_model))
     app.state.embedding_service = service
@@ -54,18 +60,31 @@ def load_models(app: FastAPI) -> None:
     logger.info("Models ready: %d skills in the dictionary", len(dictionary))
 
 
+def _load_models_in_background(app: FastAPI) -> None:
+    started = time.perf_counter()
+    try:
+        load_models(app)
+        app.state.models_status = "ready"
+        logger.info("AI models loaded in %.1fs", time.perf_counter() - started)
+    except Exception:  # noqa: BLE001  (keep the server up; AI endpoints keep answering 503)
+        app.state.models_status = "failed"
+        logger.exception("Loading the AI models failed")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     init_db()
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
     app.state.models_loaded = False
+    app.state.models_status = "off"
     app.state.embedding_service = None
     app.state.skill_dictionary = None
     app.state.resume_analyzer = None
     app.state.skill_gap_service = None
     app.state.learning_path_service = None
     if settings.load_models:
-        load_models(app)
+        app.state.models_status = "loading"
+        threading.Thread(target=_load_models_in_background, args=(app,), name="load-models", daemon=True).start()
     yield
 
 
@@ -91,4 +110,8 @@ app.include_router(learning_path.router, prefix="/api")
 
 @app.get("/api/health", tags=["health"])
 def health() -> dict:
-    return {"status": "ok", "models_loaded": bool(getattr(app.state, "models_loaded", False))}
+    return {
+        "status": "ok",
+        "models_loaded": bool(getattr(app.state, "models_loaded", False)),
+        "models_status": getattr(app.state, "models_status", "off"),  # off | loading | ready | failed
+    }

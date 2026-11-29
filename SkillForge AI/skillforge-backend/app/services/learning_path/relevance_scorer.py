@@ -61,7 +61,7 @@ class RelevanceScorer:
         self.dictionary = dictionary
         self.config = config
         self.resources = [r for r in resources if r.assessable]
-        self._vectors = embeddings.encode([r.text for r in self.resources])
+        self._vectors = embeddings.encode_cached([r.text for r in self.resources])
         self._by_skill: dict[str, list[int]] = {}
         for i, r in enumerate(self.resources):
             for s in r.skills:

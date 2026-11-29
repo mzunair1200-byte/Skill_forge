@@ -40,7 +40,7 @@ Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics (+ data
 
 ## 5. Known limitations
 
-- **Startup takes about a minute** (importing PyTorch / sentence-transformers). Planned improvement: load the models in the background so the server answers immediately, and cache the pre-computed vectors on disk.
+- **The AI features need about a minute after startup** (importing PyTorch / sentence-transformers). The server itself answers in about 8 s (models load in the background, vectors are cached in `storage/cache/`); until the models are ready, resume analysis, skill gaps and learning plans answer "still starting up".
 - **No database migrations** (SQLite + `create_all`). Add Alembic before switching to PostgreSQL.
 - **Parsing is heuristic.** Education, experience and projects parsing works on common layouts; unusual layouts may miss entries (users can still add skills by hand).
 - **Sessions are anonymous** (browser token); accounts (FR-02) are optional and not built.

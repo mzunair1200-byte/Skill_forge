@@ -24,6 +24,7 @@ __pycache__/
 *.db
 SkillForge AI/skillforge-backend/storage/uploads/*
 !SkillForge AI/skillforge-backend/storage/uploads/.gitkeep
+SkillForge AI/skillforge-backend/storage/cache/
 
 # OS / editor
 .DS_Store

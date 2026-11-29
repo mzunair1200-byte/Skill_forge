@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     config_version: str = "v1"
     # Load the embedding model and skill dictionary at startup. Tests turn this off and load models once per session.
     load_models: bool = True
+    # Pre-computed skill/resource vectors are saved here so later starts skip recomputing them.
+    cache_dir: str = "storage/cache"
     seed_dir: str = "data/seed"
 
     @property

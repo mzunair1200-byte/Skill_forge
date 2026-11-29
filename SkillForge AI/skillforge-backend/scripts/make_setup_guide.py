@@ -188,16 +188,14 @@ def build() -> None:
     # 4. Start backend
     story += [p("4. Start the backend", "h1"),
               p("Still in the <b>skillforge-backend</b> folder:"),
-              code("$env:HF_HUB_OFFLINE = \"1\"\n"
-                   ".\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8001"),
+              code(".\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8001"),
               *bullets([
                   "<b>Leave this window open.</b> Closing it stops the server.",
-                  "Startup takes about <b>1 minute</b> (it loads the AI models). It is ready when the window shows "
-                  "<b>Application startup complete</b>.",
-                  "Check it in a browser: <b>http://localhost:8001/api/health</b> should show "
-                  "<b>{\"status\":\"ok\",\"models_loaded\":true}</b>.",
-                  "The first line (HF_HUB_OFFLINE) skips an online update check; it only works after step 3.3 has "
-                  "downloaded the model once.",
+                  "The server answers after a few seconds (<b>Application startup complete</b>). The AI models then "
+                  "load in the background for about <b>1 minute</b>; until then resume analysis, skill gaps and the "
+                  "learning plan say <b>still starting up</b>.",
+                  "Check it in a browser: <b>http://localhost:8001/api/health</b> shows <b>models_status: loading</b>, "
+                  "then <b>ready</b> with <b>models_loaded: true</b>.",
               ])]
 
     # 5. Frontend
@@ -259,7 +257,6 @@ def build() -> None:
               p("After the first setup you only need two windows:"),
               p("Window 1 - backend", "h2"),
               code("cd \"$HOME\\Documents\\Skill_forge\\SkillForge AI\\skillforge-backend\"\n"
-                   "$env:HF_HUB_OFFLINE = \"1\"\n"
                    ".\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8001"),
               p("Window 2 - frontend", "h2"),
               code("cd \"$HOME\\Documents\\Skill_forge\\SkillForge AI\\skillforge-frontend\"\n"
@@ -279,7 +276,7 @@ def build() -> None:
     # 8. Tests
     story += [p("8. Running the automated tests (optional)", "h1"),
               code('cd "SkillForge AI\\skillforge-backend"\n.\\.venv\\Scripts\\python.exe -m pytest -q'),
-              p("95 tests, about 3 minutes. The last line should say <b>95 passed</b>. They use a temporary database, "
+              p("97 tests, about 3 minutes. The last line should say <b>97 passed</b>. They use a temporary database, "
                 "so your own data is not touched.")]
 
     # 9. Troubleshooting
@@ -307,7 +304,7 @@ def build() -> None:
                   ["A resume is rejected", "Only PDF and Word (.docx) up to 5 MB. Scanned images of text cannot be "
                    "read; use a text-based PDF, or add your skills by hand on the Skills page."],
                   ["The first start is very slow", "Normal: Windows antivirus checks the new AI library files. Later "
-                   "starts are faster (about 1 minute)."],
+                   "starts are faster: the website works after a few seconds and the AI features about a minute later."],
               ], [62, 108]),
               p("More detail: <b>SkillForge AI\\skillforge-backend\\README.md</b> (all settings and the API) and the "
                 "project map <b>CLAUDE.md</b> in the repository root.", "small")]

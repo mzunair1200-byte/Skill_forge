@@ -10,12 +10,12 @@
 
 import re
 from dataclasses import dataclass
-
-from spacy.language import Language
-from spacy.matcher import PhraseMatcher
-from spacy.util import filter_spans
+from typing import TYPE_CHECKING
 
 from app.nlp.skill_dictionary import SkillDictionary
+
+if TYPE_CHECKING:  # spaCy takes ~15 s to import: only the background model loader imports it
+    from spacy.language import Language
 
 _SPLIT = re.compile(r"[,;|•●▪◦·\n\t]+|\s+-\s+|\s+and\s+|\(|\)")
 _LABEL = re.compile(r"^[A-Za-z &/]{2,30}:\s*")
@@ -45,7 +45,11 @@ class Candidate:
 
 
 class SkillExtractor:
-    def __init__(self, dictionary: SkillDictionary, nlp: Language) -> None:
+    def __init__(self, dictionary: SkillDictionary, nlp: "Language") -> None:
+        from spacy.matcher import PhraseMatcher
+        from spacy.util import filter_spans
+
+        self._filter_spans = filter_spans
         self.dictionary = dictionary
         self.nlp = nlp
         self._lower = PhraseMatcher(nlp.vocab, attr="LOWER")
@@ -71,7 +75,7 @@ class SkillExtractor:
             for match_id, start, end in self._exact(doc):
                 spans.append(doc[start:end])
                 spans[-1].label_ = self.nlp.vocab.strings[match_id]
-        return [Candidate(span.text, section, span.label_) for span in filter_spans(spans)]
+        return [Candidate(span.text, section, span.label_) for span in self._filter_spans(spans)]
 
     def extract(self, sections: dict[str, str], header: str = "") -> list[Candidate]:
         """`header` is the text before the first heading; a resume with no headings is all header."""

@@ -107,7 +107,7 @@ def test_delete_profile_removes_rows_and_files(client, profile_id):
 def test_health(client):
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json() == {"status": "ok", "models_loaded": False}
+    assert res.json() == {"status": "ok", "models_loaded": False, "models_status": "off"}
 
 
 def test_cors_preflight_allows_frontend(client):

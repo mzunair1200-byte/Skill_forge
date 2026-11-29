@@ -56,8 +56,8 @@ There are no database migrations yet: after changing a table definition, delete 
 
 - API: http://localhost:8001/api — health check `/api/health`, interactive docs http://localhost:8001/docs
 - Port **8001** is used because 8000 is taken by another project on the development machine. The frontend `.env` points at 8001.
-- Startup loads the AI models and takes about a minute on a typical laptop (mostly importing PyTorch). `/api/health` shows `models_loaded: true` when ready; until then the resume, skill-gap and learning-path endpoints answer 503 "still starting up".
-- After the model has been downloaded once, set `$env:HF_HUB_OFFLINE = "1"` before starting to skip Hugging Face's online update check.
+- The server answers within seconds (about 8 s on the development laptop). The AI models load in the background (about a minute, mostly importing PyTorch); meanwhile profiles, skills and careers already work, and the resume, skill-gap and learning-path endpoints answer 503 "still starting up". `/api/health` shows `models_status`: `loading`, then `ready` (or `failed`).
+- The embedding model is read from the local cache (no online check once it has been downloaded), and the pre-computed skill/resource vectors are saved in `storage/cache/`, so later starts skip recomputing them.
 - Learning resources are read once at startup: restart the server after running `seed_db.py` again.
 
 ## 5. Run the whole app
@@ -81,7 +81,7 @@ Resume, Skills, Skill gaps and Learning plan use the server. Careers, Portfolio 
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-95 tests. They use a temporary database and upload folder (deleted afterwards) and load the real AI models once per run, so a full run takes about 3 minutes.
+97 tests. They use a temporary database and upload folder (deleted afterwards) and load the real AI models once per run, so a full run takes about 3 minutes.
 
 The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). To regenerate them: `.\.venv\Scripts\python.exe scripts\make_sample_resumes.py`.
 
@@ -99,7 +99,8 @@ The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). 
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers model |
 | `SPACY_MODEL` | `en_core_web_sm` | spaCy model (used for tokenising) |
 | `CONFIG_VERSION` | `v1` | Stored with every result |
-| `LOAD_MODELS` | `true` | `false` skips the AI models (faster start; AI endpoints answer 503) |
+| `LOAD_MODELS` | `true` | `false` skips the AI models (AI endpoints answer 503) |
+| `CACHE_DIR` | `storage/cache` | Saved skill/resource vectors (safe to delete; rebuilt on the next start) |
 | `SEED_DIR` | `data/seed` | Seed files for `seed_db.py` |
 
 ### Scoring settings (`app/config.py`, `ScoringConfig`; SRDS 4.3.3)

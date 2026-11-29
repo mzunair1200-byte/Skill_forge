@@ -93,8 +93,8 @@ class SkillDictionary:
 
     def attach_embeddings(self, service: EmbeddingService) -> None:
         """Pre-compute one unit vector per skill ("name: description") and one per name/alias."""
-        self.embeddings = service.encode([self.skills[sid].embedding_text for sid in self._order])
-        self.term_embeddings = service.encode([t.text for t in self._terms])
+        self.embeddings = service.encode_cached([self.skills[sid].embedding_text for sid in self._order])
+        self.term_embeddings = service.encode_cached([t.text for t in self._terms])
 
     def best_term_match(self, query_vector: np.ndarray) -> tuple[DictSkill, float] | None:
         """Closest dictionary skill to a unit query vector, comparing against every name and alias."""
