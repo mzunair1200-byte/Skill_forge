@@ -102,12 +102,21 @@ def analyzer(skill_dictionary, skill_extractor, embedding_service):
     return ResumeAnalyzerService(skill_dictionary, skill_extractor, embedding_service)
 
 
+@pytest.fixture(scope="session")
+def gap_service(skill_dictionary):
+    from app.services.skill_gap_service import SkillGapService
+
+    return SkillGapService(skill_dictionary)
+
+
 @pytest.fixture
-def live_client(client, seeded, analyzer):
-    """TestClient with the seeded database and the real resume analyzer plugged in."""
+def live_client(client, seeded, analyzer, gap_service):
+    """TestClient with the seeded database and the real model-backed services plugged in."""
     app.state.resume_analyzer = analyzer
+    app.state.skill_gap_service = gap_service
     yield client
     app.state.resume_analyzer = None
+    app.state.skill_gap_service = None
 
 
 @pytest.fixture

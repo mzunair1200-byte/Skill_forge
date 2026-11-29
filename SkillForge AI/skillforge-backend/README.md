@@ -1,6 +1,6 @@
 # SkillForge AI — Backend (FastAPI)
 
-Work in progress. Build plan: `../plan.md` (Phases 0–3 done).
+Work in progress. Build plan: `../plan.md` (Phases 0–4 done).
 
 ## Setup (Windows, Python 3.14)
 
@@ -70,4 +70,8 @@ Every `/profiles/{id}/...` request needs the browser's session token in `X-Sessi
 | POST | `/api/profiles/{id}/resume/analysis` | analyses the uploaded resume: `{ats_result, extracted_skills}` (full skill list after merging). 422 if too little text. The file is deleted afterwards |
 | GET | `/api/profiles/{id}/resume/analysis` | latest ATS result, 404 if none |
 
-Resume endpoints answer 503 while the models are still loading.
+| POST | `/api/profiles/{id}/skill-gap` | `{role_id}` → skill gap report: each role skill matched / partial / missing with priority (uses confirmed skills only). 404 unknown role |
+
+Resume and skill-gap endpoints answer 503 while the models are still loading.
+
+Scoring weights and thresholds are in `app/config.py` (`ScoringConfig`). `T_PARTIAL` was calibrated to 0.55 on real skill pairs (see `../plan.md` progress log).

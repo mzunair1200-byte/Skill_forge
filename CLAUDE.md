@@ -13,7 +13,7 @@ Last full analysis: 2026-11-25 (updated after the guided-journey redesign)
 **SkillForge AI** — a career-intelligence web app (COMSATS Final Year Project). Users upload a resume, get an ATS score, see skill gaps for a target role, get career recommendations, a learning path, portfolio advice and job-market analytics.
 
 - Frontend: React 19 + TypeScript + Vite 8 (complete, runs on example data).
-- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–3 done** 2026-11-29; next: Phase 4 Skill Gap Analyzer). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at `http://localhost:8000/api`.
+- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–4 done** 2026-11-29; next: Phase 5 Learning Path Generator). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at `http://localhost:8000/api`.
 - The app has a **Mock mode** (built-in sample data, no backend needed) and a **Live mode** (calls backend).
 - **Git repo** rooted at `E:\h.pr` (branch `main`, remote `origin` = https://github.com/mzunair1200-byte/Skill_forge). Commits are authored as **Muhammad Zunair** (repo-local `git config`), with **no Claude co-author line**. Root `.gitignore` excludes PDFs (proposal/SRDS), `.env` (use `.env.example`), `node_modules`, `dist`, `.venv`, `*.db`, uploads, `.claude/settings.local.json`.
 - Code comments/UI text reference spec documents: **SRDS** tables (5.5–5.18), **FR-xx** (functional requirements), **UC-xx** (use cases), **NFR-xx**, Algorithms 5.2–5.6. Keep these references when editing.
@@ -27,7 +27,7 @@ E:\h.pr\
 ├── Proposal Form (1).pdf, SkillForge_AI_SRDS_Revised (2).pdf  ← project docs (not committed)
 └── SkillForge AI\
     ├── CHANGES.md                    ← list of bug fixes/cleanup already done (history doc)
-    ├── plan.md                       ← phase-by-phase build guide for the FastAPI backend (Resume Analyzer, Skill Gap, Learning Path); Phases 0–3 done
+    ├── plan.md                       ← phase-by-phase build guide for the FastAPI backend (Resume Analyzer, Skill Gap, Learning Path); Phases 0–4 done
     ├── skillforge-backend\           ← FastAPI backend (in progress) — details in §16
     │   ├── .venv\                    ← Python 3.14.2 venv (not committed)
     │   ├── app\                      ← main.py, config.py, db.py, ids.py, errors.py, security.py, seed.py, models\, schemas\, api\, nlp\, services\
@@ -69,7 +69,7 @@ E:\h.pr\
                 ├── ui.ts             ← cx(), buttonClass(), inputClass, ButtonVariant/ButtonSize
                 ├── labels.ts         ← plain-language labels: SKILL_CATEGORIES, GAP_STATUS, PRIORITY, SKILL_SOURCE, pct()
                 ├── photos.ts         ← PHOTOS (Unsplash CDN URLs + alt text): forestFog, forestPath, crossroads, studying, ridges
-                ├── journey.ts        ← JOURNEY_STEPS (5 steps), completedSteps(), nextStep(), stepForPage()
+                ├── journey.ts        ← JOURNEY_STEPS (7 steps, system-flow order), TOTAL_STEPS, completedSteps(), nextStep(), stepForPage(), stepLabel()
                 └── chartTheme.ts     ← THEME_CHANGE_EVENT, themeColor(), chartSeriesColors(), useChartColors()
 ```
 
@@ -108,7 +108,7 @@ Backend (run inside `SkillForge AI\skillforge-backend`, PowerShell):
 - Dev: typescript ~7.0.2, vite ^8.3.6, @vitejs/plugin-react ^6.1.2, oxlint ^1.90.0, @types/*, **tailwindcss ^4.3.5 + @tailwindcss/vite ^4.3.5** (plugin in `vite.config.ts`; no tailwind.config file: v4 CSS-first config in `index.css`)
 - **No router library** — navigation is via `window.location.hash`.
 - Font: **Inter** (Google Fonts link in `index.html`).
-- **No tests** exist.
+- **No frontend tests** exist (backend has pytest, see §16).
 
 TS settings of note (`tsconfig.app.json`): target ES2023, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `jsx: react-jsx`, `moduleResolution: bundler`.
 
@@ -198,7 +198,7 @@ All UI text is plain language (no FR/UC/algorithm labels).
 | Page | Hash | Contents |
 |---|---|---|
 | `LandingPage` | `landing` | full-bleed photo hero "Find your way into the career you want." + Get started / Continue my journey; 4 tiles (student photo, quote card, "Not sure which path to take?" photo → careers, "Free, and no account needed"); How it works (01–03 rows); Everything in one place (2-column list with arrows); closing photo CTA |
-| `DashboardPage` ("My journey") | `dashboard` | "You're N of 5 steps in"; `JourneySteps` tracker with per-step notes; photo **Next step** card (forest path) with one white pill button; 4 stats as large numbers over a thin top rule (resume score, role match, top career fit, learning plan; "—" when missing); Skills to work on next (top 4 gaps); Best-fit careers (compact cards). Auto-loads gap report + recommendations |
+| `DashboardPage` ("My journey") | `dashboard` | "You're N of 7 steps in"; `JourneySteps` tracker with per-step notes; photo **Next step** card (forest path) with one white pill button; 4 stats as large numbers over a thin top rule (resume score, role match, top career fit, learning plan; "—" when missing); Skills to work on next (top 4 gaps); Best-fit careers (compact cards). Auto-loads gap report + recommendations |
 | `ResumeAnalyzerPage` | `resume` | Step 1 of 7. First visit: photo tile "What you'll get" beside the upload box (2fr/3fr on lg). Drag-and-drop / choose file; client checks PDF/DOCX, ≤5 MB, ≥50 bytes; "Try a sample resume" (example-data mode only); staged spinner; then `AtsScoreCard` + `SkillReviewList` + StepFooter → Skills |
 | `ProfilePage` (nav "Skills") | `profile` | Step 2 of 7. `SkillReviewList`; About you form (career goal, education background, interest chips, save); Experience + Education (read-only, from resume); Projects (read-only); StepFooter → Skill gaps; **Delete my data** (two-click confirm → `resetAll`) |
 | `RecommendationsPage` | `recommendations` | Step 4 of 7. "What matters to you" panel (4 sliders, re-orders on this page only; factors without data are skipped and weights rescaled); field filter chips; `RoleRecommendationCard` list ("Choose this career" → `chooseCareer`, goes to Learning plan; "See skill gaps" → switches role, goes to Skill gaps) |
@@ -217,7 +217,7 @@ Removed in the redesign: Table 5.16 test-scenario buttons, skill-gap α/T_partia
 |---|---|---|
 | `UI/Photo` | photo, width?, decorative?, eager? | full-bleed `<img>` with srcSet, lazy loading, muted colour (`saturate-[.55]`), zinc-800 fallback. Also exports `LogoMark` (thin 8-point star SVG used in the header and landing) |
 | `UI/primitives` | — | `Button` (pill shape; variant primary/secondary/ghost/danger/inverse/onPhoto, size sm/md/lg), `Card`, `Badge` (tone neutral/danger/warning/success/solid/outline), `PageHeader` (eyebrow, title, description, actions), `SectionTitle`, `ProgressBar` (value, label), `SelectField` (label, hideLabel) |
-| `Journey/JourneySteps` | done, current, onNavigate, notes? | 5-step tracker: a thin bar per step (filled = done, grey = up next), 01–05 number, title, note |
+| `Journey/JourneySteps` | done, current, onNavigate, notes? | 7-step tracker: a thin bar per step (filled = done, grey = up next), 01–07 number, title, note |
 | `Journey/StepFooter` | text, actionLabel, target, onNavigate | "what's next" bar at the bottom of a page |
 | `Common/EmptyState` | icon?, title, description, actionText?, onAction? | empty placeholder |
 | `Common/ErrorAlert` | title?, message, onRetry? | error box with "Try again" |
@@ -259,11 +259,11 @@ Deleted: `Common/StatusBadge.tsx`, `utils/clickable.ts`.
 
 ## 13. Open items / not done
 
-- Backend not built yet. **Plan: `SkillForge AI/plan.md`** (2026-11-29, phases 0–7 with checkboxes; work one phase per session, tick boxes, add to its Progress log): first three modules = Resume Analyzer, Skill Gap Analyzer, Personalized Learning Path Generator; SQLite for dev (PostgreSQL later); real models (spaCy, Sentence Transformers all-MiniLM-L6-v2, PyMuPDF, python-docx); backend folder will be `SkillForge AI/skillforge-backend/`. Decisions made (plan §0): try Python 3.14, fall back to 3.12 with user OK; per-module live switch `VITE_LIVE_MODULES`; Claude drafts seed data, team reviews; Claude generates fictional sample resumes; this backend is the shared base for later modules.
+- Backend in progress (Phases 0–3 done, see §16). **Plan: `SkillForge AI/plan.md`** (2026-11-29, phases 0–7 with checkboxes; work one phase per session, tick boxes, add to its Progress log): first three modules = Resume Analyzer, Skill Gap Analyzer, Personalized Learning Path Generator; SQLite for dev (PostgreSQL later); real models (spaCy, Sentence Transformers all-MiniLM-L6-v2, PyMuPDF, python-docx); backend folder will be `SkillForge AI/skillforge-backend/`. Decisions made (plan §0): try Python 3.14, fall back to 3.12 with user OK; per-module live switch `VITE_LIVE_MODULES`; Claude drafts seed data, team reviews; Claude generates fictional sample resumes; this backend is the shared base for later modules.
 - **System flow (user, 2026-11-29): Resume → Skills → Skill Gaps → Career → Learning → Portfolio → Job Market.** The frontend follows it (nav + 7-step journey, done 2026-11-29). Data hand-offs and how the target career is chosen: `plan.md` "System flow".
 - SRDS module ownership (Table 1.1): Umer = Resume Analyzer, Skill Gap Analyzer, AI Portfolio Advisor + all frontend; Haiqa = Career Recommendation, Learning Path, Job Market + backend/API/database. Shared: skill dictionary, DB schema, integration.
 - Only Python 3.14 is installed on this machine (`py -0p`) — and it works for the whole backend stack (Phase 0). Model loading is slow here (spaCy ~15–30 s, embeddings ~40 s): load once at startup.
-- No tests yet (backend tests start in Phase 1).
+- Frontend has no tests; backend has 67 pytest tests (§16).
 - Decide whether to remove spec references from user-facing text (CHANGES.md "Not changed").
 
 ## 14. SRDS compliance (frontend vs `SkillForge_AI_SRDS_Revised (2).pdf`, v1.1, 104 pages)
@@ -298,12 +298,12 @@ SRDS lives at `C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf` (no
 
 ## 16. Backend (`skillforge-backend`)
 
-Status: **Phases 0–3 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 67 pytest tests. Server startup ~52 s (embedding model, skill + name/alias vectors, spaCy tokenizer).
+Status: **Phases 0–4 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 80 pytest tests (~2.5 min). Server startup ~52 s (embedding model, skill + name/alias vectors, spaCy tokenizer).
 
 **app/**
 | File | Purpose |
 |---|---|
-| `main.py` | FastAPI app, lifespan (`init_db`, upload dir, then `load_models()` if `LOAD_MODELS`: builds `app.state.skill_dictionary`, `app.state.embedding_service`, `app.state.resume_analyzer` (spaCy via `load_spacy()`, tokenizer only), sets `models_loaded=True`), CORS (`X-Session-Token`, `Authorization`, `Content-Type`), routers under `/api`, `GET /api/health` |
+| `main.py` | FastAPI app, lifespan (`init_db`, upload dir, then `load_models()` if `LOAD_MODELS`: builds `app.state.skill_dictionary`, `app.state.embedding_service`, `app.state.resume_analyzer` (spaCy via `load_spacy()`, tokenizer only), `app.state.skill_gap_service`, sets `models_loaded=True`), CORS (`X-Session-Token`, `Authorization`, `Content-Type`), routers under `/api`, `GET /api/health` |
 | `config.py` | `Settings` (pydantic-settings, `.env`): `DATABASE_URL`, `CORS_ORIGINS`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`, `EMBEDDING_MODEL`, `SPACY_MODEL`, `CONFIG_VERSION`, `LOAD_MODELS` (default true; tests false), `SEED_DIR`; `get_settings()`; `SCORING` = `ScoringConfig` (all weights/thresholds from plan §2) |
 | `db.py` | engine (SQLite `PRAGMA foreign_keys=ON`), `SessionLocal`, `Base`, `init_db()`, `get_db()` |
 | `ids.py` | `new_id(prefix)` → `prefix_<12 hex>`, `utcnow()` |
@@ -311,7 +311,9 @@ Status: **Phases 0–3 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlc
 | `security.py` | `hash_token` (sha256), `get_session_token` (X-Session-Token or Bearer, regex 16–128 chars, else **401**), `get_owned_profile` (not owned/unknown → **404** "Profile not found.") |
 | `models/` | `profile.py` (Profile, ProfileEducation, ProfileExperience, ProfileProject), `resume.py` (Resume, AtsResult), `skill.py` (Skill, SkillAlias, SkillPrerequisite, ProfileSkill), `role.py` (CareerRole, RoleSkill), `skill_gap.py` (SkillGapReport, SkillGapItem), `learning.py` (LearningResource, ResourceSkill, LearningPath, LearningStep, StepResource). Deleting a Profile cascades to everything. |
 | `schemas/` | `common.py` (`UtcDatetime` → ISO `...Z`, `OrmModel`), `profile.py` (ProfileOut — no token hash, ProfileIn, Education/Experience/ProjectOut, ProfileBundle, DeleteResult), `skill.py` (ProfileSkillOut/In, SkillsUpdate, `SKILL_CATEGORIES`), `role.py` (CareerRoleOut) |
-| `api/` | `profiles.py` (POST 201, GET, PUT, DELETE `/profiles`, GET/PUT `/profiles/{id}/skills`), `roles.py` (GET `/roles` + `required_skills_count` = number of role_skill rows), `resume.py` (POST `/profiles/{id}/resume` 201, POST + GET `/profiles/{id}/resume/analysis`; 503 via `get_analyzer` while models load) |
+| `api/` | `profiles.py` (POST 201, GET, PUT, DELETE `/profiles`, GET/PUT `/profiles/{id}/skills`), `roles.py` (GET `/roles` + `required_skills_count` = number of role_skill rows), `resume.py` (POST `/profiles/{id}/resume` 201, POST + GET `/profiles/{id}/resume/analysis`; 503 via `get_analyzer` while models load), `skill_gap.py` (POST `/profiles/{id}/skill-gap` `{role_id}` → `SkillGapReportOut`, `response_model_exclude_none` so unknown `posting_frequency` is omitted; 404 unknown role; 503 while models load) |
+| `services/skill_gap_service.py` | Algorithm 5.2: pure `classify(role_skills, user_skills, dictionary, config)` → `GapItem`s (exact → matched 1.0; else max cosine of "name: description" skill vectors ≥ `T_PARTIAL` 0.55 → partial with `matched_with_skill`, else missing; Importance = α·I_role + (1−α)·F or I_role; severity 1 / 1−sim; priority bands; order: gaps by score, then matched). `SkillGapService.user_skills` (confirmed, active, in dictionary), `create_report` (saves report + items, summary, `market_data_used=False`), `latest_report(db, profile_id, role_id)` |
+| `schemas/skill_gap.py` | `SkillGapRequest`, `SkillGapItemOut`, `GapSummary`, `MarketInsightOut`, `SkillGapReportOut.from_report(report)` |
 | `nlp/skill_normalizer.py` | `normalize_text` (lower + collapse spaces, keeps punctuation), `find_skill_exact` (DB lookup by name or alias), `custom_skill_id`, `clean_term` (strips versions "Python 3.11"→"python"), `normalize_candidates(cands, dictionary, embeddings, config)` → `NormalizedSkill` list: exact → 1.0 confirmed; else best name/alias similarity ≥ T_SKILL_MATCH 0.80 confirmed, ≥ T_FLAG_MIN 0.55 flagged as the *suggested* skill ("Your resume says "X". We think this might be Y."), else dropped; dedupe per skill |
 | `nlp/skill_extractor.py` | `SkillExtractor(dictionary, nlp)`: PhraseMatcher LOWER for names/aliases + ORTH for case-sensitive names (Skills section only); longest span wins; `find_exact(text, section)`, `extract(sections, header)` (+ Skills-section leftovers split on commas/bullets/pipes, skipping chunks with an exact hit, generic labels, filler words) → `Candidate(text, section, skill_id?)` |
 | `services/resume_analyzer/` | `validator.py` (Table 5.16: ext + signature → 415, size → 413, can't open/password → 422), `text_extractor.py` (`extract(file_type, bytes)` → `ExtractedDoc(text, pages)`; PyMuPDF sorted text / python-docx body order incl. tables + header; cleanup: bullets, hyphen joins, repeated page lines, page numbers), `sections.py` (`split_sections` → `Sections(header, by_name, headings)`, `heading_of`), `ats_scorer.py` (`score_resume` → 5 criteria × 4 checks, total, suggestions; regexes EMAIL/PHONE/LINK/dates), `entries.py` (parse education/experience/projects), `service.py` (`ResumeAnalyzerService.upload/analyse/latest_result`, skill merge, entry save, file + text deletion) |
@@ -326,9 +328,11 @@ Status: **Phases 0–3 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlc
 
 **Seed data (`data/seed/`, drafted by Claude, team must review `REVIEW.md` before demos):** 156 skills / 495 aliases (15 everyday-word aliases such as spring, cv, rest removed in Phase 3) (10 categories; `case_sensitive: true` for Go, C, R, Swift), 5 roles = the frontend's role ids, titles and descriptions (14–15 skills each, required/preferred/bonus), 105 prerequisite links (no cycles), 125 free learning resources (2–4 for each of the 56 skills a role needs incl. prerequisites; URLs auto-checked 2026-11-29: 122 OK, 3 block scripts). Close tools are grouped as aliases of one skill (vite→Webpack, cypress→Playwright, keras→TensorFlow, github→Git, grafana→Prometheus, embeddings→Vector Databases…).
 
-**Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder and `LOAD_MODELS=false` before importing the app, recreates tables per test; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, `SEED_DIR`; fixtures `client`, `db`, `profile_id`, `seed_data` (session), `seeded` (upserts real seed files), `embedding_service`, `skill_dictionary`, `skill_extractor`, `analyzer` (session — real models, loaded once), `live_client` (client + seeded DB + analyzer on `app.state`); `FIXTURES` = sample resume folder.
+**Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder and `LOAD_MODELS=false` before importing the app, recreates tables per test; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, `SEED_DIR`; fixtures `client`, `db`, `profile_id`, `seed_data` (session), `seeded` (upserts real seed files), `embedding_service`, `skill_dictionary`, `skill_extractor`, `analyzer`, `gap_service` (session — real models, loaded once), `live_client` (client + seeded DB + analyzer + gap service on `app.state`); `FIXTURES` = sample resume folder.
 
-**Frontend follow-up (Phase 6):** after resume analysis the frontend doesn't reload education/experience/projects (`ProfileContext` loads them only at start) — reload the profile after analysis.
+**Frontend follow-ups (Phase 6):** (1) after resume analysis the frontend doesn't reload education/experience/projects (`ProfileContext` loads them only at start) — reload the profile after analysis; (2) widen `SkillGapItem.importance` in `types.ts` to include `'bonus'`.
+
+**Calibrated settings:** `T_PARTIAL` 0.65 → **0.55** (Phase 4, measured on 36 skill pairs; unrelated ≤ 0.49).
 
 ---
 
@@ -352,3 +356,5 @@ Add one line per change: `YYYY-MM-DD — what changed — files`.
 - 2026-11-29 — **Backend Phase 1 done**: FastAPI skeleton (config, db, ids, errors, security), all ORM models, profile + skills + roles + health endpoints, 22 passing tests, README; new §16 Backend — `SkillForge AI/skillforge-backend/app/**`, `tests/**`, `.env.example`, `storage/uploads/.gitkeep`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
 - 2026-11-29 — **Backend Phase 2 done**: seed data (156 skills, 5 roles, 105 prerequisites, 125 checked resource URLs, REVIEW.md), `app/seed.py` + `scripts/seed_db.py` (validated, idempotent), `EmbeddingService`, `SkillDictionary` loaded at startup (`LOAD_MODELS`), `Skill.case_sensitive`, 33 tests — `SkillForge AI/skillforge-backend/data/seed/**`, `app/seed.py`, `app/nlp/*`, `app/main.py`, `app/config.py`, `app/models/skill.py`, `scripts/seed_db.py`, `tests/conftest.py`, `tests/test_seed.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
 - 2026-11-29 — **Backend Phase 3 done (Resume Analyzer)**: validator, PDF/DOCX text extraction + cleanup, section detection, spaCy PhraseMatcher skill extraction, embedding normalizer (flags borderline terms), ATS scorer (5×4 checks + suggestions), education/experience/projects parsing, upload/analysis endpoints with skill merge and file deletion, 5 fictional sample resumes, 67 tests; removed 15 ambiguous aliases — `SkillForge AI/skillforge-backend/app/services/resume_analyzer/**`, `app/nlp/skill_extractor.py`, `app/nlp/skill_normalizer.py`, `app/nlp/skill_dictionary.py`, `app/api/resume.py`, `app/schemas/resume.py`, `app/main.py`, `data/seed/skills.json`, `data/seed/REVIEW.md`, `scripts/make_sample_resumes.py`, `tests/**`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-11-29 — Progress review: re-ran backend tests (67 passed, 3 min 26 s) and checked 3 sample resumes through the API; fixed outdated lines (7-step journey, test status, backend status) — `CLAUDE.md`
+- 2026-11-29 — **Backend Phase 4 done (Skill Gap Analyzer)**: Algorithm 5.2 (`classify`, priorities, summary), POST `/profiles/{id}/skill-gap`, reports + items saved, T_PARTIAL calibrated 0.65 → 0.55, 13 new tests (80 total) — `SkillForge AI/skillforge-backend/app/services/skill_gap_service.py`, `app/schemas/skill_gap.py`, `app/api/skill_gap.py`, `app/main.py`, `app/config.py`, `tests/test_skill_gap.py`, `tests/conftest.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`

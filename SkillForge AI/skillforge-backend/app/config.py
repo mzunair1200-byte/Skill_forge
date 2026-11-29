@@ -53,7 +53,9 @@ class ScoringConfig:
     T_FLAG_MIN: float = 0.55
 
     # Skill Gap Analyzer (Algorithm 5.2, Table 5.17)
-    T_PARTIAL: float = 0.65
+    # Calibrated 2026-11-29 on "name: description" skill vectors: unrelated pairs scored <= 0.49 (FastAPI/Python),
+    # close pairs 0.58-0.80 (Kubernetes/Docker 0.58, PyTorch/TensorFlow 0.62, PostgreSQL/MySQL 0.77). 0.65 missed most.
+    T_PARTIAL: float = 0.55
     ALPHA: float = 0.6
     IMPORTANCE_SCALE: dict[str, float] = field(
         default_factory=lambda: {

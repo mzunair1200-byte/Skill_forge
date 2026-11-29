@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import profiles, resume, roles
+from app.api import profiles, resume, roles, skill_gap
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.errors import register_error_handlers
@@ -33,6 +33,7 @@ def load_models(app: FastAPI) -> None:
     from app.nlp.embedding_service import EmbeddingService
     from app.nlp.skill_extractor import SkillExtractor
     from app.services.resume_analyzer.service import ResumeAnalyzerService
+    from app.services.skill_gap_service import SkillGapService
 
     with SessionLocal() as db:
         dictionary = SkillDictionary.from_db(db)
@@ -44,6 +45,7 @@ def load_models(app: FastAPI) -> None:
     app.state.embedding_service = service
     app.state.skill_dictionary = dictionary
     app.state.resume_analyzer = ResumeAnalyzerService(dictionary, extractor, service)
+    app.state.skill_gap_service = SkillGapService(dictionary)
     app.state.models_loaded = True
     logger.info("Models ready: %d skills in the dictionary", len(dictionary))
 
@@ -56,6 +58,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.embedding_service = None
     app.state.skill_dictionary = None
     app.state.resume_analyzer = None
+    app.state.skill_gap_service = None
     if settings.load_models:
         load_models(app)
     yield
@@ -76,6 +79,7 @@ register_error_handlers(app)
 app.include_router(profiles.router, prefix="/api")
 app.include_router(roles.router, prefix="/api")
 app.include_router(resume.router, prefix="/api")
+app.include_router(skill_gap.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["health"])
