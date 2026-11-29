@@ -4,6 +4,7 @@
 # Project documents (PDFs kept out of the repo)
 *.pdf
 !SkillForge AI/skillforge-backend/tests/fixtures/resumes/*.pdf
+!SkillForge AI/SETUP_GUIDE.pdf
 
 # Environment files (use .env.example)
 .env
