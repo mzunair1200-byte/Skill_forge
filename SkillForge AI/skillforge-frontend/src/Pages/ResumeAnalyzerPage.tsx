@@ -1,0 +1,193 @@
+import React, { useRef, useState } from 'react';
+import { FileText, UploadCloud, X } from 'lucide-react';
+import { useProfile } from '../context/ProfileContext';
+import { PageId } from '../Components/Layout/AppShell';
+import AtsScoreCard from '../Components/Resume/AtsScoreCard';
+import SkillReviewList from '../Components/Resume/SkillReviewList';
+import LoadingSpinner, { RESUME_ANALYSIS_STAGES } from '../Components/Common/LoadingSpinner';
+import ErrorAlert from '../Components/Common/ErrorAlert';
+import StepFooter from '../Components/Journey/StepFooter';
+import { Button, Card, PageHeader } from '../Components/UI/primitives';
+import { cx } from '../utils/ui';
+import { stepLabel } from '../utils/journey';
+import Photo from '../Components/UI/Photo';
+import { PHOTOS } from '../utils/photos';
+import * as api from '../API_Client/skillforgeApi';
+
+interface ResumeAnalyzerPageProps {
+  onNavigate: (page: PageId) => void;
+}
+
+const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/** Checks type, size and emptiness before upload. Returns an error message or null. */
+function validateFile(file: File): string | null {
+  const ext = file.name.split('.').pop()?.toLowerCase();
+  if (ext !== 'pdf' && ext !== 'docx') return 'Please upload a PDF or Word (.docx) file.';
+  if (file.size > MAX_SIZE_BYTES) return 'This file is larger than 5 MB. Please upload a smaller file.';
+  if (file.size < 50) return 'This file looks empty or damaged. Please try another file.';
+  return null;
+}
+
+function formatSize(bytes: number): string {
+  return bytes > 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNavigate }) => {
+  const { profile, atsResult, skills, setAtsResult, setSkills, confirmSkill, editSkill, discardSkill, addSkill, mockMode } = useProfile();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const pickFile = (f: File | undefined) => {
+    if (!f) return;
+    const problem = validateFile(f);
+    setError(problem);
+    setFile(problem ? null : f);
+  };
+
+  const runAnalysis = async (selected: File | null) => {
+    if (!profile) return;
+    setAnalyzing(true);
+    setError(null);
+    try {
+      if (selected) await api.uploadResume(profile.profile_id, selected);
+      const result = await api.analyzeResume(profile.profile_id);
+      setAtsResult(result.ats_result);
+      setSkills(result.extracted_skills);
+      setFile(null);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'We couldn’t read your resume. Please check the file and try again.');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  // Example-data mode only: analyse a built-in sample so the flow can be tried without a file.
+  const trySample = () => {
+    const sample = new File(['%PDF-1.4 sample resume with skills, experience and education sections'], 'sample_resume.pdf', {
+      type: 'application/pdf',
+    });
+    runAnalysis(sample);
+  };
+
+  const flagged = skills.filter((s) => !s.confirmed_by_user).length;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <PageHeader
+        eyebrow={stepLabel('resume')}
+        title="Check your resume"
+        description="Upload your resume to get a score out of 100, tips to improve it, and a list of your skills."
+      />
+
+      {analyzing ? (
+        <Card>
+          <LoadingSpinner message="Analysing your resume" stageSteps={RESUME_ANALYSIS_STAGES} durationEstimateSeconds={mockMode ? 3 : 20} />
+        </Card>
+      ) : (
+        <div className={cx('grid grid-cols-1 gap-3', !atsResult && 'lg:grid-cols-[2fr_3fr]')}>
+        {/* First visit only: a photo with what the user will get, beside the upload area. */}
+        {!atsResult && (
+          <div className="relative isolate min-h-64 overflow-hidden rounded-2xl bg-zinc-900">
+            <Photo photo={PHOTOS.studying} width={900} decorative eager className="absolute inset-0 -z-10" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950/85 via-zinc-950/35 to-transparent" aria-hidden="true" />
+            <div className="flex h-full flex-col justify-end p-6 text-white sm:p-7">
+              <p className="text-xl font-medium tracking-tight">What you’ll get</p>
+              <ul className="mt-3 flex flex-col gap-1.5 text-sm text-zinc-200">
+                <li>A resume score out of 100</li>
+                <li>The changes that will help most</li>
+                <li>A list of your skills, ready to review</li>
+              </ul>
+            </div>
+          </div>
+        )}
+        <Card>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              pickFile(e.dataTransfer.files[0]);
+            }}
+            className={cx(
+              'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors',
+              dragging ? 'border-primary bg-subtle' : 'border-line-strong'
+            )}
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-subtle">
+              <UploadCloud size={22} aria-hidden="true" />
+            </span>
+            <p className="text-base font-semibold">{atsResult ? 'Upload an updated resume' : 'Drop your resume here'}</p>
+            <p className="text-sm text-fg-muted">PDF or Word (.docx), up to 5 MB</p>
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              className="sr-only"
+              id="resume-file"
+              onChange={(e) => {
+                pickFile(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+            <div className="mt-1 flex flex-wrap justify-center gap-2">
+              <Button variant="secondary" onClick={() => inputRef.current?.click()}>
+                Choose file
+              </Button>
+              {mockMode && !file && (
+                <Button variant="ghost" onClick={trySample}>
+                  Try a sample resume
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {file && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+              <FileText size={20} className="text-fg-muted" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{file.name}</p>
+                <p className="text-[13px] text-fg-muted">{formatSize(file.size)}</p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setFile(null)} aria-label="Remove file">
+                <X size={16} aria-hidden="true" />
+              </Button>
+              <Button onClick={() => runAnalysis(file)}>Analyse resume</Button>
+            </div>
+          )}
+
+          {error && <ErrorAlert className="mt-4" title="Upload problem" message={error} />}
+        </Card>
+        </div>
+      )}
+
+      {atsResult && !analyzing && (
+        <>
+          <AtsScoreCard result={atsResult} />
+          <SkillReviewList
+            skills={skills}
+            onConfirm={confirmSkill}
+            onEdit={editSkill}
+            onDiscard={discardSkill}
+            onAddSkill={addSkill}
+          />
+          <StepFooter
+            text={flagged > 0 ? `Next, check the ${flagged} skills we weren’t sure about and add your career goal.` : 'Next, check your skills and add your career goal.'}
+            actionLabel="Review your skills"
+            target="profile"
+            onNavigate={onNavigate}
+          />
+        </>
+      )}
+    </div>
+  );
+};
+
+export default ResumeAnalyzerPage;

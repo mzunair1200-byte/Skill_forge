@@ -1,0 +1,103 @@
+import React from 'react';
+import { cx, buttonClass, ButtonVariant, ButtonSize } from '../../utils/ui';
+
+interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}
+
+export const Button: React.FC<ButtonProps> = ({ variant = 'primary', size = 'md', className = '', type = 'button', ...rest }) => (
+  <button type={type} className={buttonClass(variant, size, className)} {...rest} />
+);
+
+export const Card: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => (
+  <div className={cx('rounded-2xl border border-line bg-surface p-5 sm:p-7', className)}>{children}</div>
+);
+
+export type BadgeTone = 'neutral' | 'danger' | 'warning' | 'success' | 'solid' | 'outline';
+
+const BADGE_TONES: Record<BadgeTone, string> = {
+  neutral: 'bg-subtle text-fg-muted',
+  danger: 'bg-danger-soft text-danger',
+  warning: 'bg-warning-soft text-warning',
+  success: 'bg-success-soft text-success',
+  solid: 'bg-primary text-primary-fg',
+  outline: 'border border-line-strong text-fg-muted',
+};
+
+export const Badge: React.FC<{ tone?: BadgeTone; className?: string; children: React.ReactNode }> = ({
+  tone = 'neutral',
+  className = '',
+  children,
+}) => (
+  <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', BADGE_TONES[tone], className)}>
+    {children}
+  </span>
+);
+
+interface PageHeaderProps {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  actions?: React.ReactNode;
+}
+
+export const PageHeader: React.FC<PageHeaderProps> = ({ eyebrow, title, description, actions }) => (
+  <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="max-w-2xl">
+      {eyebrow && <p className="mb-3 text-sm text-fg-muted">{eyebrow}</p>}
+      <h1 className="text-3xl font-medium tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">{title}</h1>
+      {description && <p className="mt-3 text-base leading-relaxed text-fg-muted">{description}</p>}
+    </div>
+    {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+  </header>
+);
+
+export const SectionTitle: React.FC<{ title: string; description?: string; action?: React.ReactNode }> = ({
+  title,
+  description,
+  action,
+}) => (
+  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 className="text-base font-semibold">{title}</h2>
+      {description && <p className="mt-1 text-sm text-fg-muted">{description}</p>}
+    </div>
+    {action}
+  </div>
+);
+
+/** Horizontal 0–100 bar. */
+export const ProgressBar: React.FC<{ value: number; label: string; className?: string }> = ({ value, label, className = '' }) => (
+  <div
+    role="progressbar"
+    aria-label={label}
+    aria-valuenow={Math.round(value)}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    className={cx('h-2 w-full overflow-hidden rounded-full bg-subtle', className)}
+  >
+    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+  </div>
+);
+
+export const SelectField: React.FC<
+  React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; hideLabel?: boolean }
+> = ({ label, hideLabel, id, className = '', children, ...rest }) => {
+  const selectId = id ?? `select-${label.replace(/\s+/g, '-').toLowerCase()}`;
+  return (
+    <div className={cx('flex flex-col gap-1.5', className)}>
+      <label htmlFor={selectId} className={hideLabel ? 'sr-only' : 'text-sm font-medium'}>
+        {label}
+      </label>
+      <select
+        id={selectId}
+        className="h-11 rounded-xl border border-line-strong bg-surface px-3 text-sm text-fg"
+        {...rest}
+      >
+        {children}
+      </select>
+    </div>
+  );
+};
+

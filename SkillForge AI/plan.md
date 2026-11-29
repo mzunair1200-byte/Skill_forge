@@ -1,0 +1,345 @@
+# SkillForge AI — Backend build plan (Resume Analyzer, Skill Gap Analyzer, Learning Path Generator)
+
+> **Instructions for Claude Code — read before every session**
+> 1. Read `E:\h.pr\CLAUDE.md` first (project map), then this file.
+> 2. Do **one phase per session**, in order. Don't start a phase until the one before it is ticked.
+> 3. Within a phase, do the tasks in order and tick each box (`- [x]`) in this file as you finish it.
+> 4. A phase is done only when every item under **Check** passes. Paste the real command output in your summary; never claim a check passed without running it.
+> 5. After each phase: update `CLAUDE.md` (folder layout, API, commands, change log) and add a line to the **Progress log** at the bottom of this file.
+> 6. Follow the SRDS (`C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf`). Sections are cited as "SRDS 5.6.4" etc. If this plan and the SRDS disagree, stop and ask.
+> 7. Never put secrets in code (NFR-S11). Never use real people's personal data in tests or seed data (NFR-S14).
+> 8. Responses must match the frontend types in `skillforge-frontend/src/API_Client/types.ts` field for field. If a field is unclear, read that file and the matching mock in `mockData.ts`.
+
+---
+
+## Background: where the project is and what we're building
+
+**The project.** SkillForge AI is a COMSATS final year project (team: Muhammad Umer Rafiq and Haiqa Waheed; supervisor Dr. Muhammad Khalil Afzal). It is a web app that helps students and fresh graduates check their resume, see which skills they're missing for a career, and get a plan to learn them. The SRDS defines six modules: Resume Analyzer, Skill Gap Analyzer, Career Recommendation Engine, Personalized Learning Path Generator, AI Portfolio Advisor and Job Market Analytics Dashboard.
+
+**What's done so far (frontend only, `skillforge-frontend/`):**
+1. The React + TypeScript frontend exists for all six modules. It runs on built-in **example data** (mock mode) because there is no backend yet.
+2. Earlier bug fixes and cleanup are listed in `SkillForge AI/CHANGES.md` (e.g. live mode never falls back to fake data, role changes reload results, skill edits are saved).
+3. It was checked against the SRDS. Most screen requirements are met; the remaining gaps are listed in `CLAUDE.md` §14.
+4. Full redesign (2026-11-25): Tailwind CSS (as the SRDS specifies), zinc + white theme, a guided 5-step journey (upload resume → review skills → pick a career → close skill gaps → build portfolio), plain-language text with no spec codes on screen, and muted nature photography on the landing and journey pages.
+5. The frontend already calls a REST API (`src/API_Client/skillforgeApi.ts`) with the endpoints from SRDS Table 3.27. **The backend has to fit that API**, so the screens need no changes.
+
+**What we're building now:** the **FastAPI backend** for the first three modules, so the journey's steps 1, 2 and 4 run on real results instead of example data:
+- **Resume Analyzer**: read a PDF/DOCX resume, score it out of 100, extract and normalize the skills.
+- **Skill Gap Analyzer**: compare the user's skills with a chosen career and rank what's missing.
+- **Personalized Learning Path Generator**: turn the gaps into an ordered plan with relevance-checked learning resources.
+
+The other three modules (Career Recommendation, AI Portfolio Advisor, Job Market Analytics) come later. Until then their pages keep showing example data, clearly labelled.
+
+---
+
+## System flow (decided 2026-11-29)
+
+**Resume → Skills → Skill Gaps → Career → Learning → Portfolio → Job Market**
+
+This is the order the user moves through the app, the order of the top navigation and the order of the journey steps. Each step uses what the step before it produced:
+
+| # | Step | Page (hash) | Module | Uses | Produces | Built in |
+|---|---|---|---|---|---|---|
+| 1 | Resume | `resume` | Resume Analyzer | uploaded PDF/DOCX | ATS score + suggestions, extracted skills, education, experience, projects | **this plan** (Phase 3) |
+| 2 | Skills | `profile` | Resume Analyzer (review, UC-04) + profile | extracted skills | confirmed skill profile, career goal, interests | **this plan** (Phases 1, 3) |
+| 3 | Skill Gaps | `gaps` | Skill Gap Analyzer | confirmed skills + target role | gap report (matched / partly there / missing, priorities) | **this plan** (Phase 4) |
+| 4 | Career | `recommendations` | Career Recommendation Engine | skills, interests, gaps per role | ranked careers; the user picks a target career | later (example data until then) |
+| 5 | Learning | `learning` | Learning Path Generator | gap report for the chosen career | ordered roadmap with resources | **this plan** (Phase 5) |
+| 6 | Portfolio | `portfolio` | AI Portfolio Advisor | profile, resume analysis, career goal | portfolio guidance | later (example data until then) |
+| 7 | Job Market | `market` | Job Market Analytics | job posting data | demand, skill frequency, trends | later (example data until then) |
+
+**How the target career works with this order.** Skill Gaps comes before Career, so the first gap report uses the career the user already has in mind: the role matching their **career goal** from step 2, else `role_fullstack_ai`, else the first role (the frontend already picks it this way: `pickInitialRole` in `ProfileContext.tsx`). The Skill Gaps page also has a career dropdown. In step 4 the user compares careers and picks one; that becomes the target career (`setSelectedRoleId`, saved as `roleChosen`). The gap report is then recalculated for it, and the learning plan in step 5 is always built from the gap report of the chosen career (`POST /learning-path` creates the report if it doesn't exist yet).
+
+**Backend phases follow the same order:** Phase 3 (Resume + Skills) → Phase 4 (Skill Gaps) → Phase 5 (Learning). Career, Portfolio and Job Market are added later by the team in this order.
+
+---
+
+## 0. Decisions (final)
+
+| Topic | Decision |
+|---|---|
+| Modules in this plan | Resume Analyzer, Skill Gap Analyzer, Personalized Learning Path Generator (+ the shared profile/skills/roles base they need) |
+| Framework | FastAPI, Python **3.12+** (use 3.14 if spaCy and PyTorch install on it; else install Python 3.12 and use it, Phase 0) |
+| Database | SQLite file for development via SQLAlchemy 2; PostgreSQL later by changing `DATABASE_URL` only |
+| AI/NLP | spaCy `en_core_web_sm`, Sentence Transformers `all-MiniLM-L6-v2` (CPU), PyMuPDF (PDF), python-docx (DOCX) |
+| Seed data | Claude drafts it; the team reviews it. Every resource URL must be checked by a person before any demo |
+| Test resumes | Claude generates 6 made-up resumes (fictional people, no real personal data) |
+| Frontend connection | Per-module live switch `VITE_LIVE_MODULES` (Phase 6). Modules not built yet keep example data and say so on the page |
+| Ownership | This backend is the shared base. Career Recommendation, Portfolio and Job Market are added later by the team |
+| Market data | Not available yet (Job Market module not built). Skill gap uses role importance only and reports "market insights not available" (SRDS 5.6.4, FR-30) |
+
+---
+
+## 1. Target folder structure
+
+```
+SkillForge AI/skillforge-backend/
+├── app/
+│   ├── __init__.py
+│   ├── main.py                     # FastAPI app, CORS, routers, startup model loading
+│   ├── config.py                   # Settings (.env) + ScoringConfig (all weights/thresholds)
+│   ├── db.py                       # engine, SessionLocal, Base, get_db dependency
+│   ├── security.py                 # session token hashing + profile ownership check
+│   ├── errors.py                   # plain-language error helpers ({"detail": "..."})
+│   ├── models/                     # SQLAlchemy ORM
+│   │   ├── __init__.py
+│   │   ├── profile.py              # Profile, Education, Experience, Project
+│   │   ├── resume.py               # Resume, AtsResult
+│   │   ├── skill.py                # Skill, SkillAlias, SkillPrerequisite, ProfileSkill
+│   │   ├── role.py                 # CareerRole, RoleSkill
+│   │   ├── skill_gap.py            # SkillGapReport, SkillGapItem
+│   │   └── learning.py             # LearningResource, ResourceSkill, LearningPath, LearningStep, StepResource
+│   ├── schemas/                    # Pydantic v2 response/request models = frontend types.ts
+│   │   ├── profile.py  resume.py  skill.py  role.py  skill_gap.py  learning.py
+│   ├── api/
+│   │   ├── profiles.py             # /profiles, /profiles/{id}, /profiles/{id}/skills
+│   │   ├── roles.py                # /roles
+│   │   ├── resume.py               # /profiles/{id}/resume, /profiles/{id}/resume/analysis
+│   │   ├── skill_gap.py            # /profiles/{id}/skill-gap
+│   │   └── learning_path.py        # /profiles/{id}/learning-path
+│   ├── nlp/                        # shared AI layer (SRDS Table 5.4: SkillExtractor, SkillNormalizer, EmbeddingService)
+│   │   ├── embedding_service.py
+│   │   ├── skill_dictionary.py     # in-memory dictionary + alias index + skill embeddings, built at startup
+│   │   ├── skill_extractor.py
+│   │   └── skill_normalizer.py
+│   └── services/
+│       ├── profile_service.py
+│       ├── resume_analyzer/
+│       │   ├── validator.py        # Table 5.16
+│       │   ├── text_extractor.py   # PyMuPDF / python-docx
+│       │   ├── sections.py         # section detection
+│       │   ├── ats_scorer.py       # Algorithm 5.1, Table 5.15
+│       │   └── service.py          # ResumeAnalyzerService (orchestrates)
+│       ├── skill_gap_service.py    # Algorithm 5.2, Table 5.17
+│       └── learning_path/
+│           ├── sequencer.py        # prerequisites, levels, cycle handling (Algorithm 5.5)
+│           ├── relevance_scorer.py # Algorithm 5.4
+│           └── service.py          # LearningPathService
+├── data/seed/
+│   ├── skills.json  roles.json  prerequisites.json  resources.json
+├── scripts/
+│   ├── seed_db.py                  # create tables + load seed files (idempotent)
+│   ├── check_models.py             # Phase 0 environment check
+│   └── make_sample_resumes.py      # generates tests/fixtures/resumes/*.pdf|docx
+├── storage/uploads/                # temp resume files (gitignored, never served)
+├── tests/
+│   ├── conftest.py                 # test DB, client, seeded data, fake token
+│   ├── fixtures/resumes/
+│   ├── test_validator.py  test_text_extractor.py  test_normalizer.py  test_ats_scorer.py
+│   ├── test_skill_gap.py  test_sequencer.py  test_relevance.py
+│   └── test_api_*.py
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 2. Configuration (`app/config.py`)
+
+Settings from `.env` (pydantic-settings):
+`DATABASE_URL=sqlite:///./skillforge.db`, `CORS_ORIGINS=http://localhost:5173`, `UPLOAD_DIR=storage/uploads`, `MAX_UPLOAD_MB=5`, `EMBEDDING_MODEL=all-MiniLM-L6-v2`, `SPACY_MODEL=en_core_web_sm`, `CONFIG_VERSION=v1`.
+
+`ScoringConfig` (SRDS 4.3.3: settings in configuration, not in code). Starting values:
+
+| Setting | Value | Used by |
+|---|---|---|
+| `ATS_WEIGHTS` | sections 0.20, contact 0.15, structure 0.20, readability 0.20, content 0.25 | Resume |
+| `ATS_LOW_SCORE` (criterion gets a suggestion below this) | 0.75 | Resume |
+| `MIN_WORDS` | 50 | Resume |
+| `T_SKILL_MATCH` | 0.80 | Resume |
+| `T_FLAG_MIN` (below this a candidate is dropped, between this and T_SKILL_MATCH it is flagged) | 0.55 | Resume |
+| `T_PARTIAL` | 0.65 | Skill gap |
+| `ALPHA` | 0.6 | Skill gap |
+| `IMPORTANCE_SCALE` | required 1.0, preferred 0.6, bonus 0.3 (also high 1.0, medium 0.6, low 0.3) | Skill gap |
+| `PRIORITY_CUTOFFS` | high ≥ 0.6, medium ≥ 0.3, else low | Skill gap |
+| `RELEVANCE_WEIGHTS` | c1 0.4, c2 0.3, c3 0.3 | Learning path |
+| `RELEVANCE_THRESHOLD` | 0.65 | Learning path |
+| `MAX_RESOURCES` | 3 | Learning path |
+| `HOURS_PER_WEEK` | 8 (weeks = ceil(sum of kept resource hours / 8), min 1; 2 if no hours known) | Learning path |
+
+---
+
+## 3. API contract (must match the frontend)
+
+Base path `/api`. Every request carries `X-Session-Token` (and `Authorization: Bearer <same token>`). Errors: `{"detail": "<plain message>"}`, no stack traces (NFR-S07).
+
+| Method | Path | Request | Response (type in `types.ts`) |
+|---|---|---|---|
+| POST | `/profiles` | optional partial `Profile` | `Profile`. Stores `sha256(token)` as `session_token_hash` |
+| GET | `/profiles/{id}` | — | `{profile: Profile, education: ProfileEducation[], experience: ProfileExperience[], projects: ProfileProject[], skills: ProfileSkill[]}` |
+| PUT | `/profiles/{id}` | partial `Profile` (`career_goal`, `academic_background`, `interests`) | `Profile` |
+| DELETE | `/profiles/{id}` | — | `{success: true, message}`. Deletes all rows **and** stored files (FR-08, NFR-S04) |
+| POST | `/profiles/{id}/resume` | multipart field `file` | `{resume_id, message, file_name}` |
+| POST | `/profiles/{id}/resume/analysis` | — | `{ats_result: AtsResult, extracted_skills: ProfileSkill[]}` |
+| GET | `/profiles/{id}/resume/analysis` | — | `AtsResult`; **404** if no analysed resume |
+| GET | `/profiles/{id}/skills` | — | `ProfileSkill[]` |
+| PUT | `/profiles/{id}/skills` | `{skills: ProfileSkill[]}` | `ProfileSkill[]` (full replace; keeps `original_name` evidence, FR-06) |
+| GET | `/roles` | — | `CareerRole[]` (with `required_skills_count`) |
+| POST | `/profiles/{id}/skill-gap` | `{role_id}` | `SkillGapReport` |
+| POST | `/profiles/{id}/learning-path` | `{role_id}` | `LearningPath` |
+
+Ownership (NFR-S12): for every `/profiles/{id}/...` route, `sha256(header token) == profile.session_token_hash`, else **404** "Profile not found" (don't reveal that it exists). Unknown profile → 404 (the frontend recreates the profile on 404).
+
+Status codes: 400 invalid input, 404 not found/not owned, 413 file too large, 415 unsupported type, 422 unreadable or too little text (message suggests adding skills by hand), 500 with a generic message.
+
+---
+
+## 4. Data model (SRDS 5.3.2)
+
+Use string ids with prefixes like the frontend mocks (`prof_`, `res_`, `ats_`, `ps_`, `sk_`, `role_`, `rep_`, `item_`, `path_`, `step_`, `lr_`) generated from `uuid4().hex[:12]`.
+
+- `profile`: profile_id, session_token_hash, academic_background, career_goal, interests (JSON list), created_at, updated_at
+- `profile_education`, `profile_experience`, `profile_project` (+ `source` resume|user, project `skills` JSON)
+- `resume`: resume_id, profile_id, file_name, file_type, file_size, upload_date, processing_status (pending|processing|completed|failed), stored_path, extracted_text (cleared after analysis, NFR-S09)
+- `ats_result`: ats_id, resume_id, total_score, criteria_scores (JSON), suggestions (JSON), config_version, created_at
+- `skill`: skill_id, name, category, description, topics (JSON); `skill_alias`: alias_id, skill_id, alias_text (normalized, unique)
+- `skill_prerequisite`: skill_id, prerequisite_skill_id
+- `profile_skill`: profile_skill_id, profile_id, skill_id (nullable for flagged terms), skill_name, original_name (FR-06 evidence), category, source (resume|user|both), section_found, confidence, confirmed_by_user, flagged_reason
+- `career_role`: role_id, title, category, description; `role_skill`: role_id, skill_id, importance_level, posting_frequency (nullable)
+- `skill_gap_report` (+ summary fields, market_data_used, config_version), `skill_gap_item`
+- `learning_resource`: resource_id, title, description, url, resource_type, source, topics (JSON), estimated_hours; `resource_skill`
+- `learning_path`, `learning_step` (+ estimated_duration_weeks, prerequisite_for, no_resources_found), `step_resource` (relevance_score, rank)
+
+---
+
+## 5. Seed data formats (`data/seed/`)
+
+`skills.json` (~150 skills across frontend, backend, data, ai_ml, cloud, devops, mobile, security, soft_skills, other):
+```json
+[{"skill_id": "sk_python", "name": "Python", "category": "backend",
+  "description": "General-purpose programming language used for web backends, data and AI.",
+  "topics": ["programming", "scripting"], "aliases": ["python3", "py", "python 3"]}]
+```
+`roles.json`: exactly these ids, which the frontend uses: `role_fullstack_ai`, `role_ml_engineer`, `role_cloud_devops`, `role_data_scientist`, `role_frontend_architect`. Titles, categories and descriptions as in `skillforge-frontend/src/API_Client/mockData.ts` `MOCK_CAREER_ROLES`.
+```json
+[{"role_id": "role_ml_engineer", "title": "Machine Learning Engineer", "category": "AI & Data",
+  "description": "...", "skills": [{"skill_id": "sk_python", "importance_level": "required"}]}]
+```
+`prerequisites.json`: `[{"skill_id": "sk_pytorch", "requires": ["sk_python", "sk_numpy"]}]`. No cycles (a test checks this; the sequencer still handles cycles).
+`resources.json`: 2–4 per skill used by any role; real, free, stable URLs (official docs, freeCodeCamp, MDN, university courses). No made-up links.
+```json
+[{"resource_id": "lr_python_tutorial", "title": "The Python Tutorial", "description": "...",
+  "url": "https://docs.python.org/3/tutorial/", "resource_type": "documentation", "source": "Python.org",
+  "topics": ["programming"], "skills": ["sk_python"], "estimated_hours": 10}]
+```
+Add `data/seed/REVIEW.md` listing every resource URL with a checkbox for the human review.
+
+---
+
+## Phase 0 — Environment check
+
+- [x] Decide Python: run `py -0p`. Create the venv with 3.14 first:
+  `py -3.14 -m venv .venv`, then `pip install -r requirements.txt` and `python -m spacy download en_core_web_sm`.
+- [x] If spaCy or torch / sentence-transformers fail to install or import on 3.14: **ask the user** to install Python 3.12 from python.org (installing software needs their OK), then recreate the venv with `py -3.12`. *Not needed: everything installed and imports on 3.14.2.*
+- [x] `requirements.txt` (pin versions after a working install): fastapi, uvicorn[standard], sqlalchemy>=2, pydantic>=2, pydantic-settings, python-multipart, pymupdf, python-docx, spacy, sentence-transformers, numpy, reportlab (sample resumes), pytest, httpx.
+- [x] `scripts/check_models.py`: loads spaCy and the embedding model, prints the cosine similarity of "PostgreSQL" vs "MySQL" and "PostgreSQL" vs "Painting".
+
+**Check:** `python scripts/check_models.py` prints both similarities, the first clearly higher. Note the model load time.
+
+## Phase 1 — Skeleton, database, profiles, roles
+
+- [ ] `config.py`, `db.py`, `errors.py`, `security.py` as above. CORS from `CORS_ORIGINS`, allowing headers `X-Session-Token`, `Authorization`, `Content-Type`.
+- [ ] All ORM models (Section 4); `Base.metadata.create_all` on startup for now.
+- [ ] Profile endpoints, `/profiles/{id}/skills` GET/PUT, `/roles` GET (empty list until Phase 2).
+- [ ] `GET /api/health` → `{status: "ok", models_loaded: bool}`.
+- [ ] README: setup, run `uvicorn app.main:app --reload --port 8000`, test.
+- [ ] Tests: create/get/update/delete profile; wrong token → 404; unknown id → 404.
+
+**Check:** `pytest` passes. With the server running, `curl` creates a profile and reads it back with the same token; another token gets 404.
+
+## Phase 2 — Seed data
+
+- [ ] Draft `skills.json`, `roles.json` (10–15 skills per role, mixing required/preferred/bonus), `prerequisites.json`, `resources.json`, `REVIEW.md`.
+- [ ] `scripts/seed_db.py`: idempotent upsert; validates that every referenced skill_id exists and that there are no prerequisite cycles; prints counts.
+- [ ] `nlp/skill_dictionary.py`: on startup loads skills + aliases into memory, builds the normalized alias index and pre-computes one embedding per skill (name + description).
+- [ ] Tests: seed loads twice without duplicates; every role skill and resource skill exists; no cycles.
+
+**Check:** `python scripts/seed_db.py` prints counts; `GET /api/roles` returns the 5 roles with `required_skills_count`.
+
+## Phase 3 — Resume Analyzer (SRDS 2.3.1, FR-09–21, 5.4.2, 5.6.1–5.6.3, Tables 5.15–5.16)
+
+- [ ] `validator.py` (Table 5.16): rule 1 extension in {pdf, docx} **and** file signature (`%PDF-` or a zip containing `word/document.xml`) → 415; rule 2 size → 413; rule 3 cannot open/encrypted → 422; rule 4 fewer than `MIN_WORDS` → accept upload, analysis returns 422 "too little readable text, please add your skills on the Profile page"; rule 5 ok.
+- [ ] `text_extractor.py`: PyMuPDF (`page.get_text("text")`, keep line breaks) / python-docx (paragraphs + tables). Cleanup: join hyphen line breaks, collapse spaces, drop lines repeated on every page.
+- [ ] `sections.py`: detect headings (case-insensitive, short lines) for summary, skills, experience, education, projects, certifications, contact (header area). Return `{section: text}` + list of headings found.
+- [ ] `skill_extractor.py`: spaCy PhraseMatcher (attr=LOWER) over all names and aliases; plus noun chunks / proper nouns from the skills section as extra candidates. Record the section of each hit.
+- [ ] `skill_normalizer.py` (5.6.2): normalize text (lowercase, strip punctuation and version numbers like "Python 3.11" → "python") → exact alias match (confidence 1.0) → else embedding similarity to dictionary skills: ≥ `T_SKILL_MATCH` mapped (confidence = sim); between `T_FLAG_MIN` and `T_SKILL_MATCH` flagged (`confirmed_by_user=false`, `flagged_reason` in plain words, e.g. "We think this might be Kubernetes"); below dropped. Deduplicate by skill_id, keep the highest confidence. Exact matches are `confirmed_by_user=true`.
+- [ ] `ats_scorer.py` (Alg. 5.1, Table 5.15): each criterion = passed checks / total checks.
+  - sections: skills, experience-or-projects, education, contact found (4 checks)
+  - contact: name-like first line, email regex, phone regex, link (linkedin/github/portfolio) (4)
+  - structure: extracted text ≥ 80% of characters are printable words; ≥ 3 standard headings; dates in one consistent format; no page with almost no text (image-only) (4)
+  - readability: bullet points used; average sentence ≤ 25 words; no paragraph > 80 words; total length 300–1200 words (4)
+  - content: skills section exists; ≥ 5 recognised skills; experience/project entries have dates; ≥ 1 number or % in experience/projects (4)
+  - total = round(100 × Σ w·s). One suggestion per criterion below `ATS_LOW_SCORE` naming the failed checks in plain words, severity high (< 0.5) / medium (< 0.75) / low.
+- [ ] `service.py` + routes: upload saves the file under `UPLOAD_DIR/<profile_id>/`, status pending. Analysis: extract → sections → skills → score → save `AtsResult` → **merge skills** into `profile_skill` (new resume skills added with source resume; a skill already added by the user becomes source both; skills the user edited or removed earlier are not brought back) → also save detected education/experience/projects (source resume) → delete the stored file and clear `extracted_text` (NFR-S04/S09) → status completed. Return `{ats_result, extracted_skills}`.
+- [ ] `scripts/make_sample_resumes.py`: 6 fictional resumes in `tests/fixtures/resumes/`: strong PDF, weak PDF (no sections, no contact), DOCX, scanned-like PDF (almost no text), a `.txt` renamed to `.pdf`, and an oversized file generated in the test.
+- [ ] Tests: each Table 5.16 rule; normalizer cases ("ReactJS" → React, "Postgres" → PostgreSQL, "Python 3.11" → Python, an unknown term is flagged or dropped); ATS score of the strong resume > weak resume; criterion scores in [0, 100]; analysis timing < 30 s (NFR-P03).
+
+**Check:** `pytest` passes; posting the strong sample resume through the API returns a score and ≥ 8 skills; the uploaded file no longer exists on disk afterwards.
+
+## Phase 4 — Skill Gap Analyzer (SRDS 2.3.2, FR-22–31, 5.4.3, 5.6.4, Table 5.17)
+
+- [ ] `skill_gap_service.py` implementing Algorithm 5.2 exactly:
+  - user skills = confirmed `profile_skill` rows with a `skill_id` (flagged ones are not used until confirmed)
+  - per required skill: exact skill_id match → matched (similarity 1.0, `matched_with_skill` = name); else max cosine vs user skills (pre-computed embeddings) → ≥ `T_PARTIAL` partial (record `matched_with_skill`), else missing
+  - Importance = `ALPHA × I_role + (1 − ALPHA) × F` when `posting_frequency` exists, else `I_role`; severity 1 (missing) / 1 − sim (partial); priority_score = importance × severity; band with `PRIORITY_CUTOFFS`
+  - summary: total_required, matched/partial/missing counts, match_percentage = (matched + 0.5 × partial) / total × 100, rounded to 1 decimal
+  - `market_data_used=false`, `market_insights=[]` until the Job Market module exists (FR-30)
+  - items ordered: gaps by priority_score desc, then matched
+- [ ] Route `POST /profiles/{id}/skill-gap` `{role_id}`; unknown role → 404; save report + items; return `SkillGapReport`.
+- [ ] Tests (Table 5.17): exact → matched; similar → partial with severity 1 − sim; unrelated → missing; priority ordering; no-skills profile → all missing; importance falls back to I_role when no posting data; < 10 s (NFR-P04).
+
+**Check:** `pytest` passes; for a profile with the strong sample resume, `role_fullstack_ai` shows a mix of all three statuses.
+
+## Phase 5 — Learning Path Generator (SRDS 2.3.4, FR-43–52, 5.4.5, 5.6.6, Alg. 5.4–5.5)
+
+- [ ] `sequencer.py`: targets = partial + missing items; add missing prerequisites recursively (user lacks them, not already targets) with `added_as_prerequisite=true` and `prerequisite_for` = the skill that needed it; level = longest prerequisite chain within the set (DFS with memo); on a cycle, drop the edge into the lowest-priority skill and continue; order by (level asc, priority_score desc). Added prerequisites use the priority of the skill that needed them.
+- [ ] `relevance_scorer.py` (Alg. 5.4): skip resources without a title plus at least one of description/topics/skills; covered = 1 if the skill is in the resource skills else max similarity to them (0 if none); text = cosine(skill name + description, resource title + description), clipped to [0, 1]; topic = |resource topics ∩ skill topics| / |skill topics| (0 if the skill has no topics); relevance = c1·covered + c2·text + c3·topic.
+- [ ] Candidates per skill: resources whose skills include the skill, plus the top 10 others by text similarity.
+- [ ] `service.py`: use the latest skill gap report for (profile, role), or create one; keep resources ≥ `RELEVANCE_THRESHOLD`, top `MAX_RESOURCES` with `relevance_score`; empty → `no_resources_found=true`; `reason` in plain words ("Missing for Machine Learning Engineer, high priority" / "Needed before PyTorch"); weeks per step from `HOURS_PER_WEEK`; `total_estimated_weeks` = sum; save path, steps and step_resources.
+- [ ] Route `POST /profiles/{id}/learning-path` `{role_id}` → `LearningPath`.
+- [ ] Tests: prerequisite added and placed before its dependant; a cycle in test data doesn't crash and is broken at the lowest-priority skill; same-level ordering by priority; irrelevant resource filtered out; no-resource step flagged; < 15 s (NFR-P06).
+
+**Check:** `pytest` passes; the API returns ordered steps where every step's prerequisites come earlier.
+
+## Phase 6 — Connect the frontend
+
+- [ ] `skillforge-frontend/.env`: add `VITE_LIVE_MODULES=profile,resume,gaps,learning`; set `VITE_USE_MOCK=false`.
+- [ ] `src/API_Client/client.ts`: add `export type ModuleId = 'profile' | 'resume' | 'gaps' | 'learning' | 'recommendations' | 'portfolio' | 'market'` and `isModuleLive(m)`: false when the global "Example data" switch is on; otherwise true only if `m` is in `VITE_LIVE_MODULES` (unset = all live).
+- [ ] `src/API_Client/skillforgeApi.ts`: replace each `if (isMockMode())` with `if (!isModuleLive('<module>'))`. Mapping: profile/skills/roles → `profile`; upload/analyze/getResumeAnalysis → `resume`; createSkillGapReport → `gaps`; getLearningPath → `learning`; getCareerRecommendations → `recommendations`; getPortfolioGuidance → `portfolio`; market functions → `market`.
+- [ ] Profile ids: a mock-module profile id must never be sent to the server. Profile is live whenever any module is live, so this holds; add a comment saying so.
+- [ ] New `src/Components/Common/ExampleDataNote.tsx`: small zinc note "This page shows example data. This part of SkillForge is still being built." Show it on Careers, Portfolio and Job market when their module isn't live (and not when the global switch is on, since then everything is example data).
+- [ ] The "Example data" header switch keeps working as "everything on example data".
+- [x] **Reorder the frontend to the system flow** (see "System flow" above). *Done early on 2026-11-29, before the backend; career choice uses `chooseCareer()` and flags `career_chosen` / `market_visited` in localStorage (`getJourneyFlag`/`setJourneyFlag` in client.ts):*
+  - `Components/Layout/AppShell.tsx` `NAV_ITEMS`: My journey, Resume, Skills, Skill gaps, Careers, Learning plan, Portfolio, Job market (rename "Profile & skills" to "Skills").
+  - `utils/journey.ts` `JOURNEY_STEPS`: 7 steps in flow order. Done when: 1 `atsResult`; 2 skills exist and none unconfirmed; 3 `skillGapReport` exists; 4 `roleChosen`; 5 learning path for the selected role; 6 `portfolioGuidance`; 7 the Job market page has been opened (new `marketVisited` flag in `ProfileContext`, saved in localStorage per mode, cleared by `clearSession()`). `stepForPage` no longer maps `learning` to the gaps step.
+  - `Components/Journey/JourneySteps.tsx`: grid `grid-cols-1 sm:grid-cols-4 lg:grid-cols-7`; numbers 01–07. `DashboardPage` heading "of 7 steps".
+  - Every journey page eyebrow becomes "Step N of 7" in the new order (Resume 1, Skills 2, Skill gaps 3, Careers 4, Learning plan 5, Portfolio 6, Job market 7).
+  - `StepFooter` targets follow the flow: Resume → Skills, Skills → Skill gaps, Skill gaps → Careers ("Compare careers"), Careers → Learning plan (choosing a career goes to the learning plan, not back to gaps), Learning plan → Portfolio, Portfolio → Job market. Job market ends with a link back to My journey.
+  - `RecommendationsPage` "Choose this career" sets the role then navigates to `learning`; the card's second button becomes "See skill gaps".
+  - Update `CLAUDE.md` §8–§9 (journey, nav, page table) to the new order.
+- [ ] Run both servers and walk the whole flow: upload a sample resume → review skills → skill gaps (live, for the career goal's role) → choose a career (example data) → learning plan (live, for the chosen career) → portfolio (example data) → job market (example data).
+
+**Check:** frontend `npm run build` and `npm run lint` pass; in the browser the nav and journey follow Resume → Skills → Skill gaps → Careers → Learning plan → Portfolio → Job market; Resume, Skills, Skill gaps and Learning plan show server data (verify in the network tab: requests go to `localhost:8000`); Careers/Portfolio/Job market show the example-data note; after choosing a different career, the learning plan is for that career; no console errors.
+
+## Phase 7 — Finish
+
+- [ ] Backend README: requirements, setup, seed, run, test, configuration table, API table.
+- [ ] Root `CLAUDE.md`: add the backend section (folder map, commands, API, config, seed data), update §13/§14 (FR-06 now modelled via `original_name`; FR-12/19 data now real), change log.
+- [ ] `.gitignore`: `.venv/`, `*.db`, `storage/uploads/*`, `__pycache__/`.
+- [ ] Hand-off list for the team: seed data to review (`data/seed/REVIEW.md`), settings to tune during evaluation (`ScoringConfig`), ER-08 (skill extraction precision/recall) and ER-09 (resource relevance vs manual judgement) still to do.
+
+**Check:** a fresh clone can follow the README from zero to a running backend + frontend.
+
+---
+
+## Not in this plan (later)
+
+Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics + data pipeline (gives `posting_frequency` and market insights to the skill gap), evaluation tooling (ER-01–12), optional accounts (FR-02), optional forecasting (FR-72), PostgreSQL switch + Alembic migrations, deployment/HTTPS.
+
+## Progress log
+
+Add one line per finished phase: `YYYY-MM-DD — Phase N done — notes (Python version used, timings, anything changed from this plan)`.
+- 2026-11-29 — Frontend reordered to the system flow ahead of Phase 6 (7-step journey, new nav order, chooseCareer, market_visited). Phases 0–5 not started.
+- 2026-11-29 — Phase 0 done — Python **3.14.2** works (no 3.12 needed): spaCy 3.8.18, sentence-transformers 6.3.0, torch 2.15.0 (CPU), PyMuPDF 2.2, FastAPI 0.165.0; pinned in `requirements.txt`. `check_models.py`: cos(PostgreSQL, MySQL) = 0.547, cos(PostgreSQL, Painting) = 0.072. Load times on this machine: spaCy 15–32 s, embedding model 42 s cached (431 s first run incl. download) → load models **once at startup** and keep them out of per-test setup (session-scoped fixtures); consider `HF_HUB_OFFLINE=1` once cached. Note: MySQL/PostgreSQL similarity (0.55) is below `T_PARTIAL` 0.65 — check thresholds against real pairs in Phases 3–4. Git repo initialised at `E:\h.pr` (remote github.com/mzunair1200-byte/Skill_forge).

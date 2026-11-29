@@ -1,0 +1,375 @@
+/**
+ * SkillForge AI - TypeScript Interfaces matching SRDS Tables 5.5–5.9 & API Specifications
+ * 
+ * Table 5.5: Profile & Resume Tables
+ * Table 5.6: Skill Tables
+ * Table 5.7: Career Role Tables
+ * Table 5.8: Result Tables (Skill Gap, ATS Result)
+ * Table 5.9: Recommendations, Learning Path, Portfolio Guidance, Market Tables
+ */
+
+// ==========================================
+// 1. Profile & Resume Models (SRDS Table 5.5)
+// ==========================================
+
+export interface Profile {
+  profile_id: string;
+  session_token_hash?: string;
+  account_id?: string | null;
+  academic_background: string;
+  career_goal: string;
+  interests: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProfileEducation {
+  education_id: string;
+  profile_id: string;
+  institution: string;
+  degree: string;
+  field: string;
+  start_year: number;
+  end_year?: number | null;
+}
+
+export interface ProfileExperience {
+  experience_id: string;
+  profile_id: string;
+  title: string;
+  organization: string;
+  type: 'job' | 'internship' | 'freelance' | 'research';
+  start_date: string;
+  end_date?: string | null;
+  description: string;
+}
+
+export interface ProfileProject {
+  project_id: string;
+  profile_id: string;
+  title: string;
+  description: string;
+  link?: string;
+  source: 'resume' | 'user';
+  skills?: string[];
+}
+
+export interface Resume {
+  resume_id: string;
+  profile_id: string;
+  file_name: string;
+  file_type: 'pdf' | 'docx';
+  file_size: number;
+  upload_date: string;
+  processing_status: 'pending' | 'processing' | 'completed' | 'failed';
+  extracted_text?: string;
+}
+
+// 5 criteria breakdown according to FR-16 and Section 5.6.3
+export interface AtsCriteriaScores {
+  section_availability: number; // 0-100
+  contact_information: number;  // 0-100
+  structure_formatting: number; // 0-100
+  readability: number;          // 0-100
+  skills_experience: number;    // 0-100
+}
+
+export interface AtsSuggestion {
+  criterion: keyof AtsCriteriaScores;
+  severity: 'high' | 'medium' | 'low';
+  title: string;
+  message: string;
+}
+
+export interface AtsResult {
+  ats_id: string;
+  resume_id: string;
+  total_score: number; // 0-100
+  criteria_scores: AtsCriteriaScores;
+  suggestions: AtsSuggestion[];
+  config_version: string;
+  created_at?: string;
+}
+
+// ==========================================
+// 2. Skill Models (SRDS Table 5.6)
+// ==========================================
+
+export interface Skill {
+  skill_id: string;
+  name: string;
+  category: 'frontend' | 'backend' | 'data' | 'ai_ml' | 'devops' | 'soft_skills' | 'cloud' | 'mobile' | 'security' | 'other';
+  description?: string;
+}
+
+export interface SkillAlias {
+  alias_id: string;
+  skill_id: string;
+  alias_text: string;
+}
+
+export interface SkillPrerequisite {
+  skill_id: string;
+  prerequisite_skill_id: string;
+  prerequisite_name?: string;
+}
+
+export interface ProfileSkill {
+  profile_skill_id: string;
+  profile_id: string;
+  skill_id: string;
+  skill_name: string;
+  category?: string;
+  source: 'resume' | 'user' | 'both';
+  section_found?: 'skills' | 'experience' | 'projects' | 'education' | 'summary' | 'other';
+  confidence: number; // 0.0 to 1.0
+  confirmed_by_user: boolean;
+  flagged_reason?: string; // Flagged if confidence is borderline (FR-15, UC-04)
+}
+
+// ==========================================
+// 3. Career Role Models (SRDS Table 5.7)
+// ==========================================
+
+export interface CareerRole {
+  role_id: string;
+  title: string;
+  category: string;
+  description: string;
+  required_skills_count?: number;
+}
+
+export interface RoleSkill {
+  role_id: string;
+  skill_id: string;
+  skill_name: string;
+  importance_level: 'required' | 'preferred' | 'bonus' | 'high' | 'medium' | 'low';
+  posting_frequency: number; // Share of postings (0.0 to 1.0)
+}
+
+// ==========================================
+// 4. Result Models (SRDS Table 5.8)
+// ==========================================
+
+export type SkillGapStatus = 'matched' | 'partial' | 'missing';
+export type SkillPriority = 'high' | 'medium' | 'low';
+
+export interface SkillGapItem {
+  item_id: string;
+  report_id: string;
+  skill_id: string;
+  skill_name: string;
+  category?: string;
+  status: SkillGapStatus;
+  similarity: number; // 0.0 to 1.0 (exact match = 1.0, semantic match >= threshold)
+  matched_with_skill?: string;
+  importance: 'high' | 'medium' | 'low' | 'required' | 'preferred';
+  priority_score: number; // calculated from role importance & posting frequency
+  priority: SkillPriority;
+  posting_frequency?: number;
+}
+
+export interface MarketInsight {
+  skill_name: string;
+  demand_level: 'high' | 'rising' | 'moderate' | 'low';
+  growth_trend: string; // e.g. "+24% YoY"
+  note: string;
+  frequency_percent: number;
+}
+
+export interface SkillGapReport {
+  report_id: string;
+  profile_id: string;
+  role_id: string;
+  role_title: string;
+  created_at: string;
+  market_data_used: boolean;
+  config_version: string;
+  summary: {
+    total_required: number;
+    matched_count: number;
+    partial_count: number;
+    missing_count: number;
+    match_percentage: number;
+  };
+  items: SkillGapItem[];
+  market_insights?: MarketInsight[]; // Kept separate per FR-29
+}
+
+// ==========================================
+// 5. Recommendations, Learning & Portfolio (SRDS Table 5.9)
+// ==========================================
+
+export interface WeightsUsed {
+  skill_match: number;
+  semantic: number;
+  market_demand: number;
+  interest: number;
+}
+
+export interface RecommendationRun {
+  run_id: string;
+  profile_id: string;
+  created_at: string;
+  weights_used: WeightsUsed;
+  factors_used: string[];
+  rebalanced_note?: string; // Note if market demand or interest was omitted and weights dynamically rebalanced
+}
+
+export interface CareerRecommendation {
+  recommendation_id: string;
+  run_id: string;
+  role_id: string;
+  role_title: string;
+  category: string;
+  rank: number;
+  final_score: number; // 0 to 100
+  skill_match_score: number; // 0 to 100
+  semantic_score: number; // 0 to 100
+  demand_score: number | null; // 0 to 100 or null if no data
+  interest_score: number | null; // 0 to 100
+  explanation: string;
+  top_matching_skills: string[];
+  key_missing_skills: string[];
+}
+
+export interface LearningResource {
+  resource_id: string;
+  title: string;
+  description: string;
+  url: string;
+  resource_type: 'course' | 'tutorial' | 'documentation' | 'book' | 'project';
+  source: string; // Coursera, edX, Official Docs, YouTube, etc.
+  topics: string[];
+  estimated_hours?: number;
+  relevance_score?: number; // 0.0 to 1.0 (FR-47..51)
+}
+
+export interface LearningStep {
+  step_id: string;
+  path_id: string;
+  skill_id: string;
+  skill_name: string;
+  step_order: number;
+  reason: string;
+  added_as_prerequisite: boolean;
+  prerequisite_for?: string;
+  estimated_duration_weeks: number;
+  resources: LearningResource[];
+  no_resources_found?: boolean; // FR-51: explicitly indicated when below threshold
+}
+
+export interface LearningPath {
+  path_id: string;
+  profile_id: string;
+  role_id: string;
+  role_title: string;
+  report_id: string;
+  created_at: string;
+  total_estimated_weeks: number;
+  steps: LearningStep[];
+}
+
+export interface ProjectPresentation {
+  project_title: string;
+  tagline: string;
+  priority: 'primary' | 'secondary' | 'supporting';
+  recommended_format: string;
+  bullet_points: string[];
+  technologies_to_highlight: string[];
+}
+
+export interface PortfolioGuidance {
+  guidance_id: string;
+  profile_id: string;
+  career_goal: string;
+  sections: Array<{
+    name: string;
+    description: string;
+    importance: 'must-have' | 'recommended' | 'optional';
+  }>;
+  content_suggestions: {
+    hero_statement: string;
+    elevator_pitch: string;
+    skills_highlighted: string[];
+    projects: ProjectPresentation[];
+  };
+  design_suggestions: {
+    color_palette: {
+      primary: string;
+      secondary: string;
+      accent: string;
+      background: string;
+      rationale: string;
+    };
+    typography: {
+      heading_font: string;
+      body_font: string;
+      style_tone: string;
+    };
+    layout_structure: string;
+  };
+  visual_reference?: VisualMockupData | null; // FR-57 (null if generator is unavailable)
+  created_at: string;
+}
+
+export interface VisualMockupData {
+  layout_type: 'grid' | 'timeline' | 'minimal' | 'bento';
+  preview_svg_spec?: string;
+  desktop_wireframe_url?: string;
+  color_swatches: string[];
+  generation_status: 'generated' | 'fallback' | 'unavailable';
+}
+
+// ==========================================
+// 6. Job Market Aggregates (SRDS Table 5.9)
+// ==========================================
+
+export interface MarketAggregate {
+  aggregate_id: string;
+  role_id: string;
+  role_title: string;
+  skill_id: string;
+  skill_name: string;
+  location?: string;
+  period: string;
+  demand_count: number;
+  record_count: number; // for data-limitation notice (FR-71)
+  share: number;
+}
+
+export interface MarketOverviewData {
+  roles_demand: Array<{
+    role_id: string;
+    role_title: string;
+    openings: number;
+    growth_rate: number;
+  }>;
+  top_skills: Array<{
+    skill_name: string;
+    frequency: number;
+    category: string;
+  }>;
+  data_limitation_notice: {
+    sources: string[];
+    period_covered: string;
+    total_records: number;
+    minimum_threshold_applied: number;
+  };
+}
+
+export interface MarketTrendPoint {
+  date: string;
+  role_id: string;
+  role_title: string;
+  index_value: number;
+  postings: number;
+}
+
+export interface MarketLocationData {
+  location: string;
+  total_openings: number;
+  top_roles: string[];
+  top_skills: string[];
+  sample_size: number;
+}
