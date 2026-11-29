@@ -5,6 +5,7 @@ import { useProfile } from '../../context/ProfileContext';
 import ErrorAlert from '../Common/ErrorAlert';
 import { cx } from '../../utils/ui';
 import { THEME_CHANGE_EVENT } from '../../utils/chartTheme';
+import { isUnbuiltModule, ModuleId } from '../../API_Client/client';
 
 export type PageId =
   | 'landing'
@@ -24,15 +25,16 @@ interface AppShellProps {
 }
 
 // Order follows the system flow: Resume → Skills → Skill gaps → Career → Learning → Portfolio → Job market.
-const NAV_ITEMS: Array<{ id: PageId; label: string }> = [
+// `module` = the backend module behind the page; pages whose module isn't built yet get an "Example" tag.
+const NAV_ITEMS: Array<{ id: PageId; label: string; module?: ModuleId }> = [
   { id: 'dashboard', label: 'My journey' },
   { id: 'resume', label: 'Resume' },
   { id: 'profile', label: 'Skills' },
   { id: 'gaps', label: 'Skill gaps' },
-  { id: 'recommendations', label: 'Careers' },
+  { id: 'recommendations', label: 'Careers', module: 'recommendations' },
   { id: 'learning', label: 'Learning plan' },
-  { id: 'portfolio', label: 'Portfolio' },
-  { id: 'market', label: 'Job market' },
+  { id: 'portfolio', label: 'Portfolio', module: 'portfolio' },
+  { id: 'market', label: 'Job market', module: 'market' },
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, children }) => {
@@ -118,6 +120,11 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
                     )}
                   >
                     {item.label}
+                    {item.module && isUnbuiltModule(item.module) && (
+                      <span className="ml-1.5 rounded-full border border-line px-1.5 py-px align-middle text-[10px] font-medium text-fg-subtle">
+                        Example
+                      </span>
+                    )}
                     {active && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary" aria-hidden="true" />}
                   </button>
                 </li>

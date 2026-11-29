@@ -8,6 +8,8 @@ import JourneySteps from '../Components/Journey/JourneySteps';
 import RoleRecommendationCard from '../Components/Recommendations/RoleRecommendationCard';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
+import ExampleDataNote from '../Components/Common/ExampleDataNote';
+import { isUnbuiltModule } from '../API_Client/client';
 import { Badge, Card, SectionTitle } from '../Components/UI/primitives';
 import { buttonClass } from '../utils/ui';
 import { completedSteps, nextStep, TOTAL_STEPS } from '../utils/journey';
@@ -62,7 +64,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const stats = [
     { label: 'Resume score', value: atsResult ? `${atsResult.total_score} / 100` : '—', link: atsResult ? 'See how to improve' : 'Upload resume', page: 'resume' as PageId },
     { label: 'Role match', value: summary ? `${Math.round(summary.match_percentage)}%` : '—', link: 'See skill gaps', page: 'gaps' as PageId },
-    { label: 'Top career fit', value: recommendations[0] ? `${Math.round(recommendations[0].final_score)}%` : '—', link: 'Compare careers', page: 'recommendations' as PageId },
+    { label: isUnbuiltModule('recommendations') ? 'Top career fit (example)' : 'Top career fit', value: recommendations[0] ? `${Math.round(recommendations[0].final_score)}%` : '—', link: 'Compare careers', page: 'recommendations' as PageId },
     { label: 'Learning plan', value: learningPath ? `${learningPath.total_estimated_weeks} weeks` : '—', link: learningPath ? 'View plan' : 'Create plan', page: 'learning' as PageId },
   ];
 
@@ -158,6 +160,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </button>
             }
           />
+          <ExampleDataNote module="recommendations" compact />
           {recommendations.length === 0 ? (
             <p className="text-sm text-fg-muted">Your career matches will show here.</p>
           ) : (

@@ -115,6 +115,14 @@ export function isModuleLive(module: ModuleId): boolean {
   return listed.split(',').map((m) => m.trim()).includes(module);
 }
 
+/**
+ * True when this module shows example data only because it isn't built yet (the server is used for
+ * other modules). False when the header "Example data" switch is on: then everything is example data on purpose.
+ */
+export function isUnbuiltModule(module: ModuleId): boolean {
+  return !isMockMode() && !isModuleLive(module);
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8001/api';
 
 // Create configured Axios instance
