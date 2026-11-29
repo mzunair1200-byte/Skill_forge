@@ -1,6 +1,6 @@
 # SkillForge AI — Backend (FastAPI)
 
-Work in progress. Build plan: `../plan.md` (Phases 0–1 done).
+Work in progress. Build plan: `../plan.md` (Phases 0–2 done).
 
 ## Setup (Windows, Python 3.14)
 
@@ -16,6 +16,16 @@ The first run of `check_models.py` downloads the `all-MiniLM-L6-v2` embedding mo
 
 Optional: copy `.env.example` to `.env` to change settings (database URL, CORS origins, upload folder).
 
+## Seed the database
+
+```powershell
+.\.venv\Scripts\python.exe scripts\seed_db.py
+```
+
+Loads `data/seed/*.json` (156 skills with aliases, 5 career roles, prerequisites, 125 learning resources). Safe to run again: it updates in place. It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles…). **Before any demo, a person must work through `data/seed/REVIEW.md`.**
+
+If you change a table definition during development, delete `skillforge.db` and seed again (no migrations yet).
+
 ## Run
 
 ```powershell
@@ -25,6 +35,7 @@ Optional: copy `.env.example` to `.env` to change settings (database URL, CORS o
 - API base: http://localhost:8000/api (health check: `/api/health`)
 - Interactive docs: http://localhost:8000/docs
 - Tables are created automatically on startup in `skillforge.db` (SQLite).
+- Startup takes ~45 s: it loads the embedding model and pre-computes one vector per skill. `/api/health` shows `models_loaded: true` when ready. Set `LOAD_MODELS=false` to skip this while working on non-AI endpoints.
 - If port 8000 is busy, use another (`--port 8001`) and set `VITE_API_BASE_URL` in the frontend `.env` to match.
 
 ## Test
@@ -33,7 +44,7 @@ Optional: copy `.env.example` to `.env` to change settings (database URL, CORS o
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Tests use a temporary database and upload folder, deleted afterwards.
+Tests use a temporary database and upload folder, deleted afterwards. Tests that need the embedding model share one copy, loaded once per run (~40 s), so a full run takes about 1.5 minutes.
 
 ## API so far
 
@@ -48,4 +59,4 @@ Every `/profiles/{id}/...` request needs the browser's session token in `X-Sessi
 | DELETE | `/api/profiles/{id}` | deletes all data and stored files |
 | GET | `/api/profiles/{id}/skills` | active skills |
 | PUT | `/api/profiles/{id}/skills` | `{skills: [...]}` full replace (removed skills are remembered) |
-| GET | `/api/roles` | career roles with `required_skills_count` (empty until seed data, Phase 2) |
+| GET | `/api/roles` | career roles with `required_skills_count` (needs `seed_db.py`) |

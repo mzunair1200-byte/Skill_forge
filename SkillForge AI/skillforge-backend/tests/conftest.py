@@ -11,6 +11,8 @@ from pathlib import Path
 _TMP = Path(tempfile.mkdtemp(prefix="skillforge_test_"))
 os.environ["DATABASE_URL"] = f"sqlite:///{(_TMP / 'test.db').as_posix()}"
 os.environ["UPLOAD_DIR"] = str(_TMP / "uploads")
+os.environ["LOAD_MODELS"] = "false"  # the slow embedding model is loaded once, only by tests that need it
+SEED_DIR = Path(__file__).resolve().parents[1] / "data" / "seed"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -46,6 +48,30 @@ def db():
         yield session
     finally:
         session.close()
+
+
+@pytest.fixture(scope="session")
+def seed_data():
+    from app.seed import load_seed_files
+
+    return load_seed_files(SEED_DIR)
+
+
+@pytest.fixture
+def seeded(db, seed_data):
+    """Database loaded with the real seed files."""
+    from app.seed import upsert
+
+    return upsert(db, seed_data)
+
+
+@pytest.fixture(scope="session")
+def embedding_service():
+    """The real all-MiniLM-L6-v2 model, loaded once per test run (~40 s)."""
+    from app.config import get_settings
+    from app.nlp.embedding_service import EmbeddingService
+
+    return EmbeddingService(get_settings().embedding_model)
 
 
 @pytest.fixture

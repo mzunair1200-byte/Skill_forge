@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     embedding_model: str = "all-MiniLM-L6-v2"
     spacy_model: str = "en_core_web_sm"
     config_version: str = "v1"
+    # Load the embedding model and skill dictionary at startup. Tests turn this off and load models once per session.
+    load_models: bool = True
+    seed_dir: str = "data/seed"
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -13,7 +13,7 @@ Last full analysis: 2026-11-25 (updated after the guided-journey redesign)
 **SkillForge AI** — a career-intelligence web app (COMSATS Final Year Project). Users upload a resume, get an ATS score, see skill gaps for a target role, get career recommendations, a learning path, portfolio advice and job-market analytics.
 
 - Frontend: React 19 + TypeScript + Vite 8 (complete, runs on example data).
-- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–1 done** 2026-11-29; next: Phase 2 seed data). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at `http://localhost:8000/api`.
+- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–2 done** 2026-11-29; next: Phase 3 Resume Analyzer). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at `http://localhost:8000/api`.
 - The app has a **Mock mode** (built-in sample data, no backend needed) and a **Live mode** (calls backend).
 - **Git repo** rooted at `E:\h.pr` (branch `main`, remote `origin` = https://github.com/mzunair1200-byte/Skill_forge). Commits are authored as **Muhammad Zunair** (repo-local `git config`), with **no Claude co-author line**. Root `.gitignore` excludes PDFs (proposal/SRDS), `.env` (use `.env.example`), `node_modules`, `dist`, `.venv`, `*.db`, uploads, `.claude/settings.local.json`.
 - Code comments/UI text reference spec documents: **SRDS** tables (5.5–5.18), **FR-xx** (functional requirements), **UC-xx** (use cases), **NFR-xx**, Algorithms 5.2–5.6. Keep these references when editing.
@@ -27,12 +27,14 @@ E:\h.pr\
 ├── Proposal Form (1).pdf, SkillForge_AI_SRDS_Revised (2).pdf  ← project docs (not committed)
 └── SkillForge AI\
     ├── CHANGES.md                    ← list of bug fixes/cleanup already done (history doc)
-    ├── plan.md                       ← phase-by-phase build guide for the FastAPI backend (Resume Analyzer, Skill Gap, Learning Path); Phases 0–1 done
+    ├── plan.md                       ← phase-by-phase build guide for the FastAPI backend (Resume Analyzer, Skill Gap, Learning Path); Phases 0–2 done
     ├── skillforge-backend\           ← FastAPI backend (in progress) — details in §16
     │   ├── .venv\                    ← Python 3.14.2 venv (not committed)
-    │   ├── app\                      ← main.py, config.py, db.py, ids.py, errors.py, security.py, models\, schemas\, api\, nlp\, services\
-    │   ├── tests\                    ← pytest (conftest + test_api_profiles/skills/roles)
+    │   ├── app\                      ← main.py, config.py, db.py, ids.py, errors.py, security.py, seed.py, models\, schemas\, api\, nlp\, services\
+    │   ├── data\seed\                ← skills.json, roles.json, prerequisites.json, resources.json, REVIEW.md (team checklist)
+    │   ├── tests\                    ← pytest (conftest + test_api_profiles/skills/roles, test_seed)
     │   ├── scripts\check_models.py   ← Phase 0 check: loads spaCy + all-MiniLM-L6-v2, prints similarities
+    │   ├── scripts\seed_db.py        ← create tables + load seed files (idempotent), prints counts
     │   ├── storage\uploads\          ← temp resume files (contents not committed)
     │   ├── requirements.txt          ← pinned deps (FastAPI, SQLAlchemy, spaCy, sentence-transformers, torch CPU, PyMuPDF, python-docx…)
     │   ├── .env.example              ← optional settings
@@ -89,7 +91,8 @@ Backend (run inside `SkillForge AI\skillforge-backend`, PowerShell):
 | Command | What it does |
 |---|---|
 | `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000` | API → http://localhost:8000/api, docs at `/docs` |
-| `.\.venv\Scripts\python.exe -m pytest -q` | tests (temp DB + upload dir) |
+| `.\.venv\Scripts\python.exe scripts\seed_db.py` | load `data/seed/*.json` into `skillforge.db` (run once after setup; again after editing seed files) |
+| `.\.venv\Scripts\python.exe -m pytest -q` | tests (temp DB + upload dir; ~1.5 min because the embedding model loads once) |
 | `.\.venv\Scripts\python.exe scripts\check_models.py` | NLP model check |
 
 ⚠ Port 8000 on this machine is often taken by another project (`C:\Users\zunair\Desktop\mobile app\backend`, uvicorn). Don't kill it; use `--port 8001` for checks.
@@ -293,13 +296,13 @@ SRDS lives at `C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf` (no
 
 ## 16. Backend (`skillforge-backend`)
 
-Status: **Phases 0–1 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup), 22 pytest tests.
+Status: **Phases 0–2 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 33 pytest tests. Server startup ~46 s (embedding model + skill vectors).
 
 **app/**
 | File | Purpose |
 |---|---|
-| `main.py` | FastAPI app, lifespan (`init_db`, upload dir, `app.state.models_loaded=False` until NLP is wired), CORS (`X-Session-Token`, `Authorization`, `Content-Type`), routers under `/api`, `GET /api/health` |
-| `config.py` | `Settings` (pydantic-settings, `.env`): `DATABASE_URL`, `CORS_ORIGINS`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`, `EMBEDDING_MODEL`, `SPACY_MODEL`, `CONFIG_VERSION`; `get_settings()`; `SCORING` = `ScoringConfig` (all weights/thresholds from plan §2) |
+| `main.py` | FastAPI app, lifespan (`init_db`, upload dir, then `load_models()` if `LOAD_MODELS`: builds `app.state.skill_dictionary` + `app.state.embedding_service`, sets `models_loaded=True`), CORS (`X-Session-Token`, `Authorization`, `Content-Type`), routers under `/api`, `GET /api/health` |
+| `config.py` | `Settings` (pydantic-settings, `.env`): `DATABASE_URL`, `CORS_ORIGINS`, `UPLOAD_DIR`, `MAX_UPLOAD_MB`, `EMBEDDING_MODEL`, `SPACY_MODEL`, `CONFIG_VERSION`, `LOAD_MODELS` (default true; tests false), `SEED_DIR`; `get_settings()`; `SCORING` = `ScoringConfig` (all weights/thresholds from plan §2) |
 | `db.py` | engine (SQLite `PRAGMA foreign_keys=ON`), `SessionLocal`, `Base`, `init_db()`, `get_db()` |
 | `ids.py` | `new_id(prefix)` → `prefix_<12 hex>`, `utcnow()` |
 | `errors.py` | `not_found()`, `bad_request()`; handlers: validation → **400** plain string `detail`; unhandled → 500 generic |
@@ -307,12 +310,17 @@ Status: **Phases 0–1 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlc
 | `models/` | `profile.py` (Profile, ProfileEducation, ProfileExperience, ProfileProject), `resume.py` (Resume, AtsResult), `skill.py` (Skill, SkillAlias, SkillPrerequisite, ProfileSkill), `role.py` (CareerRole, RoleSkill), `skill_gap.py` (SkillGapReport, SkillGapItem), `learning.py` (LearningResource, ResourceSkill, LearningPath, LearningStep, StepResource). Deleting a Profile cascades to everything. |
 | `schemas/` | `common.py` (`UtcDatetime` → ISO `...Z`, `OrmModel`), `profile.py` (ProfileOut — no token hash, ProfileIn, Education/Experience/ProjectOut, ProfileBundle, DeleteResult), `skill.py` (ProfileSkillOut/In, SkillsUpdate, `SKILL_CATEGORIES`), `role.py` (CareerRoleOut) |
 | `api/` | `profiles.py` (POST 201, GET, PUT, DELETE `/profiles`, GET/PUT `/profiles/{id}/skills`), `roles.py` (GET `/roles` + `required_skills_count` = number of role_skill rows) |
-| `nlp/skill_normalizer.py` | `normalize_text` (lower + collapse spaces, keeps punctuation), `find_skill_exact` (name or alias), `custom_skill_id` |
+| `nlp/skill_normalizer.py` | `normalize_text` (lower + collapse spaces, keeps punctuation), `find_skill_exact` (DB lookup by name or alias), `custom_skill_id` |
+| `nlp/embedding_service.py` | `EmbeddingService(model_name)`: `encode(texts)` → unit float32 vectors (384-d), `similarity(a, b)`; load once (~40 s) |
+| `nlp/skill_dictionary.py` | `SkillDictionary.from_db(db)`: `skills` (DictSkill: id, name, category, description, topics, case_sensitive), `lookup(text)` (exact name/alias), `terms()` (SkillTerm list for the Phase 3 PhraseMatcher), `prerequisites` {skill: [required]}, `attach_embeddings(service)` (vector per skill from "name: description"), `vector(id)`, `most_similar(vec, k)` |
+| `seed.py` | `load_seed_files`, `validate` (ids, categories, alias clashes, unknown skills, frontend role ids, cycles via `find_cycle`), `upsert` (idempotent; aliases + prerequisites replaced; role skills keep `posting_frequency`; stale DB rows reported, not deleted) → `SeedCounts` |
 | `services/profile_service.py` | create/update/delete profile (delete also removes `UPLOAD_DIR/<profile_id>/`), `get_bundle`, `replace_skills`, `skill_out`, `active_skills` |
 
 **Skill list rules (PUT /skills = full replace):** rows matched by `profile_skill_id` are updated; a renamed skill re-resolves its dictionary `skill_id`, sets `user_edited`, keeps `original_name` (FR-06); new entries get source `user` and keep the browser's `ps_` id if it's unused anywhere; rows left out are **soft-deleted** (`removed_by_user`) and hidden, so resume re-analysis won't bring them back; duplicate names dropped; `source`/`original_name` are server-owned. Terms not in the dictionary have `skill_id` null in the DB and are returned as `custom_<name>`.
 
-**Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder before importing the app, recreates tables per test; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, fixtures `client`, `db`, `profile_id`.
+**Seed data (`data/seed/`, drafted by Claude, team must review `REVIEW.md` before demos):** 156 skills / 510 aliases (10 categories; `case_sensitive: true` for Go, C, R, Swift), 5 roles = the frontend's role ids, titles and descriptions (14–15 skills each, required/preferred/bonus), 105 prerequisite links (no cycles), 125 free learning resources (2–4 for each of the 56 skills a role needs incl. prerequisites; URLs auto-checked 2026-11-29: 122 OK, 3 block scripts). Close tools are grouped as aliases of one skill (vite→Webpack, cypress→Playwright, keras→TensorFlow, github→Git, grafana→Prometheus, embeddings→Vector Databases…).
+
+**Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder and `LOAD_MODELS=false` before importing the app, recreates tables per test; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, `SEED_DIR`; fixtures `client`, `db`, `profile_id`, `seed_data` (session), `seeded` (upserts real seed files), `embedding_service` (session — real model, loaded once).
 
 ---
 
@@ -334,3 +342,4 @@ Add one line per change: `YYYY-MM-DD — what changed — files`.
 - 2026-11-29 — Frontend reordered to the system flow: nav order, 7-step journey (`utils/journey.ts`, `stepLabel`, `TOTAL_STEPS`), Skill gaps before Careers, "Choose this career" → learning plan (`chooseCareer`), second card button "See skill gaps" (`onViewGaps`), Portfolio → Job market → My journey footers, journey flags in localStorage — `src/utils/journey.ts`, `src/API_Client/client.ts`, `src/context/ProfileContext.tsx`, `src/Components/Layout/AppShell.tsx`, `src/Components/Journey/JourneySteps.tsx`, `src/Components/Recommendations/RoleRecommendationCard.tsx`, `src/App.tsx`, all journey pages
 - 2026-11-29 — **Backend Phase 0 done**: venv on Python 3.14.2, all deps install, `check_models.py` passes (0.547 vs 0.072); pinned `requirements.txt`, README. Git repo initialised at `E:\h.pr` (author Muhammad Zunair, remote Skill_forge), root `.gitignore`, frontend `.env.example` — `SkillForge AI/skillforge-backend/**`, `.gitignore`, `SkillForge AI/skillforge-frontend/.env.example`, `SkillForge AI/plan.md`, `CLAUDE.md`
 - 2026-11-29 — **Backend Phase 1 done**: FastAPI skeleton (config, db, ids, errors, security), all ORM models, profile + skills + roles + health endpoints, 22 passing tests, README; new §16 Backend — `SkillForge AI/skillforge-backend/app/**`, `tests/**`, `.env.example`, `storage/uploads/.gitkeep`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-11-29 — **Backend Phase 2 done**: seed data (156 skills, 5 roles, 105 prerequisites, 125 checked resource URLs, REVIEW.md), `app/seed.py` + `scripts/seed_db.py` (validated, idempotent), `EmbeddingService`, `SkillDictionary` loaded at startup (`LOAD_MODELS`), `Skill.case_sensitive`, 33 tests — `SkillForge AI/skillforge-backend/data/seed/**`, `app/seed.py`, `app/nlp/*`, `app/main.py`, `app/config.py`, `app/models/skill.py`, `scripts/seed_db.py`, `tests/conftest.py`, `tests/test_seed.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`

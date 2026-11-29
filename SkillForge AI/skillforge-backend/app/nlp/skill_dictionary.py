@@ -1,0 +1,109 @@
+"""In-memory skill dictionary built at startup (SRDS 5.6.2).
+
+Holds every dictionary skill, a normalized name/alias -> skill_id index, and (once an EmbeddingService
+is attached) one pre-computed embedding per skill from "name: description".
+Used by the resume skill extractor/normalizer (Phase 3), skill gap (Phase 4) and learning path (Phase 5).
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Skill, SkillAlias, SkillPrerequisite
+from app.nlp.embedding_service import EmbeddingService
+from app.nlp.skill_normalizer import normalize_text
+
+
+@dataclass(frozen=True)
+class DictSkill:
+    skill_id: str
+    name: str
+    category: str
+    description: str
+    topics: tuple[str, ...]
+    case_sensitive: bool = False
+
+    @property
+    def embedding_text(self) -> str:
+        return f"{self.name}: {self.description}" if self.description else self.name
+
+
+@dataclass(frozen=True)
+class SkillTerm:
+    """One matchable surface form (a skill name or alias) for the resume extractor."""
+
+    text: str
+    skill_id: str
+    case_sensitive: bool
+
+
+class SkillDictionary:
+    def __init__(
+        self,
+        skills: list[DictSkill],
+        aliases: dict[str, str],
+        prerequisites: dict[str, list[str]] | None = None,
+    ) -> None:
+        self.skills: dict[str, DictSkill] = {s.skill_id: s for s in skills}
+        self._order: list[str] = [s.skill_id for s in skills]
+        self.prerequisites: dict[str, list[str]] = prerequisites or {}
+        self._index: dict[str, str] = {}
+        self._terms: list[SkillTerm] = []
+        for s in skills:
+            self._index[normalize_text(s.name)] = s.skill_id
+            self._terms.append(SkillTerm(s.name, s.skill_id, s.case_sensitive))
+        for alias, skill_id in aliases.items():
+            if skill_id in self.skills:
+                self._index.setdefault(normalize_text(alias), skill_id)
+                self._terms.append(SkillTerm(alias, skill_id, False))
+        self.embeddings: np.ndarray | None = None
+        self._row: dict[str, int] = {sid: i for i, sid in enumerate(self._order)}
+
+    # ---------- construction ----------
+
+    @classmethod
+    def from_db(cls, db: Session) -> "SkillDictionary":
+        skills = [
+            DictSkill(s.skill_id, s.name, s.category, s.description or "", tuple(s.topics or []), bool(s.case_sensitive))
+            for s in db.scalars(select(Skill).order_by(Skill.skill_id))
+        ]
+        aliases = {a.alias_text: a.skill_id for a in db.scalars(select(SkillAlias))}
+        prerequisites: dict[str, list[str]] = {}
+        for p in db.scalars(select(SkillPrerequisite)):
+            prerequisites.setdefault(p.skill_id, []).append(p.prerequisite_skill_id)
+        return cls(skills, aliases, prerequisites)
+
+    def attach_embeddings(self, service: EmbeddingService) -> None:
+        """Pre-compute one unit vector per skill (row order = self._order)."""
+        self.embeddings = service.encode([self.skills[sid].embedding_text for sid in self._order])
+
+    # ---------- lookups ----------
+
+    def __len__(self) -> int:
+        return len(self.skills)
+
+    def get(self, skill_id: str) -> DictSkill | None:
+        return self.skills.get(skill_id)
+
+    def lookup(self, text: str) -> DictSkill | None:
+        """Exact match on a normalized name or alias (case-insensitive), else None."""
+        skill_id = self._index.get(normalize_text(text))
+        return self.skills.get(skill_id) if skill_id else None
+
+    def terms(self) -> list[SkillTerm]:
+        return list(self._terms)
+
+    def vector(self, skill_id: str) -> np.ndarray | None:
+        if self.embeddings is None or skill_id not in self._row:
+            return None
+        return self.embeddings[self._row[skill_id]]
+
+    def most_similar(self, query_vector: np.ndarray, top_k: int = 5) -> list[tuple[DictSkill, float]]:
+        """Dictionary skills closest to a unit query vector, best first."""
+        if self.embeddings is None or len(self._order) == 0:
+            return []
+        scores = self.embeddings @ query_vector
+        top = np.argsort(-scores)[:top_k]
+        return [(self.skills[self._order[i]], float(scores[i])) for i in top]

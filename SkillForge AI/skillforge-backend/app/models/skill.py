@@ -17,6 +17,8 @@ class Skill(Base):
     category: Mapped[str] = mapped_column(String(30), default="other")
     description: Mapped[str] = mapped_column(Text, default="")
     topics: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Short names that are also ordinary words ("Go", "C", "R", "Swift") only match resume text with exact case.
+    case_sensitive: Mapped[bool] = mapped_column(Boolean, default=False)
 
     aliases: Mapped[list["SkillAlias"]] = relationship(
         back_populates="skill", cascade="all, delete-orphan", passive_deletes=True
