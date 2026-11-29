@@ -13,7 +13,7 @@ Last full analysis: 2026-11-25 (updated after the guided-journey redesign)
 **SkillForge AI** — a career-intelligence web app (COMSATS Final Year Project). Users upload a resume, get an ATS score, see skill gaps for a target role, get career recommendations, a learning path, portfolio advice and job-market analytics.
 
 - Frontend: React 19 + TypeScript + Vite 8 (complete, runs on example data).
-- The **backend (FastAPI) is being built** in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**Phases 0–6 done** 2026-11-29: Resume Analyzer, Skill Gap Analyzer and Learning Path Generator work and the frontend uses them; next: Phase 7 finish). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at **`http://localhost:8001/api`** (port 8001 chosen by the user because 8000 is used by another project).
+- The **backend (FastAPI)** lives in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**all Phases 0–7 done** 2026-11-29: Resume Analyzer, Skill Gap Analyzer and Learning Path Generator work and the frontend uses them; team checklist in `SkillForge AI/HANDOFF.md`). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at **`http://localhost:8001/api`** (port 8001 chosen by the user because 8000 is used by another project).
 - The app has a **Mock mode** (built-in sample data, no backend needed) and a **Live mode** (calls backend).
 - **Git repo** rooted at `E:\h.pr` (branch `main`, remote `origin` = https://github.com/mzunair1200-byte/Skill_forge). Commits are authored as **Muhammad Zunair** (repo-local `git config`), with **no Claude co-author line**. Root `.gitignore` excludes PDFs (proposal/SRDS), `.env` (use `.env.example`), `node_modules`, `dist`, `.venv`, `*.db`, uploads, `.claude/settings.local.json`.
 - Code comments/UI text reference spec documents: **SRDS** tables (5.5–5.18), **FR-xx** (functional requirements), **UC-xx** (use cases), **NFR-xx**, Algorithms 5.2–5.6. Keep these references when editing.
@@ -23,10 +23,12 @@ Last full analysis: 2026-11-25 (updated after the guided-journey redesign)
 ```
 E:\h.pr\
 ├── CLAUDE.md                         ← this file
+├── README.md                         ← GitHub front page: what the project is, folders, quick start, module status
 ├── .gitignore                        ← repo-wide ignore rules
 ├── Proposal Form (1).pdf, SkillForge_AI_SRDS_Revised (2).pdf  ← project docs (not committed)
 └── SkillForge AI\
     ├── CHANGES.md                    ← list of bug fixes/cleanup already done (history doc)
+    ├── HANDOFF.md                    ← team checklist: seed review, settings to tune, ER-08/ER-09, limitations
     ├── plan.md                       ← phase-by-phase build guide for the FastAPI backend (Resume Analyzer, Skill Gap, Learning Path); Phases 0–5 done
     ├── skillforge-backend\           ← FastAPI backend (in progress) — details in §16
     │   ├── .venv\                    ← Python 3.14.2 venv (not committed)
@@ -260,11 +262,11 @@ Deleted: `Common/StatusBadge.tsx`, `utils/clickable.ts`.
 
 ## 13. Open items / not done
 
-- Backend in progress (Phases 0–3 done, see §16). **Plan: `SkillForge AI/plan.md`** (2026-11-29, phases 0–7 with checkboxes; work one phase per session, tick boxes, add to its Progress log): first three modules = Resume Analyzer, Skill Gap Analyzer, Personalized Learning Path Generator; SQLite for dev (PostgreSQL later); real models (spaCy, Sentence Transformers all-MiniLM-L6-v2, PyMuPDF, python-docx); backend folder will be `SkillForge AI/skillforge-backend/`. Decisions made (plan §0): try Python 3.14, fall back to 3.12 with user OK; per-module live switch `VITE_LIVE_MODULES`; Claude drafts seed data, team reviews; Claude generates fictional sample resumes; this backend is the shared base for later modules.
+- **Backend plan complete (Phases 0–7 done 2026-11-29, see §16 and `SkillForge AI/HANDOFF.md`).** Next work: the remaining modules (Career Recommendation, AI Portfolio Advisor, Job Market) and faster startup (background model loading + cached vectors, asked for by the user). **Plan: `SkillForge AI/plan.md`** (phases 0–7 with checkboxes and Progress log): first three modules = Resume Analyzer, Skill Gap Analyzer, Personalized Learning Path Generator; SQLite for dev (PostgreSQL later); real models (spaCy, Sentence Transformers all-MiniLM-L6-v2, PyMuPDF, python-docx); backend folder will be `SkillForge AI/skillforge-backend/`. Decisions made (plan §0): try Python 3.14, fall back to 3.12 with user OK; per-module live switch `VITE_LIVE_MODULES`; Claude drafts seed data, team reviews; Claude generates fictional sample resumes; this backend is the shared base for later modules.
 - **System flow (user, 2026-11-29): Resume → Skills → Skill Gaps → Career → Learning → Portfolio → Job Market.** The frontend follows it (nav + 7-step journey, done 2026-11-29). Data hand-offs and how the target career is chosen: `plan.md` "System flow".
 - SRDS module ownership (Table 1.1): Umer = Resume Analyzer, Skill Gap Analyzer, AI Portfolio Advisor + all frontend; Haiqa = Career Recommendation, Learning Path, Job Market + backend/API/database. Shared: skill dictionary, DB schema, integration.
 - Only Python 3.14 is installed on this machine (`py -0p`) — and it works for the whole backend stack (Phase 0). Model loading is slow here (spaCy ~15–30 s, embeddings ~40 s): load once at startup.
-- Frontend has no tests; backend has 67 pytest tests (§16).
+- Frontend has no tests; backend has 95 pytest tests (§16).
 - Decide whether to remove spec references from user-facing text (CHANGES.md "Not changed").
 
 ## 14. SRDS compliance (frontend vs `SkillForge_AI_SRDS_Revised (2).pdf`, v1.1, 104 pages)
@@ -277,11 +279,11 @@ SRDS lives at `C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf` (no
 
 **Gaps still to do:**
 1. **FR-03/04** — no add/edit/remove for education, experience, projects (read-only lists on Profile).
-2. **FR-12/19 Resume page** — extracted sections not shown on the Resume page itself (education/experience only on Profile).
+2. **FR-12/19 Resume page** — extracted sections not shown on the Resume page itself (education/experience/projects only on Profile; since Phase 3 they are real data parsed from the resume).
 3. **Table 3.25 Recommendations** — interests input only on Profile, not on the Careers page.
 4. **FR-70** — no skill/location/period filters on Job market.
 5. **FR-28** — "skills requested in postings but not in role profile" has no field in `MarketInsight` / not shown.
-6. **FR-06** — user value vs original resume extraction (evidence) not modelled.
+6. ~~**FR-06**~~ — done in the backend: `profile_skill.original_name` keeps the resume wording when the user edits a skill (not shown in the UI).
 7. Optional / not required now: FR-02/UC-13 accounts, FR-72/UC-14 forecasting.
 
 ## 14b. UI decisions (user, 2026-11-25)
@@ -299,7 +301,7 @@ SRDS lives at `C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf` (no
 
 ## 16. Backend (`skillforge-backend`)
 
-Status: **Phases 0–5 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 95 pytest tests (~3.3 min). Server startup ~52 s (embedding model, skill + name/alias vectors, spaCy tokenizer).
+Status: **Phases 0–7 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 95 pytest tests (~3.3 min). Server startup ~52 s (embedding model, skill + name/alias vectors, spaCy tokenizer).
 
 **app/**
 | File | Purpose |
@@ -363,3 +365,4 @@ Add one line per change: `YYYY-MM-DD — what changed — files`.
 - 2026-11-29 — **Backend Phase 4 done (Skill Gap Analyzer)**: Algorithm 5.2 (`classify`, priorities, summary), POST `/profiles/{id}/skill-gap`, reports + items saved, T_PARTIAL calibrated 0.65 → 0.55, 13 new tests (80 total) — `SkillForge AI/skillforge-backend/app/services/skill_gap_service.py`, `app/schemas/skill_gap.py`, `app/api/skill_gap.py`, `app/main.py`, `app/config.py`, `tests/test_skill_gap.py`, `tests/conftest.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
 - 2026-11-29 — **Backend Phase 5 done (Learning Path Generator)**: sequencer (prerequisites, levels, cycle breaking), relevance scorer (Alg. 5.4, threshold 0.65 checked on data), LearningPathService (reuses fresh gap report, reasons, week estimates, saves path), POST `/profiles/{id}/learning-path`, 15 new tests (95 total) — `SkillForge AI/skillforge-backend/app/services/learning_path/**`, `app/schemas/learning.py`, `app/api/learning_path.py`, `app/main.py`, `tests/test_learning_path.py`, `tests/conftest.py`, `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
 - 2026-11-29 — **Phase 6 done (frontend connected)**: backend port 8001; `isModuleLive`/`ModuleId` + `VITE_LIVE_MODULES=profile,resume,gaps,learning`; API functions switch per module; `ExampleDataNote` on Careers/Portfolio/Job market; `reloadProfileDetails` after resume analysis; `importance` type includes `bonus`; build + lint pass; frontend request sequence replayed against the live backend (browser walk-through left to the user: Claude in Chrome not installed) — `skillforge-frontend/.env.example`, `src/API_Client/client.ts`, `src/API_Client/skillforgeApi.ts`, `src/API_Client/types.ts`, `src/context/ProfileContext.tsx`, `src/Pages/ResumeAnalyzerPage.tsx`, `src/Pages/RecommendationsPage.tsx`, `src/Pages/PortfolioAdvisorPage.tsx`, `src/Pages/MarketAnalyticsPage.tsx`, `src/Components/Common/ExampleDataNote.tsx`, backend `README.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-11-29 — **Phase 7 done (finish)**: full backend README (requirements, setup, seed, run, whole app, test, configuration + scoring tables, API table, code map), root `README.md` for GitHub, `SkillForge AI/HANDOFF.md` (seed review, settings to tune, ER-08/ER-09, limitations), backend `.env.example` complete; CORS also accepts any localhost port in development (`CORS_ORIGIN_REGEX`) after the user's browser on Vite port 5174 was blocked; fresh-clone check — `README.md`, `SkillForge AI/HANDOFF.md`, `skillforge-backend/README.md`, `.env.example`, `app/config.py`, `app/main.py`, `SkillForge AI/plan.md`, `CLAUDE.md`

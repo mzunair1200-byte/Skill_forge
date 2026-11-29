@@ -14,6 +14,9 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./skillforge.db"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Development: also accept the frontend on any localhost port (Vite moves to 5174, 5175... when 5173 is busy).
+    # Set CORS_ORIGIN_REGEX= (empty) in production to allow only CORS_ORIGINS.
+    cors_origin_regex: str = r"http://(localhost|127\.0\.0\.1)(:\d+)?"
     upload_dir: str = "storage/uploads"
     max_upload_mb: int = 5
     embedding_model: str = "all-MiniLM-L6-v2"

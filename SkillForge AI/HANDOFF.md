@@ -1,0 +1,48 @@
+# Hand-off: what the team still needs to do
+
+Backend phases 0–7 of `plan.md` are done (2026-11-29). The Resume Analyzer, Skill Gap Analyzer and Learning Path Generator run on the backend and the frontend uses them. This list is what people still need to check, tune and evaluate.
+
+## 1. Review the seed data (before any demo)
+
+Work through **`skillforge-backend/data/seed/REVIEW.md`** and sign it off:
+
+- [ ] Open all 125 learning resource links. All were reachable on 2026-11-29 except three that block scripts (W3C, Harvard Stat 110, Tableau training); check those in a browser. Confirm each is free, in English and actually teaches the skill. Adjust `estimated_hours`.
+- [ ] Check each role's skill list and required / preferred / bonus levels (`roles.json`).
+- [ ] Check the prerequisite links (`prerequisites.json`): too many make learning plans long.
+- [ ] Confirm the grouping decisions (close tools are aliases of one skill, e.g. Vite → Webpack, Keras → TensorFlow, GitHub → Git) and the case-sensitive names (Go, C, R, Swift).
+- [ ] Check no alias is an everyday word (15 were removed already, e.g. "spring", "cv", "rest").
+
+After editing any seed file: run `scripts\seed_db.py` (it validates the files) and restart the server.
+
+## 2. Settings to tune during evaluation
+
+All in `skillforge-backend/app/config.py` (`ScoringConfig`). The SRDS (p. 81) leaves values to be fixed during implementation and evaluation.
+
+| Setting | Now | Evidence so far | What to check |
+|---|---|---|---|
+| `T_PARTIAL` | 0.55 | 36 skill pairs: unrelated ≤ 0.49, related 0.58–0.80 (0.65 marked most related pairs "missing") | Partial/missing decisions against expert labels |
+| `T_SKILL_MATCH` / `T_FLAG_MIN` | 0.80 / 0.55 | "Postgres DB" → PostgreSQL 0.89, "Neural nets" → Deep Learning 0.91, "Cooking" dropped 0.38 | Precision/recall of extracted skills (ER-08) |
+| `RELEVANCE_THRESHOLD` | 0.65 | Tagged resources median 0.83 (p10 0.72); others median 0.35 (p90 0.54) | Resource relevance vs manual judgement (ER-09) |
+| `ATS_WEIGHTS`, `ATS_LOW_SCORE` | plan values | Strong sample 100, weak sample 15 | Scores on real (anonymised, consented) resumes |
+| `ALPHA` | 0.6 | not used yet (no job-posting data) | Once the Job Market module provides `posting_frequency` |
+| Week estimates (`HOURS_PER_WEEK` = 8) | sums the hours of every kept resource | ML Engineer plan = 44 weeks: generous | Consider counting only the top resource per step |
+
+## 3. Evaluation still to do
+
+- [ ] **ER-08** — skill extraction precision/recall on a labelled resume set.
+- [ ] **ER-09** — learning resource relevance against manual judgement.
+- [ ] Other ER items in the SRDS that depend on the modules not built yet.
+- Use only fictional or consented, anonymised resumes (NFR-S14).
+
+## 4. Modules not built yet
+
+Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics (+ data pipeline, which will provide `posting_frequency` and market insights for the skill gap). Their pages already exist in the frontend with example data. To switch a module to the server when its backend exists, add it to `VITE_LIVE_MODULES` in the frontend `.env`.
+
+## 5. Known limitations
+
+- **Startup takes about a minute** (importing PyTorch / sentence-transformers). Planned improvement: load the models in the background so the server answers immediately, and cache the pre-computed vectors on disk.
+- **No database migrations** (SQLite + `create_all`). Add Alembic before switching to PostgreSQL.
+- **Parsing is heuristic.** Education, experience and projects parsing works on common layouts; unusual layouts may miss entries (users can still add skills by hand).
+- **Sessions are anonymous** (browser token); accounts (FR-02) are optional and not built.
+- **Port 8001** is used for the backend on the development machine because 8000 is taken by another project.
+- **Development CORS** accepts any localhost port; set `CORS_ORIGIN_REGEX` empty for production.

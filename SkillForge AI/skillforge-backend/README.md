@@ -1,87 +1,164 @@
 # SkillForge AI — Backend (FastAPI)
 
-Build plan: `../plan.md` (Phases 0–6 done: the frontend uses this backend for Resume, Skills, Skill gaps and Learning plan).
+The backend for the SkillForge AI frontend (`../skillforge-frontend`). It runs three modules from the SRDS:
 
-## Setup (Windows, Python 3.14)
+| Module | What it does | Endpoint |
+|---|---|---|
+| Resume Analyzer | Reads a PDF/Word resume, scores it out of 100 (5 criteria), extracts and normalizes skills, education, experience and projects | `/profiles/{id}/resume` |
+| Skill Gap Analyzer | Compares the user's confirmed skills with a career: matched / partly there / missing, ranked by priority | `/profiles/{id}/skill-gap` |
+| Learning Path Generator | Orders the gaps (adding missing prerequisites) and picks relevance-checked free resources for each step | `/profiles/{id}/learning-path` |
+
+Career Recommendation, AI Portfolio Advisor and Job Market Analytics are not built yet; the frontend shows example data for them.
+Build history and decisions: `../plan.md` (phases 0–7 and progress log). Team checklist: `../HANDOFF.md`.
+
+---
+
+## 1. Requirements
+
+- **Python 3.12+** (developed and tested on 3.14.2, Windows 10)
+- **Node.js 20.19+ or 22.12+** for the frontend
+- About **2 GB** of disk for the Python packages (PyTorch CPU) and an internet connection for the first setup
+- No GPU needed
+
+## 2. Setup (first time)
+
+From the repository root, in PowerShell:
 
 ```powershell
 cd "SkillForge AI\skillforge-backend"
-py -3.14 -m venv .venv
+py -3.14 -m venv .venv                     # or: py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m spacy download en_core_web_sm
 .\.venv\Scripts\python.exe scripts\check_models.py
 ```
 
-The first run of `check_models.py` downloads the `all-MiniLM-L6-v2` embedding model (~90 MB) into the Hugging Face cache.
+`check_models.py` loads both AI models and prints two similarities (PostgreSQL vs MySQL should be clearly higher than PostgreSQL vs Painting). The first run downloads the `all-MiniLM-L6-v2` embedding model (~90 MB) into the Hugging Face cache.
 
-Optional: copy `.env.example` to `.env` to change settings (database URL, CORS origins, upload folder).
+On macOS/Linux use `python3 -m venv .venv` and `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`.
 
-## Seed the database
+## 3. Seed the database
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\seed_db.py
 ```
 
-Loads `data/seed/*.json` (156 skills with aliases, 5 career roles, prerequisites, 125 learning resources). Safe to run again: it updates in place. It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles…). **Before any demo, a person must work through `data/seed/REVIEW.md`.**
+Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 156 skills with 495 aliases, 5 career roles, 105 prerequisite links and 125 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
 
-If you change a table definition during development, delete `skillforge.db` and seed again (no migrations yet).
+**Before any demo, a person must work through `data/seed/REVIEW.md`** (every resource link and a few data decisions).
 
-## Run
+There are no database migrations yet: after changing a table definition, delete `skillforge.db` and seed again.
+
+## 4. Run
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
 ```
 
-- API base: http://localhost:8001/api (health check: `/api/health`)
-- Interactive docs: http://localhost:8001/docs
-- Port 8001 is used because 8000 is taken by another project on the dev machine. The frontend `.env` points at 8001.
-- Tables are created automatically on startup in `skillforge.db` (SQLite).
-- Startup takes ~45 s: it loads the embedding model and pre-computes one vector per skill. `/api/health` shows `models_loaded: true` when ready. Set `LOAD_MODELS=false` to skip this while working on non-AI endpoints.
+- API: http://localhost:8001/api — health check `/api/health`, interactive docs http://localhost:8001/docs
+- Port **8001** is used because 8000 is taken by another project on the development machine. The frontend `.env` points at 8001.
+- Startup loads the AI models and takes about a minute on a typical laptop (mostly importing PyTorch). `/api/health` shows `models_loaded: true` when ready; until then the resume, skill-gap and learning-path endpoints answer 503 "still starting up".
+- After the model has been downloaded once, set `$env:HF_HUB_OFFLINE = "1"` before starting to skip Hugging Face's online update check.
+- Learning resources are read once at startup: restart the server after running `seed_db.py` again.
 
-## Run the whole app
+## 5. Run the whole app
 
-1. Start the backend (above) and wait until `/api/health` shows `models_loaded: true`.
-2. In `../skillforge-frontend`: copy `.env.example` to `.env` (first time), then `npm install` and `npm run dev`.
-3. Open http://localhost:5173. Make sure the **Example data** switch in the header is off.
+1. Start the backend (section 4) and wait for `models_loaded: true`.
+2. In another terminal:
+   ```powershell
+   cd "SkillForge AI\skillforge-frontend"
+   copy .env.example .env      # first time only
+   npm install                 # first time only
+   npm run dev
+   ```
+3. Open the address Vite prints (usually http://localhost:5173; if that port is busy it uses 5174, which the backend also accepts).
+4. Make sure the **Example data** switch in the header is **off**.
 
-Resume, Skills, Skill gaps and Learning plan use the server; Careers, Portfolio and Job market still show example data and say so.
+Resume, Skills, Skill gaps and Learning plan use the server. Careers, Portfolio and Job market still show example data and say so on the page. A sample resume to try: `tests/fixtures/resumes/strong.pdf`.
 
-## Test
+## 6. Test
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Tests use a temporary database and upload folder, deleted afterwards. Tests that need the embedding model share one copy, loaded once per run (~40 s), so a full run takes about 2 minutes.
+95 tests. They use a temporary database and upload folder (deleted afterwards) and load the real AI models once per run, so a full run takes about 3 minutes.
 
-Sample resumes for the tests (all fictional people) live in `tests/fixtures/resumes/`. To regenerate them:
+The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). To regenerate them: `.\.venv\Scripts\python.exe scripts\make_sample_resumes.py`.
 
-```powershell
-.\.venv\Scripts\python.exe scripts\make_sample_resumes.py
-```
+## 7. Configuration
 
-## API so far
+### Settings (environment variables or `.env`, see `.env.example`)
 
-Every `/profiles/{id}/...` request needs the browser's session token in `X-Session-Token` (or `Authorization: Bearer <token>`). A profile that belongs to another token answers 404. Errors are `{"detail": "<plain message>"}`.
-
-| Method | Path | Notes |
+| Variable | Default | Meaning |
 |---|---|---|
-| GET | `/api/health` | `{status, models_loaded}` |
-| POST | `/api/profiles` | creates an anonymous profile for this token |
-| GET | `/api/profiles/{id}` | `{profile, education, experience, projects, skills}` |
-| PUT | `/api/profiles/{id}` | `career_goal`, `academic_background`, `interests` |
-| DELETE | `/api/profiles/{id}` | deletes all data and stored files |
-| GET | `/api/profiles/{id}/skills` | active skills |
-| PUT | `/api/profiles/{id}/skills` | `{skills: [...]}` full replace (removed skills are remembered) |
-| GET | `/api/roles` | career roles with `required_skills_count` (needs `seed_db.py`) |
-| POST | `/api/profiles/{id}/resume` | multipart field `file` (PDF/DOCX, ≤ 5 MB). 415 wrong type, 413 too big, 422 unreadable/password-protected |
-| POST | `/api/profiles/{id}/resume/analysis` | analyses the uploaded resume: `{ats_result, extracted_skills}` (full skill list after merging). 422 if too little text. The file is deleted afterwards |
-| GET | `/api/profiles/{id}/resume/analysis` | latest ATS result, 404 if none |
+| `DATABASE_URL` | `sqlite:///./skillforge.db` | SQLAlchemy URL; PostgreSQL later by changing only this |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Allowed frontend origins (comma-separated) |
+| `CORS_ORIGIN_REGEX` | `http://(localhost\|127\.0\.0\.1)(:\d+)?` | Development: any localhost port. Set it empty in production |
+| `UPLOAD_DIR` | `storage/uploads` | Where resumes wait for analysis (deleted right after) |
+| `MAX_UPLOAD_MB` | `5` | Largest accepted resume |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers model |
+| `SPACY_MODEL` | `en_core_web_sm` | spaCy model (used for tokenising) |
+| `CONFIG_VERSION` | `v1` | Stored with every result |
+| `LOAD_MODELS` | `true` | `false` skips the AI models (faster start; AI endpoints answer 503) |
+| `SEED_DIR` | `data/seed` | Seed files for `seed_db.py` |
 
-| POST | `/api/profiles/{id}/skill-gap` | `{role_id}` → skill gap report: each role skill matched / partial / missing with priority (uses confirmed skills only). 404 unknown role |
+### Scoring settings (`app/config.py`, `ScoringConfig`; SRDS 4.3.3)
 
-| POST | `/api/profiles/{id}/learning-path` | `{role_id}` → ordered learning plan: gap skills plus missing prerequisites, each with up to 3 relevance-checked resources (or `no_resources_found`). Reuses the latest gap report unless the skills changed |
+| Setting | Value | Used by |
+|---|---|---|
+| `ATS_WEIGHTS` | sections 0.20, contact 0.15, structure 0.20, readability 0.20, content 0.25 | Resume score |
+| `ATS_LOW_SCORE` | 0.75 (a criterion below this gets a suggestion) | Resume score |
+| `MIN_WORDS` | 50 (fewer readable words → 422) | Resume |
+| `T_SKILL_MATCH` / `T_FLAG_MIN` | 0.80 / 0.55 (map / flag for review / drop an unknown resume term) | Skill extraction |
+| `T_PARTIAL` | **0.55** (calibrated; plan started at 0.65) | Skill gap: "partly there" |
+| `ALPHA` | 0.6 (role importance vs job-post frequency, when posting data exists) | Skill gap |
+| `IMPORTANCE_SCALE` | required 1.0, preferred 0.6, bonus 0.3 | Skill gap |
+| `PRIORITY_HIGH` / `PRIORITY_MEDIUM` | 0.6 / 0.3 | Skill gap priority bands |
+| `RELEVANCE_WEIGHTS` | covered 0.4, text 0.3, topics 0.3 | Learning resources |
+| `RELEVANCE_THRESHOLD` | 0.65 | Learning resources |
+| `MAX_RESOURCES` | 3 per step | Learning path |
+| `HOURS_PER_WEEK` | 8 | Week estimates |
 
-Resume, skill-gap and learning-path endpoints answer 503 while the models are still loading. Learning resources are read once at startup: restart the server after running `seed_db.py` again.
+## 8. API
 
-Scoring weights and thresholds are in `app/config.py` (`ScoringConfig`). `T_PARTIAL` was calibrated to 0.55 on real skill pairs (see `../plan.md` progress log).
+Base path `/api`. Every `/profiles/{id}/...` request needs the browser's session token in `X-Session-Token` (or `Authorization: Bearer <token>`); only its SHA-256 hash is stored. A profile that belongs to another token answers **404** "Profile not found." (NFR-S12). Errors are always `{"detail": "<plain message>"}` (NFR-S07). Response fields match the frontend's `src/API_Client/types.ts`.
+
+| Method | Path | Request | Response / notes |
+|---|---|---|---|
+| GET | `/health` | — | `{status, models_loaded}` |
+| POST | `/profiles` | optional `{career_goal, academic_background, interests}` | `Profile` (201) |
+| GET | `/profiles/{id}` | — | `{profile, education, experience, projects, skills}` |
+| PUT | `/profiles/{id}` | `{career_goal?, academic_background?, interests?}` | `Profile` |
+| DELETE | `/profiles/{id}` | — | `{success, message}`; deletes every row and stored file (FR-08) |
+| GET | `/profiles/{id}/skills` | — | `ProfileSkill[]` (active skills) |
+| PUT | `/profiles/{id}/skills` | `{skills: ProfileSkill[]}` | full replace; removed skills are remembered so resume analysis won't re-add them; resume wording kept as evidence (FR-06) |
+| GET | `/roles` | — | `CareerRole[]` with `required_skills_count` |
+| POST | `/profiles/{id}/resume` | multipart field `file` (PDF/DOCX ≤ 5 MB) | `{resume_id, message, file_name}` (201). 415 wrong/fake type, 413 too big, 422 damaged or password-protected |
+| POST | `/profiles/{id}/resume/analysis` | — | `{ats_result, extracted_skills}`; `extracted_skills` is the profile's **full** skill list after merging. 422 if too little readable text. File and raw text deleted afterwards (NFR-S04/S09) |
+| GET | `/profiles/{id}/resume/analysis` | — | latest `AtsResult`, 404 if none |
+| POST | `/profiles/{id}/skill-gap` | `{role_id}` | `SkillGapReport`; uses confirmed skills only; 404 unknown role |
+| POST | `/profiles/{id}/learning-path` | `{role_id}` | `LearningPath`; reuses the latest gap report unless the skills changed since; 404 unknown role |
+
+Typical times on the development laptop: resume analysis 0.6–1.1 s (limit 30 s, NFR-P03), skill gap 0.4 s (limit 10 s, NFR-P04), learning path 0.6 s (limit 15 s, NFR-P06).
+
+## 9. Code map
+
+```
+app/
+  main.py            app, CORS, routers, model loading at startup
+  config.py          Settings (.env) + ScoringConfig
+  db.py, ids.py, errors.py, security.py
+  seed.py            seed validation + idempotent upsert
+  models/            SQLAlchemy tables (SRDS 5.3.2)
+  schemas/           request/response models (= frontend types.ts)
+  api/               profiles, roles, resume, skill_gap, learning_path
+  nlp/               embedding_service, skill_dictionary, skill_extractor, skill_normalizer
+  services/
+    profile_service.py
+    resume_analyzer/   validator, text_extractor, sections, ats_scorer, entries, service
+    skill_gap_service.py
+    learning_path/     sequencer, relevance_scorer, service
+data/seed/           skills, roles, prerequisites, resources (+ REVIEW.md)
+scripts/             check_models.py, seed_db.py, make_sample_resumes.py
+tests/               pytest suite + fixtures/resumes (fictional)
+```
