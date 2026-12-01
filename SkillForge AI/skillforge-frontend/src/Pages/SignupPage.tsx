@@ -13,9 +13,10 @@ interface SignupPageProps {
   returnTo?: PageId;
 }
 
-/** Create an account (FR-02, UC-13). New accounts start at step 1: the resume. */
+/** Create an account (FR-02, UC-13). For a guest this saves their progress: the guest account becomes a full
+ * account with all its results. A brand-new account starts at step 1: the resume. */
 export const SignupPage: React.FC<SignupPageProps> = ({ onNavigate, returnTo }) => {
-  const { signup } = useProfile();
+  const { signup, isGuest } = useProfile();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,7 +36,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onNavigate, returnTo }) 
     setBusy(true);
     try {
       await signup(name.trim(), email.trim(), password, rememberMe);
-      onNavigate(returnTo ?? 'resume');
+      onNavigate(returnTo ?? (isGuest ? 'dashboard' : 'resume'));
     } catch (err) {
       setEmailTaken(err instanceof ApiError && err.status === 409);
       setFormError(err instanceof Error ? err.message : 'We couldn’t create your account. Please try again.');
@@ -45,8 +46,12 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onNavigate, returnTo }) 
 
   return (
     <AuthLayout
-      title="Create your account"
-      description="It’s free. Your account keeps your resume, skills and plans in one place, so you can come back any time."
+      title={isGuest ? 'Save your progress' : 'Create your account'}
+      description={
+        isGuest
+          ? 'Create a free account to keep everything you’ve done so far and come back to it from any device.'
+          : 'It’s free. Your account keeps your resume, skills and plans in one place, so you can come back any time.'
+      }
       photoCaption="Find your way into the career you want."
     >
       {formError && <ErrorAlert className="mb-5" title="We couldn’t create your account" message={formError} />}
@@ -87,7 +92,7 @@ export const SignupPage: React.FC<SignupPageProps> = ({ onNavigate, returnTo }) 
         />
         <RememberMe checked={rememberMe} onChange={setRememberMe} />
         <Button type="submit" size="lg" disabled={busy} className="mt-1 w-full">
-          {busy ? 'Creating your account…' : 'Create account'}
+          {busy ? 'Saving…' : isGuest ? 'Save my progress' : 'Create account'}
         </Button>
       </form>
 

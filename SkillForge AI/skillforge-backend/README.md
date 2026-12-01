@@ -122,11 +122,13 @@ The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). 
 
 ## 8. API
 
-Base path `/api`. **Accounts (FR-02):** sign up or log in to get a login token; send it as `Authorization: Bearer <token>` (or `X-Session-Token`). Only its SHA-256 hash is stored (`auth_session`), passwords only as salted scrypt hashes. Each account owns one profile, created at sign-up. Every `/profiles/{id}/...` route needs a valid login: missing token → 401 "Please log in to continue.", ended/unknown login → 401 "Your login has ended. Please log in again.", a profile of another account → **404** "Profile not found." (NFR-S12). "Remember me" logins last 30 days, others 24 h; 5 wrong passwords for one email within 15 min → 429. Errors are always `{"detail": "<plain message>"}` (NFR-S07). Response fields match the frontend's `src/API_Client/types.ts`.
+Base path `/api`. **Accounts (FR-02):** start as a guest (`/auth/guest`, no email or password), sign up, or log in to get a login token; a guest can later sign up with `/auth/upgrade` and keeps the same account, profile and results; send it as `Authorization: Bearer <token>` (or `X-Session-Token`). Only its SHA-256 hash is stored (`auth_session`), passwords only as salted scrypt hashes. Each account owns one profile, created at sign-up. Every `/profiles/{id}/...` route needs a valid login: missing token → 401 "Please log in to continue.", ended/unknown login → 401 "Your login has ended. Please log in again.", a profile of another account → **404** "Profile not found." (NFR-S12). "Remember me" logins last 30 days, others 24 h; 5 wrong passwords for one email within 15 min → 429. Errors are always `{"detail": "<plain message>"}` (NFR-S07). Response fields match the frontend's `src/API_Client/types.ts`.
 
 | Method | Path | Request | Response / notes |
 |---|---|---|---|
 | GET | `/health` | — | `{status, models_loaded, models_status}` |
+| POST | `/auth/guest` | optional `{remember_me}` | `{token, expires_at, account, profile_id}` (201); `account.is_guest` true, `email` null |
+| POST | `/auth/upgrade` | `{name, email, password, remember_me}` (logged in as a guest) | same as register; same account and profile, old guest tokens end. 400 not a guest / bad fields, 409 email taken |
 | POST | `/auth/register` | `{name, email, password, remember_me}` | `{token, expires_at, account, profile_id}` (201). 400 bad name/email/password (8+ chars with a letter and a number), 409 email taken |
 | POST | `/auth/login` | `{email, password, remember_me}` | same as register. 401 wrong email or password (one message for both), 429 too many attempts |
 | POST | `/auth/logout` | — | `{success, message}`; ends this login |

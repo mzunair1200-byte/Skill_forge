@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ProfileProvider, useProfile } from './context/ProfileContext';
 import AppShell, { PageId } from './Components/Layout/AppShell';
+import PublicShell from './Components/Layout/PublicShell';
 
 // Pages
 import LandingPage from './Pages/LandingPage';
@@ -31,11 +32,11 @@ const PAGE_TITLES: Record<PageId, string> = {
   signup: 'Sign up | SkillForge',
 };
 
-// Pages anyone can open. Every other page needs a login (FR-02).
+// Pages outside the app (own top bar, no sidebar). Opening any other page without a login starts a guest account.
 const PUBLIC_PAGES: PageId[] = ['landing', 'login', 'signup'];
 
 function AppContent() {
-  const { account, authReady } = useProfile();
+  const { account, isGuest, authReady, authNotice, error, startAsGuest } = useProfile();
 
   // Read initial hash or default to landing/dashboard
   const getInitialPage = (): PageId => {
@@ -79,18 +80,29 @@ function AppContent() {
     document.title = PAGE_TITLES[activePage] ?? PAGE_TITLES.landing;
   }, [activePage]);
 
-  // Opening Log in / Sign up while already logged in (e.g. a bookmark) goes to the journey instead.
+  const inApp = !PUBLIC_PAGES.includes(activePage);
+
+  // Opening Log in / Sign up while logged in as a member (e.g. a bookmark) goes to the journey instead.
+  // A guest may open both: Sign up saves their progress, Log in switches to an existing account.
   useEffect(() => {
     // eslint-disable-next-line react/set-state-in-effect -- one-time redirect once the saved login is known
-    if (authReady && account && (activePage === 'login' || activePage === 'signup')) handleNavigate('dashboard');
+    if (authReady && account && !isGuest && (activePage === 'login' || activePage === 'signup')) handleNavigate('dashboard');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady]);
 
+  // Guest first: opening the app without a login quietly creates a guest account.
+  // Not when a member's login has just ended (they are asked to log in again) or the server can't be reached.
+  const needsGuest = inApp && authReady && !account && !authNotice && !error;
+  useEffect(() => {
+    if (needsGuest) void startAsGuest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsGuest]);
+
   const renderActivePage = () => {
-    // Logged out on a members-only page: show Log in, then come back to this page.
-    if (!PUBLIC_PAGES.includes(activePage) && !account) {
-      if (!authReady) return <LoadingSpinner message="Loading…" />;
-      return <LoginPage onNavigate={handleNavigate} returnTo={activePage} />;
+    if (inApp && !account) {
+      if (authNotice) return <LoginPage onNavigate={handleNavigate} returnTo={activePage} />;
+      if (error) return null; // the shell shows the error with "Try again"
+      return <LoadingSpinner message="Getting things ready…" />;
     }
     switch (activePage) {
       case 'login':
@@ -120,10 +132,11 @@ function AppContent() {
     }
   };
 
+  const Shell = inApp ? AppShell : PublicShell;
   return (
-    <AppShell activePage={activePage} onNavigate={handleNavigate}>
+    <Shell activePage={activePage} onNavigate={handleNavigate}>
       {renderActivePage()}
-    </AppShell>
+    </Shell>
   );
 }
 

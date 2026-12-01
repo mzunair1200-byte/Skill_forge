@@ -14,7 +14,7 @@ interface LoginPageProps {
 
 /** Log in (FR-02, UC-13). */
 export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, returnTo }) => {
-  const { login, authNotice } = useProfile();
+  const { login, authNotice, isGuest } = useProfile();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -47,6 +47,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate, returnTo }) =>
       {authNotice && !formError && (
         <p role="status" className="mb-5 rounded-xl border border-line bg-soft px-4 py-3 text-sm">
           {authNotice}
+        </p>
+      )}
+      {isGuest && (
+        <p className="mb-5 rounded-xl border border-line bg-soft px-4 py-3 text-sm">
+          You’re using SkillForge as a guest. Logging in opens your account instead, and what you did as a guest is left
+          behind. To keep it, <button type="button" onClick={() => onNavigate('signup')} className="font-medium underline underline-offset-4">sign up instead</button>.
         </p>
       )}
       {formError && <ErrorAlert className="mb-5" title="We couldn’t log you in" message={formError} />}

@@ -24,10 +24,17 @@ class LoginIn(BaseModel):
     remember_me: bool = True
 
 
+class GuestIn(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    remember_me: bool = True
+
+
 class AccountOut(OrmModel):
     account_id: str
     name: str
-    email: str
+    email: str | None = None
+    is_guest: bool = False
     created_at: UtcDatetime
 
 

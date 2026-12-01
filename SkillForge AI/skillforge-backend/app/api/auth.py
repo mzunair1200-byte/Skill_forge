@@ -1,11 +1,12 @@
-"""/auth routes: sign up, log in, log out, who am I, delete account (FR-02, UC-13, SRDS Table 3.27)."""
+"""/auth routes: start as guest, sign up, upgrade a guest, log in, log out, who am I, delete account
+(FR-02, UC-13, SRDS Table 3.27)."""
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import UserAccount
-from app.schemas.auth import AccountOut, AuthResult, LoginIn, MeOut, RegisterIn
+from app.schemas.auth import AccountOut, AuthResult, GuestIn, LoginIn, MeOut, RegisterIn
 from app.schemas.profile import DeleteResult
 from app.security import get_current_account, get_session_token
 from app.services import auth_service
@@ -25,6 +26,20 @@ def _result(token, session, profile) -> AuthResult:
 @router.post("/register", response_model=AuthResult, status_code=status.HTTP_201_CREATED)
 def register(body: RegisterIn, db: Session = Depends(get_db)) -> AuthResult:
     return _result(*auth_service.register(db, body.name, body.email, body.password, body.remember_me))
+
+
+@router.post("/guest", response_model=AuthResult, status_code=status.HTTP_201_CREATED)
+def guest(body: GuestIn | None = None, db: Session = Depends(get_db)) -> AuthResult:
+    return _result(*auth_service.create_guest(db, body.remember_me if body else True))
+
+
+@router.post("/upgrade", response_model=AuthResult)
+def upgrade(
+    body: RegisterIn,
+    account: UserAccount = Depends(get_current_account),
+    db: Session = Depends(get_db),
+) -> AuthResult:
+    return _result(*auth_service.upgrade_guest(db, account, body.name, body.email, body.password, body.remember_me))
 
 
 @router.post("/login", response_model=AuthResult)

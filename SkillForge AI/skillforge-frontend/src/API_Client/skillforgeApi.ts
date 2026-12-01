@@ -40,8 +40,9 @@ import {
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * 0. Accounts (FR-02, UC-13). Sign-up creates the account and its profile; login returns a token
- * that every other request sends as `Authorization: Bearer <token>`.
+ * 0. Accounts (FR-02, UC-13). "Get started" creates a guest account (no email or password) with its profile;
+ * signing up later upgrades the same account, so nothing is lost. Login returns a token that every other
+ * request sends as `Authorization: Bearer <token>`.
  *
  * Example-data mode keeps a pretend login in this browser (any password works), so demos run without the server.
  */
@@ -67,11 +68,33 @@ function savedMockAccount(): Account | null {
   }
 }
 
+export async function createGuest(): Promise<AuthResult> {
+  if (!isModuleLive('profile')) {
+    await delay(200);
+    return mockAuthResult({ account_id: 'acc_demo_01', name: 'Guest', email: null, is_guest: true, created_at: new Date().toISOString() }, true);
+  }
+  const res = await apiClient.post<AuthResult>('/auth/guest', { remember_me: true });
+  return res.data;
+}
+
+/** A guest signs up: same account and profile, now with a name, email and password. */
+export async function upgradeAccount(name: string, email: string, password: string, rememberMe: boolean): Promise<AuthResult> {
+  if (!isModuleLive('profile')) {
+    await delay(400);
+    return mockAuthResult(
+      { account_id: 'acc_demo_01', name: name.trim(), email: email.trim().toLowerCase(), is_guest: false, created_at: new Date().toISOString() },
+      rememberMe
+    );
+  }
+  const res = await apiClient.post<AuthResult>('/auth/upgrade', { name, email, password, remember_me: rememberMe });
+  return res.data;
+}
+
 export async function register(name: string, email: string, password: string, rememberMe: boolean): Promise<AuthResult> {
   if (!isModuleLive('profile')) {
     await delay(400);
     return mockAuthResult(
-      { account_id: 'acc_demo_01', name: name.trim(), email: email.trim().toLowerCase(), created_at: new Date().toISOString() },
+      { account_id: 'acc_demo_01', name: name.trim(), email: email.trim().toLowerCase(), is_guest: false, created_at: new Date().toISOString() },
       rememberMe
     );
   }
@@ -84,8 +107,8 @@ export async function login(email: string, password: string, rememberMe: boolean
     await delay(400);
     const cleanEmail = email.trim().toLowerCase();
     const saved = savedMockAccount();
-    const name = saved?.email === cleanEmail ? saved.name : cleanEmail.split('@')[0];
-    return mockAuthResult({ account_id: 'acc_demo_01', name, email: cleanEmail, created_at: new Date().toISOString() }, rememberMe);
+    const name = saved && saved.email === cleanEmail ? saved.name : cleanEmail.split('@')[0];
+    return mockAuthResult({ account_id: 'acc_demo_01', name, email: cleanEmail, is_guest: false, created_at: new Date().toISOString() }, rememberMe);
   }
   const res = await apiClient.post<AuthResult>('/auth/login', { email, password, remember_me: rememberMe });
   return res.data;

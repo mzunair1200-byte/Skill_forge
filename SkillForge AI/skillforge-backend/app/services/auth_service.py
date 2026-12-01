@@ -1,4 +1,4 @@
-"""Accounts: sign up, log in, log out, delete (FR-02, UC-13).
+"""Accounts: guest start, sign up, upgrade a guest, log in, log out, delete (FR-02, UC-13).
 
 Messages are plain language because the frontend shows them as they are.
 """
@@ -26,6 +26,7 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _LETTER = re.compile(r"[A-Za-z]")
 _DIGIT = re.compile(r"\d")
 
+NOT_A_GUEST = "This account already has a login."
 WRONG_LOGIN = "The email or password is incorrect."
 EMAIL_TAKEN = "An account with this email already exists. Try logging in instead."
 TOO_MANY = "Too many wrong attempts. Please wait a few minutes and try again."
@@ -119,6 +120,38 @@ def register(db: Session, name: str, email: str, password: str, remember_me: boo
     db.flush()
     token, session = start_session(db, account, remember_me)
     profile = ensure_profile(db, account)  # commits
+    return token, session, profile
+
+
+def create_guest(db: Session, remember_me: bool) -> tuple[str, AuthSession, Profile]:
+    """Start without signing up: an account with no email or password, plus its profile and a login token."""
+    account = UserAccount(account_id=new_id("acc"), name="Guest", email=None, password_hash="!", is_guest=True,
+                          last_login_at=utcnow())
+    db.add(account)
+    db.flush()
+    token, session = start_session(db, account, remember_me)
+    profile = ensure_profile(db, account)  # commits
+    return token, session, profile
+
+
+def upgrade_guest(db: Session, account: UserAccount, name: str, email: str, password: str,
+                  remember_me: bool) -> tuple[str, AuthSession, Profile]:
+    """A guest signs up: same account and profile (all results kept), now with a name, email and password.
+    The guest's old login tokens end and a new one is issued."""
+    if not account.is_guest:
+        raise bad_request(NOT_A_GUEST)
+    name, email = clean_name(name), clean_email(email)
+    check_password(password)
+    if db.scalar(select(UserAccount.account_id).where(UserAccount.email == email)) is not None:
+        raise HTTPException(status_code=409, detail=EMAIL_TAKEN)
+    account.name, account.email = name, email
+    account.password_hash = hash_password(password)
+    account.is_guest = False
+    account.last_login_at = utcnow()
+    db.execute(delete(AuthSession).where(AuthSession.account_id == account.account_id))
+    token, session = start_session(db, account, remember_me)
+    profile = ensure_profile(db, account)
+    db.commit()
     return token, session, profile
 
 

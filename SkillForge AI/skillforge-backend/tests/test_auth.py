@@ -172,3 +172,75 @@ def test_another_account_cannot_see_my_profile(client):
     theirs = _register(client, email="ali@example.com").json()
     assert client.get(f"/api/profiles/{mine['profile_id']}", headers=auth(theirs["token"])).status_code == 404
     assert client.get(f"/api/profiles/{mine['profile_id']}", headers=auth(mine["token"])).status_code == 200
+
+
+# ---------- guest accounts (start without signing up, upgrade later) ----------
+
+def _guest(client, remember_me=True):
+    res = client.post("/api/auth/guest", json={"remember_me": remember_me})
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def test_guest_gets_account_profile_and_token(client, db):
+    body = _guest(client)
+    assert body["account"]["is_guest"] is True
+    assert body["account"]["email"] is None
+    me = client.get("/api/auth/me", headers=auth(body["token"]))
+    assert me.status_code == 200 and me.json()["profile_id"] == body["profile_id"]
+    assert client.get(f"/api/profiles/{body['profile_id']}", headers=auth(body["token"])).status_code == 200
+    # two guests are two separate accounts (NULL emails don't clash)
+    other = _guest(client)
+    assert other["profile_id"] != body["profile_id"]
+    assert client.get(f"/api/profiles/{body['profile_id']}", headers=auth(other["token"])).status_code == 404
+
+
+def test_guest_body_is_optional(client):
+    assert client.post("/api/auth/guest").status_code == 201
+
+
+def test_upgrade_keeps_profile_and_data(client, db):
+    g = _guest(client)
+    pid, old_token = g["profile_id"], g["token"]
+    client.put(f"/api/profiles/{pid}", json={"career_goal": "Data Scientist"}, headers=auth(old_token))
+
+    res = client.post("/api/auth/upgrade", json=NEW, headers=auth(old_token))
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["profile_id"] == pid
+    assert body["account"]["account_id"] == g["account"]["account_id"]
+    assert body["account"]["is_guest"] is False and body["account"]["email"] == "sara@example.com"
+    # the guest token ends; the new one works and the data is still there
+    assert client.get("/api/auth/me", headers=auth(old_token)).status_code == 401
+    prof = client.get(f"/api/profiles/{pid}", headers=auth(body["token"]))
+    assert prof.json()["profile"]["career_goal"] == "Data Scientist"
+    # and the person can now log in with the password
+    assert _login(client).status_code == 200
+
+
+def test_upgrade_checks_fields_and_email(client):
+    assert _register(client).status_code == 201  # sara@example.com taken
+    g = _guest(client)
+    assert client.post("/api/auth/upgrade", json=NEW, headers=auth(g["token"])).status_code == 409
+    weak = client.post("/api/auth/upgrade", json={**NEW, "email": "new@example.com", "password": "short"}, headers=auth(g["token"]))
+    assert weak.status_code == 400
+    assert client.get("/api/auth/me", headers=auth(g["token"])).json()["account"]["is_guest"] is True
+
+
+def test_upgrade_needs_a_guest_login(client):
+    member = _register(client).json()
+    res = client.post("/api/auth/upgrade", json={**NEW, "email": "x@example.com"}, headers=auth(member["token"]))
+    assert res.status_code == 400 and res.json()["detail"] == "This account already has a login."
+    assert client.post("/api/auth/upgrade", json=NEW).status_code == 401
+
+
+def test_guest_cannot_log_in_with_a_password(client):
+    _guest(client)
+    assert _login(client, email="", password="!").status_code in (400, 401)
+    assert _login(client, email="guest", password="!").status_code == 401
+
+
+def test_guest_can_delete_account(client, db):
+    g = _guest(client)
+    assert client.delete("/api/auth/account", headers=auth(g["token"])).status_code == 200
+    assert db.get(Profile, g["profile_id"]) is None

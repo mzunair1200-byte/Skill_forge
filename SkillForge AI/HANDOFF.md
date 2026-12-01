@@ -43,6 +43,6 @@ Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics (+ data
 - **The AI features need about a minute after startup** (importing PyTorch / sentence-transformers). The server itself answers in about 8 s (models load in the background, vectors are cached in `storage/cache/`); until the models are ready, resume analysis, skill gaps and learning plans answer "still starting up".
 - **No database migrations** (SQLite + `create_all`). Add Alembic before switching to PostgreSQL.
 - **Parsing is heuristic.** Education, experience and projects parsing works on common layouts; unusual layouts may miss entries (users can still add skills by hand).
-- **Accounts (FR-02)** use email + password. No password reset or email verification yet (needs an email service); the wrong-password limit is kept in memory, so it resets when the server restarts.
+- **Accounts (FR-02)** use email + password. No password reset or email verification yet (needs an email service); the wrong-password limit is kept in memory, so it resets when the server restarts. **Guest accounts** ("Get started" without signing up) are never cleaned up automatically, and creating them isn't rate-limited: add a clean-up job for old guests (e.g. no login for 30 days) and a limit before any public deployment.
 - **Port 8001** is used for the backend on the development machine because 8000 is taken by another project.
 - **Development CORS** accepts any localhost port; set `CORS_ORIGIN_REGEX` empty for production.

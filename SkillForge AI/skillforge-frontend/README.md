@@ -52,7 +52,7 @@ Each mode keeps its own profile id in `localStorage`, so a mock profile is never
 
 ## Backend API expected
 
-Users sign up or log in (`/auth/register`, `/auth/login`); every other request sends the login token as `Authorization: Bearer <token>`. Pages other than the landing page need a login. Error responses should use FastAPI's `{"detail": "..."}` shape.
+Opening the app without a login creates a guest account (`/auth/guest`); users can sign up later (`/auth/upgrade`, keeps their data) or log in (`/auth/login`). Every other request sends the login token as `Authorization: Bearer <token>`. Error responses should use FastAPI's `{"detail": "..."}` shape.
 
 | Method | Path | Body |
 | --- | --- | --- |

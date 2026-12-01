@@ -12,11 +12,12 @@
 // 1. Profile & Resume Models (SRDS Table 5.5)
 // ==========================================
 
-/** A SkillForge account (FR-02). The password is never sent back. */
+/** A SkillForge account (FR-02). The password is never sent back. A guest has no email until they sign up. */
 export interface Account {
   account_id: string;
   name: string;
-  email: string;
+  email: string | null;
+  is_guest: boolean;
   created_at: string;
 }
 

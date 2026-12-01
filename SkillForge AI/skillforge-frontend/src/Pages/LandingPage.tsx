@@ -27,9 +27,10 @@ const FEATURES: Array<{ id: PageId; title: string; text: string }> = [
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
-  const { account } = useProfile();
-  // Logged-out visitors start by creating an account; members go straight to the tools.
-  const start: PageId = account ? 'resume' : 'signup';
+  const { account, isGuest } = useProfile();
+  const member = !!account && !isGuest;
+  // "Get started" opens the app straight away; a guest account is created there if needed (no sign-up first).
+  const start: PageId = 'dashboard';
 
   return (
   <div className="flex flex-col gap-20 sm:gap-28">
@@ -47,11 +48,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           </p>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => onNavigate(start)} className={buttonClass('inverse', 'lg', '!bg-white !text-zinc-900')}>
-              {account ? 'Check my resume' : 'Get started'}
+              {account ? 'Continue my journey' : 'Get started'}
               <ArrowRight size={18} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => onNavigate(account ? 'dashboard' : 'login')} className={buttonClass('onPhoto', 'lg')}>
-              {account ? 'Continue my journey' : 'Log in'}
+            <button type="button" onClick={() => onNavigate(member ? 'resume' : 'login')} className={buttonClass('onPhoto', 'lg')}>
+              {member ? 'Check my resume' : 'Log in'}
             </button>
           </div>
         </div>
@@ -85,12 +86,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       </button>
       <div className="flex flex-col justify-between gap-10 rounded-2xl border border-line p-7">
         <div>
-          <p className="text-2xl font-medium tracking-tight">Free to use</p>
-          <p className="mt-2 text-sm text-fg-muted">Create an account, then start with your resume. It takes about a minute.</p>
+          <p className="text-2xl font-medium tracking-tight">Free, and no sign-up needed</p>
+          <p className="mt-2 text-sm text-fg-muted">Start with your resume. Create an account later if you want to keep your progress.</p>
         </div>
         <div className="flex items-end justify-between">
-          <button type="button" onClick={() => onNavigate(start)} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
-            {account ? 'Upload resume' : 'Create an account'} <ArrowUpRight size={15} aria-hidden="true" />
+          <button type="button" onClick={() => onNavigate('resume')} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
+            Upload resume <ArrowUpRight size={15} aria-hidden="true" />
           </button>
           <LogoMark className="h-9 w-9 text-fg" />
         </div>
@@ -139,7 +140,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       <div className="flex flex-col items-start gap-6 px-6 py-16 sm:px-12 sm:py-24">
         <h2 className="max-w-xl text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">See the whole picture before you choose.</h2>
         <button type="button" onClick={() => onNavigate(start)} className={buttonClass('inverse', 'lg', '!bg-white !text-zinc-900')}>
-          {account ? 'Check my resume' : 'Create a free account'}
+          {account ? 'Continue my journey' : 'Get started'}
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>

@@ -34,8 +34,10 @@ import {
 const DEFAULT_ROLE_ID = 'role_fullstack_ai';
 
 interface ProfileContextType {
-  /** The logged-in account, or null when logged out (FR-02). */
+  /** The logged-in account (a guest or a member), or null when there is none yet (FR-02). */
   account: Account | null;
+  /** True while using SkillForge as a guest (no email or password yet). */
+  isGuest: boolean;
   /** False until the saved login (if any) has been checked on page load. */
   authReady: boolean;
   /** Message for the Log in page, e.g. when a login has ended. */
@@ -66,7 +68,10 @@ interface ProfileContextType {
   // Actions
   /** Logs in; throws ApiError with a plain message (shown on the form) if it fails. */
   login: (email: string, password: string, rememberMe: boolean) => Promise<void>;
-  /** Creates an account and logs in; throws ApiError with a plain message if it fails. */
+  /** Starts without signing up: creates a guest account and its profile (runs once even if called twice). */
+  startAsGuest: () => Promise<void>;
+  /** Creates an account and logs in, or turns the current guest into a full account (keeping all data).
+   * Throws ApiError with a plain message if it fails. */
   signup: (name: string, email: string, password: string, rememberMe: boolean) => Promise<void>;
   logout: () => Promise<void>;
   /** Deletes the account and everything in it, then goes to the landing page. Throws on failure. */
@@ -243,11 +248,20 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const accountRef = useRef<Account | null>(null);
+  useEffect(() => {
+    accountRef.current = account;
+  }, [account]);
+
+  const guestPromiseRef = useRef<Promise<void> | null>(null);
+
   // The server said the login has ended (expired, or logged out elsewhere): back to Log in.
   useEffect(() => {
     const onExpired = () => {
+      const wasMember = accountRef.current !== null && !accountRef.current.is_guest;
       clearUserState();
-      setAuthNotice('Your login has ended. Please log in again.');
+      // A member is asked to log in again; an expired guest simply starts over as a new guest.
+      if (wasMember) setAuthNotice('Your login has ended. Please log in again.');
     };
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
@@ -271,8 +285,26 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
   };
 
   const signup = async (name: string, email: string, password: string, rememberMe: boolean) => {
-    const result = await api.register(name, email, password, rememberMe);
+    const result = account?.is_guest
+      ? await api.upgradeAccount(name, email, password, rememberMe)
+      : await api.register(name, email, password, rememberMe);
     await finishLogin(result, rememberMe);
+  };
+
+  const startAsGuest = () => {
+    if (!guestPromiseRef.current) {
+      guestPromiseRef.current = (async () => {
+        try {
+          const result = await api.createGuest();
+          await finishLogin(result, true);
+        } catch (err) {
+          setError(errorMessage(err, 'We couldn’t start SkillForge. Please try again.'));
+        } finally {
+          guestPromiseRef.current = null;
+        }
+      })();
+    }
+    return guestPromiseRef.current;
   };
 
   // Leaves the app on the landing page with nothing of the user's left in memory or storage.
@@ -499,6 +531,8 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
     <ProfileContext.Provider
       value={{
         account,
+        isGuest: !!account?.is_guest,
+        startAsGuest,
         authReady,
         authNotice,
         login,

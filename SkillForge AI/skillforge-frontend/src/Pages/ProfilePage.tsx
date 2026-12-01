@@ -21,7 +21,7 @@ const EXPERIENCE_TYPE: Record<string, string> = {
 };
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
-  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill, resetAll, account, deleteAccount } =
+  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill, resetAll, account, isGuest, deleteAccount } =
     useProfile();
 
   const [careerGoal, setCareerGoal] = useState(profile?.career_goal || '');
@@ -239,7 +239,17 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
       />
 
       <Card className="border-danger/30">
-        <SectionTitle title="Your account" description={account ? `Logged in as ${account.name} (${account.email}).` : undefined} />
+        <SectionTitle
+          title="Your account"
+          description={
+            isGuest
+              ? 'You’re using SkillForge as a guest. Sign up to keep your progress and come back from any device.'
+              : account
+                ? `Logged in as ${account.name} (${account.email}).`
+                : undefined
+          }
+          action={isGuest ? <Button size="sm" onClick={() => onNavigate('signup')}>Sign up to save your progress</Button> : undefined}
+        />
         <div className="flex flex-col divide-y divide-line">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
             <div className="max-w-lg">
@@ -262,7 +272,9 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
             <div className="max-w-lg">
               <p className="text-sm font-semibold">Delete my account</p>
               <p className="text-[13px] text-fg-muted">
-                Deletes your account and everything in it, and logs you out. This can’t be undone.
+                {isGuest
+                  ? 'Deletes this guest account and everything in it. This can’t be undone.'
+                  : 'Deletes your account and everything in it, and logs you out. This can’t be undone.'}
               </p>
             </div>
             {confirmAccountDelete ? (
