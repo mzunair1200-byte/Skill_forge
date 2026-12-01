@@ -8,6 +8,7 @@ import ExampleDataNote from '../Components/Common/ExampleDataNote';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import EmptyState from '../Components/Common/EmptyState';
+import NeedsResume from '../Components/Common/NeedsResume';
 import { Button, Card, PageHeader } from '../Components/UI/primitives';
 import { cx } from '../utils/ui';
 import { stepLabel } from '../utils/journey';
@@ -28,16 +29,17 @@ const FACTOR_LABELS: Record<FactorKey, string> = {
 const DEFAULT_WEIGHTS: Record<FactorKey, number> = { skills: 0.4, background: 0.3, demand: 0.2, interests: 0.1 };
 
 export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavigate }) => {
-  const { profile, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, setSelectedRoleId, chooseCareer } = useProfile();
+  const { profile, hasSkillData, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, setSelectedRoleId, chooseCareer } = useProfile();
+  const needsResume = !!profile && !hasSkillData;
   const [category, setCategory] = useState('all');
   const [showTuning, setShowTuning] = useState(false);
   const [weights, setWeights] = useState(DEFAULT_WEIGHTS);
 
   // Runs once the profile is available (also when the page is opened directly by URL).
   useEffect(() => {
-    if (profile && recommendations.length === 0) loadRecommendations();
+    if (profile && hasSkillData && recommendations.length === 0) loadRecommendations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.profile_id]);
+  }, [profile?.profile_id, hasSkillData]);
 
   const tuned = JSON.stringify(weights) !== JSON.stringify(DEFAULT_WEIGHTS);
 
@@ -141,9 +143,10 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
         </div>
       )}
 
-      {error && <ErrorAlert message={error} onRetry={() => loadRecommendations()} />}
+      {needsResume && <NeedsResume what="careers that fit you" onNavigate={onNavigate} />}
+      {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadRecommendations()} />}
 
-      {loading && recommendations.length === 0 ? (
+      {needsResume ? null : loading && recommendations.length === 0 ? (
         <LoadingSpinner message="Finding careers that fit you…" />
       ) : visible.length === 0 && !error ? (
         <EmptyState

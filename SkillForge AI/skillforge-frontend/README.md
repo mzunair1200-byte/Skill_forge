@@ -52,7 +52,7 @@ Each mode keeps its own profile id in `localStorage`, so a mock profile is never
 
 ## Backend API expected
 
-All requests send the anonymous session token as `X-Session-Token` and `Authorization: Bearer <token>`. Error responses should use FastAPI's `{"detail": "..."}` shape.
+Users sign up or log in (`/auth/register`, `/auth/login`); every other request sends the login token as `Authorization: Bearer <token>`. Pages other than the landing page need a login. Error responses should use FastAPI's `{"detail": "..."}` shape.
 
 | Method | Path | Body |
 | --- | --- | --- |

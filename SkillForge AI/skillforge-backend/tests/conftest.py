@@ -1,4 +1,4 @@
-"""Test setup: a throw-away SQLite file and upload folder, fresh tables per test, fake session tokens.
+"""Test setup: a throw-away SQLite file and upload folder, fresh tables per test, two logged-in test accounts.
 
 Environment variables are set before `app` is imported so the app's engine points at the test DB.
 """
@@ -20,18 +20,39 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402  (also registers every model via app.security -> app.models)
 
-TOKEN_A = "sf_sess_test-aaaaaaaa-1111"
-TOKEN_B = "sf_sess_test-bbbbbbbb-2222"
+# Login tokens of two test accounts that exist in every test (created by `fresh_db`).
+TOKEN_A = "sf_auth_test-aaaaaaaa-1111"
+TOKEN_B = "sf_auth_test-bbbbbbbb-2222"
 
 
 def auth(token: str = TOKEN_A) -> dict[str, str]:
     return {"X-Session-Token": token, "Authorization": f"Bearer {token}"}
 
 
+def _add_test_account(db, account_id: str, email: str, token: str) -> None:
+    from datetime import timedelta
+
+    from app.ids import utcnow
+    from app.models import AuthSession, UserAccount
+    from app.security import hash_token
+
+    # "!" is not a valid hash, so nobody can log in to these accounts with a password; they use the token.
+    db.add(UserAccount(account_id=account_id, name=account_id, email=email, password_hash="!"))
+    db.add(AuthSession(session_id=f"sess_{account_id}", account_id=account_id, token_hash=hash_token(token),
+                       expires_at=utcnow() + timedelta(days=1)))
+
+
 @pytest.fixture(autouse=True)
 def fresh_db():
+    from app.services.auth_service import reset_login_limits
+
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    reset_login_limits()
+    with SessionLocal() as db:
+        _add_test_account(db, "acc_test_a", "a@example.com", TOKEN_A)
+        _add_test_account(db, "acc_test_b", "b@example.com", TOKEN_B)
+        db.commit()
     yield
 
 

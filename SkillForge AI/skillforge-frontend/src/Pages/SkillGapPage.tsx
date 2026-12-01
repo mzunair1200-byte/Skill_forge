@@ -6,6 +6,7 @@ import MarketInsightsPanel from '../Components/Gaps/MarketInsightsPanel';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
+import NeedsResume from '../Components/Common/NeedsResume';
 import StepFooter from '../Components/Journey/StepFooter';
 import { Card, PageHeader, SelectField } from '../Components/UI/primitives';
 import { stepLabel } from '../utils/journey';
@@ -15,15 +16,16 @@ interface SkillGapPageProps {
 }
 
 export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
-  const { profile, roles, selectedRoleId, setSelectedRoleId, skillGapReport, loadSkillGap, loading, error } = useProfile();
+  const { profile, hasSkillData, roles, selectedRoleId, setSelectedRoleId, skillGapReport, loadSkillGap, loading, error } = useProfile();
+  const needsResume = !!profile && !hasSkillData;
 
   // Load (or reload) the report whenever the target role or profile changes.
   useEffect(() => {
-    if (profile && selectedRoleId && (!skillGapReport || skillGapReport.role_id !== selectedRoleId)) {
+    if (profile && hasSkillData && selectedRoleId && (!skillGapReport || skillGapReport.role_id !== selectedRoleId)) {
       loadSkillGap(selectedRoleId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRoleId, profile?.profile_id, skillGapReport === null]);
+  }, [selectedRoleId, profile?.profile_id, hasSkillData, skillGapReport === null]);
 
   const summary = skillGapReport?.summary;
   const segments = summary
@@ -51,9 +53,10 @@ export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
         }
       />
 
-      {error && <ErrorAlert message={error} onRetry={() => loadSkillGap(selectedRoleId)} />}
+      {needsResume && <NeedsResume what="your skill gaps" onNavigate={onNavigate} />}
+      {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadSkillGap(selectedRoleId)} />}
 
-      {loading && !skillGapReport ? (
+      {needsResume ? null : loading && !skillGapReport ? (
         <LoadingSpinner message="Comparing your skills with this career…" />
       ) : (
         skillGapReport &&

@@ -122,12 +122,17 @@ The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). 
 
 ## 8. API
 
-Base path `/api`. Every `/profiles/{id}/...` request needs the browser's session token in `X-Session-Token` (or `Authorization: Bearer <token>`); only its SHA-256 hash is stored. A profile that belongs to another token answers **404** "Profile not found." (NFR-S12). Errors are always `{"detail": "<plain message>"}` (NFR-S07). Response fields match the frontend's `src/API_Client/types.ts`.
+Base path `/api`. **Accounts (FR-02):** sign up or log in to get a login token; send it as `Authorization: Bearer <token>` (or `X-Session-Token`). Only its SHA-256 hash is stored (`auth_session`), passwords only as salted scrypt hashes. Each account owns one profile, created at sign-up. Every `/profiles/{id}/...` route needs a valid login: missing token → 401 "Please log in to continue.", ended/unknown login → 401 "Your login has ended. Please log in again.", a profile of another account → **404** "Profile not found." (NFR-S12). "Remember me" logins last 30 days, others 24 h; 5 wrong passwords for one email within 15 min → 429. Errors are always `{"detail": "<plain message>"}` (NFR-S07). Response fields match the frontend's `src/API_Client/types.ts`.
 
 | Method | Path | Request | Response / notes |
 |---|---|---|---|
-| GET | `/health` | — | `{status, models_loaded}` |
-| POST | `/profiles` | optional `{career_goal, academic_background, interests}` | `Profile` (201) |
+| GET | `/health` | — | `{status, models_loaded, models_status}` |
+| POST | `/auth/register` | `{name, email, password, remember_me}` | `{token, expires_at, account, profile_id}` (201). 400 bad name/email/password (8+ chars with a letter and a number), 409 email taken |
+| POST | `/auth/login` | `{email, password, remember_me}` | same as register. 401 wrong email or password (one message for both), 429 too many attempts |
+| POST | `/auth/logout` | — | `{success, message}`; ends this login |
+| GET | `/auth/me` | — | `{account, profile_id}` (re-creates the profile if the user deleted their data) |
+| DELETE | `/auth/account` | — | `{success, message}`; deletes the account, profile, every result and stored file |
+| POST | `/profiles` | optional `{career_goal, academic_background, interests}` | `Profile` (201); only when the account has none (409 otherwise) |
 | GET | `/profiles/{id}` | — | `{profile, education, experience, projects, skills}` |
 | PUT | `/profiles/{id}` | `{career_goal?, academic_background?, interests?}` | `Profile` |
 | DELETE | `/profiles/{id}` | — | `{success, message}`; deletes every row and stored file (FR-08) |
@@ -148,13 +153,16 @@ Typical times on the development laptop: resume analysis 0.6–1.1 s (limit 30 s
 app/
   main.py            app, CORS, routers, model loading at startup
   config.py          Settings (.env) + ScoringConfig
-  db.py, ids.py, errors.py, security.py
+  db.py, ids.py, errors.py
+  security.py        login token -> account; get_owned_profile (every profile route uses it)
+  passwords.py       salted scrypt password hashes
   seed.py            seed validation + idempotent upsert
   models/            SQLAlchemy tables (SRDS 5.3.2)
   schemas/           request/response models (= frontend types.ts)
-  api/               profiles, roles, resume, skill_gap, learning_path
+  api/               auth, profiles, roles, resume, skill_gap, learning_path
   nlp/               embedding_service, skill_dictionary, skill_extractor, skill_normalizer
   services/
+    auth_service.py    sign up, log in (+ wrong-password limit), log out, delete account
     profile_service.py
     resume_analyzer/   validator, text_extractor, sections, ats_scorer, entries, service
     skill_gap_service.py

@@ -1,9 +1,9 @@
-"""Phase 1: profile endpoints, ownership (NFR-S12) and data deletion (FR-08)."""
+"""Phase 1: profile endpoints, ownership by account (NFR-S12) and data deletion (FR-08)."""
 
 from pathlib import Path
 
 from app.config import get_settings
-from tests.conftest import TOKEN_B, auth
+from tests.conftest import TOKEN_A, TOKEN_B, auth
 
 
 def test_create_profile_returns_profile_without_token_hash(client):
@@ -14,7 +14,7 @@ def test_create_profile_returns_profile_without_token_hash(client):
     assert body["career_goal"] == "Data Scientist"
     assert body["academic_background"] == ""
     assert body["interests"] == []
-    assert "session_token_hash" not in body
+    assert body["account_id"] == "acc_test_a"
     assert body["created_at"].endswith("Z")
 
 
@@ -30,12 +30,21 @@ def test_missing_or_bad_token_is_rejected(client):
     assert isinstance(res.json()["detail"], str)
 
 
+def test_unknown_token_is_rejected(client):
+    res = client.post("/api/profiles", json={}, headers=auth("sf_auth_not-a-real-login-123"))
+    assert res.status_code == 401
+    assert "log in" in res.json()["detail"]
+
+
 def test_bearer_header_alone_is_accepted(client):
-    token = "sf_sess_bearer-only-123456"
-    res = client.post("/api/profiles", json={}, headers={"Authorization": f"Bearer {token}"})
+    res = client.post("/api/profiles", json={}, headers={"Authorization": f"Bearer {TOKEN_A}"})
     assert res.status_code == 201
     pid = res.json()["profile_id"]
-    assert client.get(f"/api/profiles/{pid}", headers={"X-Session-Token": token}).status_code == 200
+    assert client.get(f"/api/profiles/{pid}", headers={"X-Session-Token": TOKEN_A}).status_code == 200
+
+
+def test_one_profile_per_account(client, profile_id):
+    assert client.post("/api/profiles", json={}, headers=auth()).status_code == 409
 
 
 def test_get_profile_bundle(client, profile_id):
@@ -54,7 +63,7 @@ def test_update_profile(client, profile_id):
             "career_goal": "  Machine Learning Engineer ",
             "interests": ["AI", "Cloud"],
             "profile_id": "prof_hacked",  # ignored
-            "session_token_hash": "x",  # ignored
+            "account_id": "acc_test_b",  # ignored
         },
         headers=auth(),
     )

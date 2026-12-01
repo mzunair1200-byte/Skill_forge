@@ -11,9 +11,8 @@ Interest = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1,
 
 
 class ProfileOut(OrmModel):
-    # session_token_hash is deliberately not returned.
     profile_id: str
-    account_id: str | None = None
+    account_id: str
     academic_background: str
     career_goal: str
     interests: list[str]

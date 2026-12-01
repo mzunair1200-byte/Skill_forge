@@ -332,11 +332,68 @@ Add `data/seed/REVIEW.md` listing every resource URL with a checkbox for the hum
 
 **Check:** a fresh clone can follow the README from zero to a running backend + frontend.
 
+## Accounts and login (FR-02, UC-13, SRDS 5.3.1) — decided 2026-12-01
+
+The user asked for real-website login: the landing page is public with **Log in / Sign up** buttons; every other page needs an account. Each account owns one profile (resume, skills, reports, plans). Admin panel: **later**, after the remaining modules.
+
+Decisions: email + password (no Google login, no password reset for now — needs an email service); passwords stored only as salted **scrypt** hashes (Python standard library, no new dependency); login gives a random token, only its sha256 is stored (`auth_session` table), so logout really ends it; "Remember me" = 30 days, otherwise 24 h and the browser keeps the token only for the tab session; 5 wrong passwords for one email within 15 min → 429; one profile per account (created at sign-up); deleting the account deletes everything. **Every module endpoint, now and later, takes the profile through `get_owned_profile`** (which now checks the logged-in account) so new modules are protected automatically. Example-data mode keeps a pretend login so demos work without the server.
+
+### Phase A1 — Backend accounts
+
+- [x] `user_account` (account_id, name, email unique lower-case, password_hash, created_at, last_login_at) and `auth_session` (session_id, account_id, token_hash unique, created_at, expires_at); `profile.account_id` (unique FK, cascade) replaces `profile.session_token_hash`.
+- [x] `app/passwords.py` (scrypt hash/verify), `app/services/auth_service.py` (validation with plain messages, register, login + attempt limit, sessions, logout, delete account), `app/api/auth.py`: POST `/auth/register` (201), POST `/auth/login`, POST `/auth/logout`, GET `/auth/me`, DELETE `/auth/account`.
+- [x] `security.py`: `get_current_account` (unknown/expired token → 401 "Please log in again"), `get_owned_profile` checks `profile.account_id`.
+- [x] Tests: register/login/logout/me/delete, duplicate email 409, wrong password 401 (same message as unknown email), weak password / bad email 400, expired session 401, attempt limit 429, other account → 404 everywhere, password never returned or stored in plain text. Existing tests use two test accounts.
+- [x] Delete the dev `skillforge.db` and re-seed (schema changed, no migrations).
+
+### Phase A2 — Frontend login
+
+- [x] API: `register`, `login`, `logout`, `getMe`, `deleteAccount` (mock + live); token in localStorage (remember me) or sessionStorage.
+- [x] Context: `account`, `authReady`, auth actions; profile loads only after login.
+- [x] Pages `login` and `signup` (same design language); header Log in / Sign up or account menu (name, Log out); landing buttons go to sign up when logged out.
+- [x] Gate: every page except landing/login/signup sends a logged-out user to Log in and back afterwards.
+- [x] Before a resume (or hand-added skills) exists, result pages show "Upload your resume to see …" with buttons Upload my resume / Add skills by hand; Job market stays open to any signed-in user.
+- [x] Profile page: "Delete my account".
+- [x] Build + lint; walk the flow against the live backend (requests replayed with curl; visual browser walk-through by the user).
+
+---
+
+## UI refresh before the remaining modules — decided 2026-12-01
+
+The user's list of changes to make before moving on to Career Recommendation, Portfolio and Job Market. One session per phase.
+
+Decisions (user, 2026-12-01):
+- **Accent colour: orange-600 `#EA580C`** (warm, close to CVPilot's orange) for primary buttons, progress bars, the active nav item and highlights. Everything else stays zinc. This replaces the 2025-11-25 rule "primary = zinc-900". Status colours stay meaningful and distinct from the accent: missing = red, **partly there = a lighter, softer amber** (so it isn't confused with the orange accent), have = green.
+- **Guest first:** "Get started" opens the dashboard straight away; the app quietly creates a **guest account** in the background (no email/password). The sidebar offers "Sign up to save your progress"; signing up turns the guest account into a normal one and **keeps its data**. Log in stays for returning users. The backend's login rules (Phase A1) stay as they are.
+- **Hero illustration:** a design job done in Canva by the user or a teammate; Claude puts the exported image in.
+
+### Phase U1 — Quick fixes
+
+- [ ] New favicon (SkillForge mark in the accent colour; SVG + PNG fallback).
+- [ ] Page title without the long dash (e.g. "SkillForge AI | Career guidance", or per page "Skill gaps | SkillForge").
+- [ ] Resume page: once a resume is analysed, replace the big upload box with a small "Upload a new resume" button (opens the file picker; same checks).
+- [ ] Accent colour: `--sf-accent` tokens (light + dark) mapped in `@theme`; use it for primary buttons, progress bars, active nav, journey bars, score ring and highlights; soften the "partly there" amber; check contrast (white text on `#EA580C` is fine for large/bold text; use orange-700 `#C2410C` for small text on white if needed).
+- [ ] Build + lint; check light + dark.
+
+### Phase U2 — Sidebar layout and guest accounts
+
+- [ ] Backend: `POST /auth/guest` → guest account (`is_guest`, no email/password) + profile + token (remember-me length); `POST /auth/upgrade` (logged-in guest sets name, email, password → normal account, same profile and data); guests can't log in with a password; tests.
+- [ ] Frontend: left sidebar replaces the top header: logo, links in journey order, theme switch, example-data switch, account area at the bottom (guest: "Sign up to save your progress" + Log in; member: name + Log out). Collapses to a top bar with a menu button on phones.
+- [ ] Landing page separate from the app (no sidebar, its own simple top bar). "Get started" → creates a guest if not logged in → dashboard. Login gate removed: app pages create a guest when there is no login.
+- [ ] Sign up page also works as "save your progress" for a guest (upgrade instead of register).
+- [ ] Build + lint + backend tests; walk the flow.
+
+### Phase U3 — Landing page rebuild (one or two sessions)
+
+- [ ] Rebuild like CVPilot: hero (with the Canva illustration once it exists; placeholder until then), "Why you need SkillForge" section, steps, a richer "How it works", FAQ (accessible accordion), photo call-to-action, footer.
+- [ ] Keep the design language (§11 of CLAUDE.md) apart from the new accent colour; plain language; no spec labels.
+- [ ] Build + lint; check phone and wide screens, light + dark.
+
 ---
 
 ## Not in this plan (later)
 
-Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics + data pipeline (gives `posting_frequency` and market insights to the skill gap), evaluation tooling (ER-01–12), optional accounts (FR-02), optional forecasting (FR-72), PostgreSQL switch + Alembic migrations, deployment/HTTPS.
+Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics + data pipeline (gives `posting_frequency` and market insights to the skill gap), evaluation tooling (ER-01–12), admin panel (after the remaining modules; for the Developer/Evaluator actor), optional forecasting (FR-72), PostgreSQL switch + Alembic migrations, deployment/HTTPS.
 
 ## Progress log
 
@@ -351,3 +408,6 @@ Add one line per finished phase: `YYYY-MM-DD — Phase N done — notes (Python 
 - 2026-11-29 — Phase 6 done — **Backend port 8001** (user's choice; 8000 is another project). `.env`: VITE_API_BASE_URL=http://localhost:8001/api, VITE_USE_MOCK=false, VITE_LIVE_MODULES=profile,resume,gaps,learning; `isModuleLive`/`ModuleId` in client.ts; all 17 API functions switch per module; `ExampleDataNote` on Careers/Portfolio/Job market. Phase 3-4 follow-ups fixed: `reloadProfileDetails()` after resume analysis, `importance` type includes 'bonus'. Checks: `npm run build` OK, `npm run lint` exit 0; built bundle contains localhost:8001 and the module list; CORS preflight from http://localhost:5173 OK (allow-origin + X-Session-Token/Authorization); the frontend's request sequence replayed against the live backend: create profile -> getProfile -> roles -> analysis 404 -> upload 201 -> analyse 200 (1.1 s, score 100, 26 skills) -> profile reload (2 education, 2 experience, 2 projects) -> PUT skills -> PUT profile -> skill gap 200 (66.7%, user-added LLMs counted) -> learning path 200 (ML Engineer, 8 steps) -> delete 200; no null fields in gap items. **Not verified by Claude:** the visual walk-through in a browser (Claude in Chrome not installed) — user to confirm; an old `skillforge_use_mock=true` in localStorage keeps everything on example data until the header switch is turned off.
 - 2026-11-29 — Phase 7 done — full backend README, root README.md, SkillForge AI/HANDOFF.md, SETUP_GUIDE.pdf (5-page teammate setup + test guide, built by scripts/make_setup_guide.py), dev CORS accepts any localhost port. Fresh clone checked for completeness (all files present, no .env/.venv/db/node_modules). The full reinstall from the clone could NOT run: C: drive full (0.06 GB free). Redo it on E: next session (not C:).
 - 2026-11-29 — **Fresh install verified from the shared ZIP** (`E:\SkillForge_AI.zip`, commit b8c6c43) in a separate folder on E:, following SETUP_GUIDE.pdf: venv OK, pip install OK (17 min; first attempt hung silently on a dropped download — rerun with `--timeout 60 --retries 10` worked), check_models 0.547/0.072 OK, seed counts as in the guide, **97 tests passed**, frontend npm install + build + lint OK. Test copy deleted afterwards. Note for teammates: on a slow connection step 3.2 can take much longer than 10-20 min.
+- 2026-12-01 — **Phase A1 done (backend accounts)** — `user_account` + `auth_session` tables, `profile.account_id` (one profile per account) replaces the anonymous session-token hash; scrypt passwords (`app/passwords.py`), `auth_service` (plain-language validation, register, login with 5-per-15-min limit → 429, sessions 30 days with remember-me else 24 h, logout, delete account), `/auth` routes (register 201, login, logout, me, DELETE account); `get_owned_profile` now checks the logged-in account, so every module route is protected. Tests use two pre-made test accounts. **113 tests pass** (28 auth/profile in 50 s; the other 85 in 15 min — slower than usual on this run). Dev `skillforge.db` deleted and re-seeded (counts unchanged). README API table + code map and HANDOFF updated. Next: Phase A2 (frontend login).
+- 2026-12-01 — **Phase A2 done (frontend login)** — Log in / Sign up pages (`AuthLayout` with photo panel, show-password button, "Keep me logged in" = localStorage 30 days, else sessionStorage), login gate (every page except landing/login/signup shows Log in and returns to the page afterwards), header Log in / Sign up or account menu (name, email, Your skills and account, Log out), landing buttons go to Sign up / Log in when logged out, "Upload your resume to see …" on Skill gaps, Careers, Learning plan, Portfolio before a resume or skills exist (My journey skips its requests), Profile page "Your account" card with Delete my data + Delete my account. A 401 from the server ends the login in the app (event `skillforge:auth-expired`) and Log in shows "Your login has ended". A different account on the same browser starts with fresh journey progress. Example-data mode keeps a pretend login (any password). Checks: `tsc` + `npm run lint` + `npm run build` OK; frontend request sequence replayed against the live backend on 8001 (register 201 → me → profile/roles 200 → analysis 404 → wrong password 401 → duplicate 409 → logout → me 401 → login → delete account 200; CORS preflight OK). **Not verified by Claude:** the visual walk-through in a browser (no browser tool) — user to check.
+- 2026-12-01 — **UI refresh planned** (user): Phase U1 quick fixes (favicon, page title, small "Upload a new resume" button, orange-600 accent), U2 sidebar layout + separate landing page + guest-first accounts (user chose guest accounts over removing login), U3 landing page rebuild like CVPilot (hero illustration from Canva). Phases A1/A2 not committed yet.

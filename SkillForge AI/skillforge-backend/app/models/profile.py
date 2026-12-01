@@ -15,13 +15,17 @@ class Profile(Base):
     __tablename__ = "profile"
 
     profile_id: Mapped[str] = mapped_column(String(40), primary_key=True)
-    session_token_hash: Mapped[str] = mapped_column(String(64), index=True)
+    # One profile per account (FR-02). Deleting the account deletes the profile and everything under it.
+    account_id: Mapped[str] = mapped_column(
+        ForeignKey("user_account.account_id", ondelete="CASCADE"), unique=True, index=True
+    )
     academic_background: Mapped[str] = mapped_column(Text, default="")
     career_goal: Mapped[str] = mapped_column(String(200), default="")
     interests: Mapped[list[str]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
+    account: Mapped["UserAccount"] = relationship(back_populates="profile")  # noqa: F821
     education: Mapped[list["ProfileEducation"]] = relationship(back_populates="profile", **_CHILD)
     experience: Mapped[list["ProfileExperience"]] = relationship(back_populates="profile", **_CHILD)
     projects: Mapped[list["ProfileProject"]] = relationship(back_populates="profile", **_CHILD)

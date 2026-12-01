@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import {
+  Account,
   Profile,
   ProfileSkill,
   AtsResult,
@@ -15,11 +16,12 @@ import {
 import * as api from '../API_Client/skillforgeApi';
 import {
   ApiError,
-  getActiveProfileId,
-  setActiveProfileId,
-  clearActiveProfileId,
-  getOrCreateSessionToken,
-  clearSession,
+  AUTH_EXPIRED_EVENT,
+  getAuthToken,
+  saveAuthToken,
+  clearAuthToken,
+  clearLocalProgress,
+  rememberAccount,
   isMockMode,
   setMockMode as saveMockModeSetting,
   getSavedTargetRole,
@@ -32,6 +34,12 @@ import {
 const DEFAULT_ROLE_ID = 'role_fullstack_ai';
 
 interface ProfileContextType {
+  /** The logged-in account, or null when logged out (FR-02). */
+  account: Account | null;
+  /** False until the saved login (if any) has been checked on page load. */
+  authReady: boolean;
+  /** Message for the Log in page, e.g. when a login has ended. */
+  authNotice: string | null;
   profile: Profile | null;
   education: ProfileEducation[];
   experience: ProfileExperience[];
@@ -52,8 +60,17 @@ interface ProfileContextType {
   loading: boolean;
   error: string | null;
   mockMode: boolean;
+  /** True once there is something to analyse: an analysed resume or skills added by hand. */
+  hasSkillData: boolean;
 
   // Actions
+  /** Logs in; throws ApiError with a plain message (shown on the form) if it fails. */
+  login: (email: string, password: string, rememberMe: boolean) => Promise<void>;
+  /** Creates an account and logs in; throws ApiError with a plain message if it fails. */
+  signup: (name: string, email: string, password: string, rememberMe: boolean) => Promise<void>;
+  logout: () => Promise<void>;
+  /** Deletes the account and everything in it, then goes to the landing page. Throws on failure. */
+  deleteAccount: () => Promise<void>;
   toggleMockMode: (enabled: boolean) => void;
   /** Switches the career being looked at (e.g. the dropdown on Skill gaps). Doesn't count as choosing one. */
   setSelectedRoleId: (roleId: string) => void;
@@ -91,6 +108,9 @@ function pickInitialRole(roleList: CareerRole[], current: string, careerGoal?: s
 }
 
 export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [account, setAccount] = useState<Account | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [education, setEducation] = useState<ProfileEducation[]>([]);
   const [experience, setExperience] = useState<ProfileExperience[]>([]);
@@ -128,75 +148,155 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
     }
   }
 
-  // Initialize session profile on mount
-  useEffect(() => {
-    let mounted = true;
+  // Clears everything that belongs to the logged-in user (used when a login ends).
+  const clearUserState = () => {
+    gapRequestRef.current += 1;
+    pathRequestRef.current += 1;
+    recsRequestRef.current += 1;
+    setAccount(null);
+    setProfile(null);
+    setEducation([]);
+    setExperience([]);
+    setProjects([]);
+    setSkillsState([]);
+    setAtsResult(null);
+    setSkillGapReport(null);
+    setRecommendations([]);
+    setLearningPath(null);
+    setPortfolioGuidance(null);
+  };
 
-    async function initSession() {
-      setError(null);
-      getOrCreateSessionToken();
+  // Loads the profile, its details, the career list and any saved resume analysis.
+  async function loadProfileData(profileId: string, isCurrent: () => boolean = () => true) {
+    const [profData, roleList] = await Promise.all([api.getProfile(profileId), api.getRoles()]);
 
-      let currentProfileId = getActiveProfileId();
-      let profData: Awaited<ReturnType<typeof api.getProfile>> | null = null;
-
-      if (currentProfileId) {
-        try {
-          profData = await api.getProfile(currentProfileId);
-        } catch (err) {
-          // The saved profile no longer exists on the server (e.g. database reset): start a new one.
-          if (err instanceof ApiError && err.status === 404) {
-            clearActiveProfileId();
-            currentProfileId = null;
-          } else {
-            throw err;
-          }
-        }
-      }
-
-      if (!currentProfileId) {
-        const newProf = await api.createProfile();
-        currentProfileId = newProf.profile_id;
-        setActiveProfileId(currentProfileId);
-        profData = await api.getProfile(currentProfileId);
-      }
-
-      const roleList = await api.getRoles();
-
-      // A previously analysed resume is optional: a 404 just means none has been uploaded yet.
-      let savedAts: AtsResult | null = null;
-      try {
-        savedAts = await api.getResumeAnalysis(currentProfileId);
-      } catch (err) {
-        if (!(err instanceof ApiError && err.status === 404)) {
-          console.warn('Saved resume analysis could not be loaded:', err);
-        }
-      }
-
-      if (mounted && profData) {
-        setAtsResult(savedAts);
-        setProfile(profData.profile);
-        setEducation(profData.education);
-        setExperience(profData.experience);
-        setProjects(profData.projects);
-        setSkillsState(profData.skills);
-        setRoles(roleList);
-        setSelectedRoleIdState((current) => pickInitialRole(roleList, current, profData?.profile.career_goal));
+    // A previously analysed resume is optional: a 404 just means none has been uploaded yet.
+    let savedAts: AtsResult | null = null;
+    try {
+      savedAts = await api.getResumeAnalysis(profileId);
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        console.warn('Saved resume analysis could not be loaded:', err);
       }
     }
 
-    // eslint-disable-next-line react/set-state-in-effect -- loading is already true on mount; this only counts the request
-    track(initSession).catch((err) => {
-      if (mounted) {
-        console.error('Initialization error:', err);
-        setError(errorMessage(err, 'Failed to initialize session profile.'));
+    if (!isCurrent()) return;
+    setAtsResult(savedAts);
+    setProfile(profData.profile);
+    setEducation(profData.education);
+    setExperience(profData.experience);
+    setProjects(profData.projects);
+    setSkillsState(profData.skills);
+    setRoles(roleList);
+    setSelectedRoleIdState((current) => pickInitialRole(roleList, current, profData.profile.career_goal));
+  }
+
+  // A different account on this browser must not inherit the previous user's journey progress.
+  const startAccount = (acc: Account) => {
+    if (rememberAccount(acc.account_id)) {
+      clearLocalProgress();
+      setRoleChosen(false);
+      setMarketVisited(false);
+      setSelectedRoleIdState('');
+    }
+    setAccount(acc);
+    setAuthNotice(null);
+  };
+
+  // On page load: if a login token is saved, check it with the server and load that account's profile.
+  useEffect(() => {
+    let mounted = true;
+
+    async function restoreLogin() {
+      setError(null);
+      if (!getAuthToken()) return;
+      let me: Awaited<ReturnType<typeof api.getMe>>;
+      try {
+        me = await api.getMe();
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          clearAuthToken(); // the saved login has ended; the Log in page will show
+          return;
+        }
+        throw err;
       }
-    });
+      if (!mounted) return;
+      startAccount(me.account);
+      await loadProfileData(me.profile_id, () => mounted);
+    }
+
+    // eslint-disable-next-line react/set-state-in-effect -- loading is already true on mount; this only counts the request
+    track(restoreLogin)
+      .catch((err) => {
+        if (mounted) {
+          console.error('Initialization error:', err);
+          setError(errorMessage(err, 'Your profile could not be loaded.'));
+        }
+      })
+      .finally(() => {
+        if (mounted) setAuthReady(true);
+      });
 
     return () => {
       mounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The server said the login has ended (expired, or logged out elsewhere): back to Log in.
+  useEffect(() => {
+    const onExpired = () => {
+      clearUserState();
+      setAuthNotice('Your login has ended. Please log in again.');
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const finishLogin = async (result: Awaited<ReturnType<typeof api.login>>, rememberMe: boolean) => {
+    saveAuthToken(result.token, rememberMe);
+    startAccount(result.account);
+    setError(null);
+    try {
+      await track(() => loadProfileData(result.profile_id));
+    } catch (err) {
+      setError(errorMessage(err, 'Your profile could not be loaded.'));
+    }
+  };
+
+  const login = async (email: string, password: string, rememberMe: boolean) => {
+    const result = await api.login(email, password, rememberMe);
+    await finishLogin(result, rememberMe);
+  };
+
+  const signup = async (name: string, email: string, password: string, rememberMe: boolean) => {
+    const result = await api.register(name, email, password, rememberMe);
+    await finishLogin(result, rememberMe);
+  };
+
+  // Leaves the app on the landing page with nothing of the user's left in memory or storage.
+  const leaveToLanding = () => {
+    clearAuthToken();
+    clearLocalProgress();
+    window.location.replace(`${window.location.pathname}${window.location.search}#landing`);
+    window.location.reload();
+  };
+
+  const logout = async () => {
+    try {
+      await api.logout();
+    } catch (err) {
+      // The token is forgotten here anyway, so the user is logged out on this device.
+      console.warn('Logout could not reach the server:', err);
+    }
+    leaveToLanding();
+  };
+
+  const deleteAccount = async () => {
+    await api.deleteAccount();
+    leaveToLanding();
+  };
 
   // Switching between mock and live data reloads the app so no data from the other mode is left on screen.
   const toggleMockMode = (enabled: boolean) => {
@@ -390,13 +490,22 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
         console.warn('Profile could not be deleted on the server:', err);
       }
     }
-    clearSession();
+    // The account stays; a fresh empty profile is created on the next load.
+    clearLocalProgress();
     window.location.reload();
   };
 
   return (
     <ProfileContext.Provider
       value={{
+        account,
+        authReady,
+        authNotice,
+        login,
+        signup,
+        logout,
+        deleteAccount,
+        hasSkillData: !!atsResult || skills.length > 0,
         profile,
         education,
         experience,

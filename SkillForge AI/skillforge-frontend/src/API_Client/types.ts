@@ -12,10 +12,30 @@
 // 1. Profile & Resume Models (SRDS Table 5.5)
 // ==========================================
 
+/** A SkillForge account (FR-02). The password is never sent back. */
+export interface Account {
+  account_id: string;
+  name: string;
+  email: string;
+  created_at: string;
+}
+
+/** Returned by sign-up and login. Each account owns exactly one profile. */
+export interface AuthResult {
+  token: string;
+  expires_at: string;
+  account: Account;
+  profile_id: string;
+}
+
+export interface MeResult {
+  account: Account;
+  profile_id: string;
+}
+
 export interface Profile {
   profile_id: string;
-  session_token_hash?: string;
-  account_id?: string | null;
+  account_id?: string;
   academic_background: string;
   career_goal: string;
   interests: string[];

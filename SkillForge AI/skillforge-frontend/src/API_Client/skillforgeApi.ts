@@ -1,5 +1,8 @@
-import apiClient, { isModuleLive } from './client';
+import apiClient, { ApiError, isModuleLive } from './client';
 import {
+  Account,
+  AuthResult,
+  MeResult,
   Profile,
   ProfileSkill,
   AtsResult,
@@ -35,6 +38,87 @@ import {
 // Live mode never falls back to mock data: a failed request surfaces as an error in the UI.
 // Delay helper to emulate realistic AI processing time in mock mode (FR-11..16, UC-03)
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * 0. Accounts (FR-02, UC-13). Sign-up creates the account and its profile; login returns a token
+ * that every other request sends as `Authorization: Bearer <token>`.
+ *
+ * Example-data mode keeps a pretend login in this browser (any password works), so demos run without the server.
+ */
+const MOCK_ACCOUNT_KEY = 'skillforge_mock_account';
+
+function mockAuthResult(account: Account, rememberMe: boolean): AuthResult {
+  localStorage.setItem(MOCK_ACCOUNT_KEY, JSON.stringify(account));
+  const hours = rememberMe ? 30 * 24 : 24;
+  return {
+    token: 'sf_mock_' + Math.random().toString(36).substring(2, 12),
+    expires_at: new Date(Date.now() + hours * 3600000).toISOString(),
+    account,
+    profile_id: MOCK_PROFILE.profile_id,
+  };
+}
+
+function savedMockAccount(): Account | null {
+  try {
+    const raw = localStorage.getItem(MOCK_ACCOUNT_KEY);
+    return raw ? (JSON.parse(raw) as Account) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function register(name: string, email: string, password: string, rememberMe: boolean): Promise<AuthResult> {
+  if (!isModuleLive('profile')) {
+    await delay(400);
+    return mockAuthResult(
+      { account_id: 'acc_demo_01', name: name.trim(), email: email.trim().toLowerCase(), created_at: new Date().toISOString() },
+      rememberMe
+    );
+  }
+  const res = await apiClient.post<AuthResult>('/auth/register', { name, email, password, remember_me: rememberMe });
+  return res.data;
+}
+
+export async function login(email: string, password: string, rememberMe: boolean): Promise<AuthResult> {
+  if (!isModuleLive('profile')) {
+    await delay(400);
+    const cleanEmail = email.trim().toLowerCase();
+    const saved = savedMockAccount();
+    const name = saved?.email === cleanEmail ? saved.name : cleanEmail.split('@')[0];
+    return mockAuthResult({ account_id: 'acc_demo_01', name, email: cleanEmail, created_at: new Date().toISOString() }, rememberMe);
+  }
+  const res = await apiClient.post<AuthResult>('/auth/login', { email, password, remember_me: rememberMe });
+  return res.data;
+}
+
+export async function logout(): Promise<void> {
+  if (!isModuleLive('profile')) {
+    await delay(150);
+    return;
+  }
+  await apiClient.post('/auth/logout');
+}
+
+export async function getMe(): Promise<MeResult> {
+  if (!isModuleLive('profile')) {
+    await delay(150);
+    const account = savedMockAccount();
+    if (!account) throw new ApiError('Please log in to continue.', 401);
+    return { account, profile_id: MOCK_PROFILE.profile_id };
+  }
+  const res = await apiClient.get<MeResult>('/auth/me');
+  return res.data;
+}
+
+export async function deleteAccount(): Promise<{ success: boolean; message: string }> {
+  if (!isModuleLive('profile')) {
+    await delay(200);
+    localStorage.removeItem(MOCK_ACCOUNT_KEY);
+    return { success: true, message: 'Your account and all of its data have been deleted.' };
+  }
+  const res = await apiClient.delete('/auth/account');
+  return res.data;
+}
 
 /**
  * 1. Profile Management Endpoints (SRDS Table 3.27 & UC-01)

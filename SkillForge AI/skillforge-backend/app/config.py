@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     # Pre-computed skill/resource vectors are saved here so later starts skip recomputing them.
     cache_dir: str = "storage/cache"
     seed_dir: str = "data/seed"
+    # Login sessions (FR-02): "Remember me" keeps a login this many days, otherwise this many hours.
+    session_days_remember: int = 30
+    session_hours: int = 24
+    # Wrong-password limit per email address: this many failures within the window -> 429.
+    login_max_failures: int = 5
+    login_window_minutes: int = 15
 
     @property
     def cors_origin_list(self) -> list[str]:

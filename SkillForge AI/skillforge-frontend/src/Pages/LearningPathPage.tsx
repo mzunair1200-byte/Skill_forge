@@ -5,6 +5,7 @@ import LearningStepCard from '../Components/LearningPath/LearningStepCard';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
+import NeedsResume from '../Components/Common/NeedsResume';
 import StepFooter from '../Components/Journey/StepFooter';
 import { Card, PageHeader, SelectField } from '../Components/UI/primitives';
 import { stepLabel } from '../utils/journey';
@@ -14,15 +15,16 @@ interface LearningPathPageProps {
 }
 
 export const LearningPathPage: React.FC<LearningPathPageProps> = ({ onNavigate }) => {
-  const { profile, roles, selectedRoleId, setSelectedRoleId, learningPath, loadLearningPath, loading, error } = useProfile();
+  const { profile, hasSkillData, roles, selectedRoleId, setSelectedRoleId, learningPath, loadLearningPath, loading, error } = useProfile();
+  const needsResume = !!profile && !hasSkillData;
 
   // Load (or reload) the plan whenever the target role or profile changes.
   useEffect(() => {
-    if (profile && selectedRoleId && (!learningPath || learningPath.role_id !== selectedRoleId)) {
+    if (profile && hasSkillData && selectedRoleId && (!learningPath || learningPath.role_id !== selectedRoleId)) {
       loadLearningPath(selectedRoleId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRoleId, profile?.profile_id, learningPath === null]);
+  }, [selectedRoleId, profile?.profile_id, hasSkillData, learningPath === null]);
 
   const steps = learningPath ? [...learningPath.steps].sort((a, b) => a.step_order - b.step_order) : [];
   const resourceCount = steps.reduce((n, s) => n + s.resources.length, 0);
@@ -45,9 +47,10 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ onNavigate }
         }
       />
 
-      {error && <ErrorAlert message={error} onRetry={() => loadLearningPath(selectedRoleId)} />}
+      {needsResume && <NeedsResume what="your learning plan" onNavigate={onNavigate} />}
+      {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadLearningPath(selectedRoleId)} />}
 
-      {loading && !learningPath ? (
+      {needsResume ? null : loading && !learningPath ? (
         <LoadingSpinner message="Building your learning plan…" />
       ) : (
         learningPath && (

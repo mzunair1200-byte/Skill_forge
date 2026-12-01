@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ProfileProvider } from './context/ProfileContext';
+import { ProfileProvider, useProfile } from './context/ProfileContext';
 import AppShell, { PageId } from './Components/Layout/AppShell';
 
 // Pages
@@ -12,8 +12,16 @@ import RecommendationsPage from './Pages/RecommendationsPage';
 import LearningPathPage from './Pages/LearningPathPage';
 import PortfolioAdvisorPage from './Pages/PortfolioAdvisorPage';
 import MarketAnalyticsPage from './Pages/MarketAnalyticsPage';
+import LoginPage from './Pages/LoginPage';
+import SignupPage from './Pages/SignupPage';
+import LoadingSpinner from './Components/Common/LoadingSpinner';
+
+// Pages anyone can open. Every other page needs a login (FR-02).
+const PUBLIC_PAGES: PageId[] = ['landing', 'login', 'signup'];
 
 function AppContent() {
+  const { account, authReady } = useProfile();
+
   // Read initial hash or default to landing/dashboard
   const getInitialPage = (): PageId => {
     const hash = window.location.hash.replace('#', '') as PageId;
@@ -27,6 +35,8 @@ function AppContent() {
       'learning',
       'portfolio',
       'market',
+      'login',
+      'signup',
     ];
     return validPages.includes(hash) ? hash : 'landing';
   };
@@ -50,8 +60,24 @@ function AppContent() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [activePage]);
 
+  // Opening Log in / Sign up while already logged in (e.g. a bookmark) goes to the journey instead.
+  useEffect(() => {
+    // eslint-disable-next-line react/set-state-in-effect -- one-time redirect once the saved login is known
+    if (authReady && account && (activePage === 'login' || activePage === 'signup')) handleNavigate('dashboard');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady]);
+
   const renderActivePage = () => {
+    // Logged out on a members-only page: show Log in, then come back to this page.
+    if (!PUBLIC_PAGES.includes(activePage) && !account) {
+      if (!authReady) return <LoadingSpinner message="Loading…" />;
+      return <LoginPage onNavigate={handleNavigate} returnTo={activePage} />;
+    }
     switch (activePage) {
+      case 'login':
+        return <LoginPage onNavigate={handleNavigate} />;
+      case 'signup':
+        return <SignupPage onNavigate={handleNavigate} />;
       case 'landing':
         return <LandingPage onNavigate={handleNavigate} />;
       case 'dashboard':

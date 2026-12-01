@@ -9,11 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.ids import new_id
-from app.models import Profile, ProfileSkill
+from app.models import Profile, ProfileSkill, UserAccount
 from app.nlp.skill_normalizer import custom_skill_id, find_skill_exact, normalize_text
 from app.schemas.profile import ProfileBundle, ProfileIn
 from app.schemas.skill import SKILL_CATEGORIES, ProfileSkillIn, ProfileSkillOut
-from app.security import hash_token
 
 _CLIENT_PS_ID = re.compile(r"^ps_[A-Za-z0-9_]{3,36}$")
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_]+$")
@@ -21,8 +20,8 @@ _SAFE_ID = re.compile(r"^[A-Za-z0-9_]+$")
 
 # ---------- profiles ----------
 
-def create_profile(db: Session, token: str, data: ProfileIn | None) -> Profile:
-    profile = Profile(profile_id=new_id("prof"), session_token_hash=hash_token(token))
+def create_profile(db: Session, account: UserAccount, data: ProfileIn | None) -> Profile:
+    profile = Profile(profile_id=new_id("prof"), account_id=account.account_id)
     if data is not None:
         _apply_profile_fields(profile, data)
     db.add(profile)

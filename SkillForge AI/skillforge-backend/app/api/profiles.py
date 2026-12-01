@@ -1,13 +1,13 @@
 """/profiles routes: create, read, update, delete a profile and its skill list (UC-01, UC-04, FR-08)."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import Profile
+from app.models import Profile, UserAccount
 from app.schemas.profile import DeleteResult, ProfileBundle, ProfileIn, ProfileOut
 from app.schemas.skill import ProfileSkillOut, SkillsUpdate
-from app.security import get_owned_profile, get_session_token
+from app.security import get_current_account, get_owned_profile
 from app.services import profile_service
 
 router = APIRouter(prefix="/profiles", tags=["profiles"])
@@ -16,10 +16,13 @@ router = APIRouter(prefix="/profiles", tags=["profiles"])
 @router.post("", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
 def create_profile(
     data: ProfileIn | None = None,
-    token: str = Depends(get_session_token),
+    account: UserAccount = Depends(get_current_account),
     db: Session = Depends(get_db),
 ) -> Profile:
-    return profile_service.create_profile(db, token, data)
+    """Normally not needed: sign-up creates the profile. Kept for a user who deleted their data (one per account)."""
+    if account.profile is not None:
+        raise HTTPException(status_code=409, detail="You already have a profile.")
+    return profile_service.create_profile(db, account, data)
 
 
 @router.get("/{profile_id}", response_model=ProfileBundle)

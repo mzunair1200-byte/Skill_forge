@@ -3,7 +3,8 @@ import { Moon, Sun } from 'lucide-react';
 import { LogoMark } from '../UI/Photo';
 import { useProfile } from '../../context/ProfileContext';
 import ErrorAlert from '../Common/ErrorAlert';
-import { cx } from '../../utils/ui';
+import AccountMenu from './AccountMenu';
+import { buttonClass, cx } from '../../utils/ui';
 import { THEME_CHANGE_EVENT } from '../../utils/chartTheme';
 import { isUnbuiltModule, ModuleId } from '../../API_Client/client';
 
@@ -16,7 +17,9 @@ export type PageId =
   | 'recommendations'
   | 'learning'
   | 'portfolio'
-  | 'market';
+  | 'market'
+  | 'login'
+  | 'signup';
 
 interface AppShellProps {
   activePage: PageId;
@@ -38,7 +41,7 @@ const NAV_ITEMS: Array<{ id: PageId; label: string; module?: ModuleId }> = [
 ];
 
 export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, children }) => {
-  const { profile, loading, error, mockMode, toggleMockMode } = useProfile();
+  const { account, profile, loading, error, mockMode, toggleMockMode, logout } = useProfile();
   const [isDark, setIsDark] = useState(() => document.documentElement.getAttribute('data-theme') === 'dark');
 
   const toggleTheme = () => {
@@ -101,9 +104,22 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
             >
               {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
+            {account ? (
+              <AccountMenu account={account} onOpenProfile={() => go('profile')} onLogout={logout} />
+            ) : (
+              <>
+                <button type="button" onClick={() => go('login')} className={buttonClass('ghost', 'sm', 'hidden sm:inline-flex')}>
+                  Log in
+                </button>
+                <button type="button" onClick={() => go('signup')} className={buttonClass('primary', 'sm')}>
+                  Sign up
+                </button>
+              </>
+            )}
           </div>
         </div>
 
+        {account && (
         <nav aria-label="Main" className="mx-auto max-w-6xl overflow-x-auto px-2 [scrollbar-width:none] sm:px-4">
           <ul className="flex min-w-max gap-1">
             {NAV_ITEMS.map((item) => {
@@ -132,14 +148,15 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
             })}
           </ul>
         </nav>
+        )}
       </header>
 
       <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
-        {/* Session could not start (e.g. server unreachable): say so on every page. */}
+        {/* Logged in but the profile could not load (e.g. server unreachable): say so on every page. */}
         {!profile && !loading && error && (
           <ErrorAlert
             className="mb-6"
-            title="We couldn't start your session"
+            title="We couldn't load your profile"
             message={`${error}${mockMode ? '' : ' You can turn on “Example data” at the top to look around without the server.'}`}
             onRetry={() => window.location.reload()}
           />

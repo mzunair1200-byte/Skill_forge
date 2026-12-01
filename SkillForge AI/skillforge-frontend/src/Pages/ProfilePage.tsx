@@ -21,7 +21,7 @@ const EXPERIENCE_TYPE: Record<string, string> = {
 };
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
-  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill, resetAll } =
+  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill, resetAll, account, deleteAccount } =
     useProfile();
 
   const [careerGoal, setCareerGoal] = useState(profile?.career_goal || '');
@@ -31,6 +31,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [accountDeleteError, setAccountDeleteError] = useState<string | null>(null);
+
+  const handleDeleteAccount = async () => {
+    setDeletingAccount(true);
+    setAccountDeleteError(null);
+    try {
+      await deleteAccount(); // goes to the landing page when done
+    } catch (err) {
+      setAccountDeleteError(err instanceof Error ? err.message : 'Your account could not be deleted. Please try again.');
+      setDeletingAccount(false);
+    }
+  };
 
   // Fill the form once the profile has loaded (e.g. when this page is opened directly by URL),
   // so saving never overwrites the stored profile with empty fields.
@@ -225,19 +239,46 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
       />
 
       <Card className="border-danger/30">
-        <SectionTitle
-          title="Delete my data"
-          description="Removes your profile, resume and all results from SkillForge. This can’t be undone."
-        />
-        {confirmDelete ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium">Delete everything?</span>
-            <Button variant="danger" onClick={() => resetAll()}>Yes, delete my data</Button>
-            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+        <SectionTitle title="Your account" description={account ? `Logged in as ${account.name} (${account.email}).` : undefined} />
+        <div className="flex flex-col divide-y divide-line">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+            <div className="max-w-lg">
+              <p className="text-sm font-semibold">Delete my data</p>
+              <p className="text-[13px] text-fg-muted">
+                Removes your resume, skills and all results, and keeps your account so you can start again. This can’t be undone.
+              </p>
+            </div>
+            {confirmDelete ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium">Delete your data?</span>
+                <Button variant="danger" onClick={() => resetAll()}>Yes, delete my data</Button>
+                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
+              </div>
+            ) : (
+              <Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete my data</Button>
+            )}
           </div>
-        ) : (
-          <Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete my data</Button>
-        )}
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-5">
+            <div className="max-w-lg">
+              <p className="text-sm font-semibold">Delete my account</p>
+              <p className="text-[13px] text-fg-muted">
+                Deletes your account and everything in it, and logs you out. This can’t be undone.
+              </p>
+            </div>
+            {confirmAccountDelete ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-medium">Delete your account for good?</span>
+                <Button variant="danger" disabled={deletingAccount} onClick={handleDeleteAccount}>
+                  {deletingAccount ? 'Deleting…' : 'Yes, delete my account'}
+                </Button>
+                <Button variant="ghost" disabled={deletingAccount} onClick={() => setConfirmAccountDelete(false)}>Cancel</Button>
+              </div>
+            ) : (
+              <Button variant="danger" onClick={() => setConfirmAccountDelete(true)}>Delete my account</Button>
+            )}
+          </div>
+        </div>
+        {accountDeleteError && <ErrorAlert className="mt-4" message={accountDeleteError} />}
       </Card>
     </div>
   );

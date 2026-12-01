@@ -17,7 +17,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import learning_path, profiles, resume, roles, skill_gap
+from app.api import auth, learning_path, profiles, resume, roles, skill_gap
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.errors import register_error_handlers
@@ -101,6 +101,7 @@ app.add_middleware(
 
 register_error_handlers(app)
 
+app.include_router(auth.router, prefix="/api")
 app.include_router(profiles.router, prefix="/api")
 app.include_router(roles.router, prefix="/api")
 app.include_router(resume.router, prefix="/api")

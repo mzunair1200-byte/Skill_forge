@@ -22,22 +22,22 @@ interface DashboardPageProps {
 /** The guided journey: progress through the five steps, the next step, and key numbers. */
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const state = useProfile();
-  const { profile, skills, atsResult, selectedRole, selectedRoleId, skillGapReport, recommendations, learningPath, loading, loadSkillGap, loadRecommendations } = state;
+  const { profile, hasSkillData, skills, atsResult, selectedRole, selectedRoleId, skillGapReport, recommendations, learningPath, loading, loadSkillGap, loadRecommendations } = state;
 
   // Load the gap report and recommendations so the numbers here are real results.
   useEffect(() => {
-    if (profile && selectedRoleId && (!skillGapReport || skillGapReport.role_id !== selectedRoleId)) {
+    if (profile && hasSkillData && selectedRoleId && (!skillGapReport || skillGapReport.role_id !== selectedRoleId)) {
       loadSkillGap(selectedRoleId);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.profile_id, selectedRoleId, skillGapReport === null]);
+  }, [profile?.profile_id, hasSkillData, selectedRoleId, skillGapReport === null]);
 
   useEffect(() => {
-    if (profile && recommendations.length === 0) {
+    if (profile && hasSkillData && recommendations.length === 0) {
       loadRecommendations();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.profile_id]);
+  }, [profile?.profile_id, hasSkillData]);
 
   if (loading && !profile) {
     return <LoadingSpinner message="Loading your journey…" />;

@@ -6,6 +6,7 @@ import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
 import ExampleDataNote from '../Components/Common/ExampleDataNote';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
+import NeedsResume from '../Components/Common/NeedsResume';
 import { Badge, Button, Card, PageHeader, SectionTitle } from '../Components/UI/primitives';
 import type { BadgeTone } from '../Components/UI/primitives';
 import { inputClass } from '../utils/ui';
@@ -30,19 +31,20 @@ interface PortfolioAdvisorPageProps {
 }
 
 export const PortfolioAdvisorPage: React.FC<PortfolioAdvisorPageProps> = ({ onNavigate }) => {
-  const { profile, selectedRole, portfolioGuidance, loadPortfolioGuidance, loading, error } = useProfile();
+  const { profile, hasSkillData, selectedRole, portfolioGuidance, loadPortfolioGuidance, loading, error } = useProfile();
+  const needsResume = !!profile && !hasSkillData;
   const [goal, setGoal] = useState(profile?.career_goal || selectedRole?.title || '');
   const [copied, setCopied] = useState(false);
 
   // Runs once the profile is available (also when the page is opened directly by URL).
   useEffect(() => {
-    if (!profile || portfolioGuidance) return;
+    if (!profile || !hasSkillData || portfolioGuidance) return;
     const initial = profile.career_goal || selectedRole?.title || '';
     // eslint-disable-next-line react/set-state-in-effect -- one-time sync when the profile arrives
     setGoal(initial);
     loadPortfolioGuidance(initial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.profile_id]);
+  }, [profile?.profile_id, hasSkillData]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,6 +75,9 @@ export const PortfolioAdvisorPage: React.FC<PortfolioAdvisorPageProps> = ({ onNa
 
       <ExampleDataNote module="portfolio" />
 
+      {needsResume && <NeedsResume what="your portfolio tips" onNavigate={onNavigate} />}
+
+      {!needsResume && (
       <Card>
         <form onSubmit={submit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex flex-1 flex-col gap-1.5">
@@ -90,10 +95,11 @@ export const PortfolioAdvisorPage: React.FC<PortfolioAdvisorPageProps> = ({ onNa
           </Button>
         </form>
       </Card>
+      )}
 
-      {error && <ErrorAlert message={error} onRetry={() => loadPortfolioGuidance(goal)} />}
+      {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadPortfolioGuidance(goal)} />}
 
-      {loading && !g ? (
+      {needsResume ? null : loading && !g ? (
         <LoadingSpinner message="Putting together your portfolio tips…" />
       ) : (
         g && (

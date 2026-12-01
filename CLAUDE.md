@@ -15,6 +15,7 @@ Last full analysis: 2026-11-25 (updated after the guided-journey redesign)
 - Frontend: React 19 + TypeScript + Vite 8 (complete, runs on example data).
 - The **backend (FastAPI)** lives in `SkillForge AI/skillforge-backend/` following `SkillForge AI/plan.md`, one phase per session (**all Phases 0–7 done** 2026-11-29: Resume Analyzer, Skill Gap Analyzer and Learning Path Generator work and the frontend uses them; team checklist in `SkillForge AI/HANDOFF.md`). See [§16 Backend](#16-backend-skillforge-backend). The frontend expects it at **`http://localhost:8001/api`** (port 8001 chosen by the user because 8000 is used by another project).
 - The app has a **Mock mode** (built-in sample data, no backend needed) and a **Live mode** (calls backend).
+- **Accounts (2026-12-01):** email + password login. The landing page is public; every other page needs a login. Each account owns one profile. Example-data mode keeps a pretend login (any password works).
 - **Git repo** rooted at `E:\h.pr` (branch `main`, remote `origin` = https://github.com/mzunair1200-byte/Skill_forge). Commits are authored as **Muhammad Zunair** (repo-local `git config`), with **no Claude co-author line**. Root `.gitignore` excludes PDFs (proposal/SRDS), `.env` (use `.env.example`), `node_modules`, `dist`, `.venv`, `*.db`, uploads, `.claude/settings.local.json`.
 - Code comments/UI text reference spec documents: **SRDS** tables (5.5–5.18), **FR-xx** (functional requirements), **UC-xx** (use cases), **NFR-xx**, Algorithms 5.2–5.6. Keep these references when editing.
 
@@ -63,14 +64,15 @@ E:\h.pr\
             │   └── mockData.ts       ← all MOCK_* sample data (~790 lines)
             ├── context\
             │   └── ProfileContext.tsx← global state + actions (useProfile hook)
-            ├── Pages\                ← one component per screen (9 pages)
-            ├── Components\           ← UI (UI primitives, Journey, Common, Gaps, Layout, LearningPath, Portfolio, Recommendations, Resume)
+            ├── Pages\                ← one component per screen (11 pages incl. LoginPage, SignupPage)
+            ├── Components\           ← UI (UI primitives, Auth, Journey, Common, Gaps, Layout, LearningPath, Portfolio, Recommendations, Resume)
             ├── Charts\PlotlyChart.tsx← lazy-loaded Plotly wrapper (theme-aware)
             ├── types\plotly.d.ts     ← minimal type decl for plotly.js-dist-min
             └── utils\
                 ├── ui.ts             ← cx(), buttonClass(), inputClass, ButtonVariant/ButtonSize
                 ├── labels.ts         ← plain-language labels: SKILL_CATEGORIES, GAP_STATUS, PRIORITY, SKILL_SOURCE, pct()
                 ├── photos.ts         ← PHOTOS (Unsplash CDN URLs + alt text): forestFog, forestPath, crossroads, studying, ridges
+                ├── auth.ts           ← sign-up/login form checks matching the server: checkName, checkEmail, checkNewPassword, PASSWORD_HINT
                 ├── journey.ts        ← JOURNEY_STEPS (7 steps, system-flow order), TOTAL_STEPS, completedSteps(), nextStep(), stepForPage(), stepLabel()
                 └── chartTheme.ts     ← THEME_CHANGE_EVENT, themeColor(), chartSeriesColors(), useChartColors()
 ```
@@ -122,13 +124,14 @@ localStorage keys:
 
 | Key | Set in | Meaning |
 |---|---|---|
-| `skillforge_session_token` | client.ts | anonymous token `sf_sess_<uuid>`; sent as `X-Session-Token` and `Authorization: Bearer` |
-| `skillforge_active_profile_id_mock` / `_live` | client.ts | profile id, separate per mode |
-| `skillforge_active_profile_id` | client.ts | legacy key, only removed in `clearSession()` |
+| `skillforge_auth_token_mock` / `_live` | client.ts | login token (`sf_auth_…` from the server; `sf_mock_…` pretend login). **localStorage** when "Keep me logged in" is ticked, else **sessionStorage**. Sent as `Authorization: Bearer` |
+| `skillforge_last_account_mock` / `_live` | client.ts | account that last logged in here; a different account clears journey progress (`rememberAccount`) |
+| `skillforge_mock_account` | skillforgeApi.ts | pretend account `{account_id, name, email}` in example-data mode |
+| `skillforge_session_token`, `skillforge_active_profile_id[_mock/_live]` | client.ts | **legacy** keys from before accounts; removed on login/logout |
 | `skillforge_use_mock` | client.ts | `'true'/'false'` overrides `VITE_USE_MOCK` |
 | `skillforge_theme` | AppShell / main.tsx | `'dark'` or `'light'`; dark sets `data-theme="dark"` on `<html>` |
-| `skillforge_target_role_mock` / `_live` | client.ts | career currently shown/targeted (`getSavedTargetRole`/`saveTargetRole`); cleared by `clearSession()` |
-| `skillforge_flag_career_chosen_<mode>`, `skillforge_flag_market_visited_<mode>` | client.ts | journey flags (`getJourneyFlag`/`setJourneyFlag`); all `skillforge_flag_*` keys cleared by `clearSession()` |
+| `skillforge_target_role_mock` / `_live` | client.ts | career currently shown/targeted (`getSavedTargetRole`/`saveTargetRole`); cleared by `clearLocalProgress()` |
+| `skillforge_flag_career_chosen_<mode>`, `skillforge_flag_market_visited_<mode>` | client.ts | journey flags (`getJourneyFlag`/`setJourneyFlag`); all `skillforge_flag_*` keys cleared by `clearLocalProgress()` (log out, delete data/account, different account) |
 
 Mock mode logic (`isMockMode`): localStorage override → else `VITE_USE_MOCK==='true'` or no `VITE_API_BASE_URL`. Per-module: `isModuleLive(m)` = not mock mode AND (`VITE_LIVE_MODULES` unset or lists `m`). **Note:** an old `skillforge_use_mock=true` in localStorage overrides `.env` — turn off the header "Example data" switch to use the server.
 
@@ -136,14 +139,19 @@ Mock mode logic (`isMockMode`): localStorage override → else `VITE_USE_MOCK===
 
 ### client.ts
 - `apiClient` axios instance, baseURL from env, **timeout 45 s**, JSON headers.
-- Request interceptor adds token headers. Response interceptor converts errors to `ApiError(message, status)`; message = FastAPI `detail` → `message` → `Request failed (status)` → "Could not reach the SkillForge server…".
-- Exports: `ApiError`, `getOrCreateSessionToken`, `getActiveProfileId`, `setActiveProfileId`, `clearActiveProfileId`, `getSavedTargetRole`, `saveTargetRole`, `getJourneyFlag`, `setJourneyFlag` (type `JourneyFlag`), `clearSession`, `isMockMode`, `setMockMode`, `isModuleLive` (type `ModuleId`), `isUnbuiltModule` (not mock mode and module not live), `apiClient` (default).
+- Request interceptor adds `Authorization: Bearer <login token>` when logged in. Response interceptor: a **401** on anything except `/auth/login` and `/auth/register` while a token exists → `clearAuthToken()` + `window` event `AUTH_EXPIRED_EVENT` (`skillforge:auth-expired`); then converts errors to `ApiError(message, status)`; message = FastAPI `detail` → `message` → `Request failed (status)` → "Could not reach the SkillForge server…".
+- Exports: `ApiError`, `AUTH_EXPIRED_EVENT`, `getAuthToken`, `saveAuthToken(token, rememberMe)`, `clearAuthToken`, `rememberAccount(id)` (true if a different account than last time), `getSavedTargetRole`, `saveTargetRole`, `getJourneyFlag`, `setJourneyFlag` (type `JourneyFlag`), `clearLocalProgress`, `isMockMode`, `setMockMode`, `isModuleLive` (type `ModuleId`), `isUnbuiltModule` (not mock mode and module not live), `apiClient` (default). Accounts belong to module `profile`.
 
 ### skillforgeApi.ts — every function has `if (!isModuleLive('<module>')) { await delay(ms); return MOCK... }` then a live call. Modules: profile/skills/roles → `profile`; upload/analyze/getResumeAnalysis → `resume`; createSkillGapReport → `gaps`; getLearningPath → `learning`; getCareerRecommendations → `recommendations`; getPortfolioGuidance → `portfolio`; market functions → `market`. **Live mode never falls back to mock data.**
 
 | Function | Live endpoint | Mock delay |
 |---|---|---|
-| `createProfile(data?)` | POST `/profiles` | 300 |
+| `register(name, email, password, rememberMe)` → `AuthResult` | POST `/auth/register` | 400 (pretend: saves `skillforge_mock_account`) |
+| `login(email, password, rememberMe)` → `AuthResult` | POST `/auth/login` | 400 (pretend: any password) |
+| `logout()` | POST `/auth/logout` | 150 |
+| `getMe()` → `MeResult {account, profile_id}` | GET `/auth/me` (mock: 401 if no pretend account) | 150 |
+| `deleteAccount()` | DELETE `/auth/account` | 200 |
+| `createProfile(data?)` (not used by the app any more; sign-up creates the profile) | POST `/profiles` | 300 |
 | `getProfile(id)` → `{profile, education, experience, projects, skills}` | GET `/profiles/{id}` | 250 |
 | `updateProfile(id, data)` | PUT `/profiles/{id}` | 200 |
 | `deleteProfile(id)` | DELETE `/profiles/{id}` | 200 |
@@ -162,7 +170,7 @@ Mock mode logic (`isMockMode`): localStorage override → else `VITE_USE_MOCK===
 | `getMarketLocations()` | GET `/market/locations` | 200 |
 
 ### types.ts (main interfaces)
-`Profile`, `ProfileEducation`, `ProfileExperience`, `ProfileProject`, `Resume`, `AtsCriteriaScores` (5 criteria: section_availability, contact_information, structure_formatting, readability, skills_experience), `AtsSuggestion`, `AtsResult`, `Skill`, `SkillAlias`, `SkillPrerequisite`, `ProfileSkill` (source resume/user/both, confidence 0–1, confirmed_by_user, flagged_reason), `CareerRole`, `RoleSkill`, `SkillGapStatus` (matched|partial|missing), `SkillPriority`, `SkillGapItem`, `MarketInsight`, `SkillGapReport` (summary + items + market_insights), `WeightsUsed`, `RecommendationRun`, `CareerRecommendation` (final/skill_match/semantic/demand/interest scores), `LearningResource`, `LearningStep`, `LearningPath`, `ProjectPresentation`, `PortfolioGuidance`, `VisualMockupData`, `MarketAggregate`, `MarketOverviewData`, `MarketTrendPoint`, `MarketLocationData`.
+`Account`, `AuthResult`, `MeResult`, `Profile` (`account_id`), `ProfileEducation`, `ProfileExperience`, `ProfileProject`, `Resume`, `AtsCriteriaScores` (5 criteria: section_availability, contact_information, structure_formatting, readability, skills_experience), `AtsSuggestion`, `AtsResult`, `Skill`, `SkillAlias`, `SkillPrerequisite`, `ProfileSkill` (source resume/user/both, confidence 0–1, confirmed_by_user, flagged_reason), `CareerRole`, `RoleSkill`, `SkillGapStatus` (matched|partial|missing), `SkillPriority`, `SkillGapItem`, `MarketInsight`, `SkillGapReport` (summary + items + market_insights), `WeightsUsed`, `RecommendationRun`, `CareerRecommendation` (final/skill_match/semantic/demand/interest scores), `LearningResource`, `LearningStep`, `LearningPath`, `ProjectPresentation`, `PortfolioGuidance`, `VisualMockupData`, `MarketAggregate`, `MarketOverviewData`, `MarketTrendPoint`, `MarketLocationData`.
 
 ### mockData.ts exports
 `MOCK_PROFILE` (id `prof_demo_01`, goal "Full-Stack AI Application Engineer"), `MOCK_EDUCATION`, `MOCK_EXPERIENCE`, `MOCK_PROJECTS`, `MOCK_SKILLS` (9 skills), `MOCK_ATS_RESULT`, `MOCK_CAREER_ROLES`, `MOCK_SKILL_GAP_REPORT`, `MOCK_RECOMMENDATION_RUN`, `MOCK_RECOMMENDATIONS` (4), `MOCK_LEARNING_PATH`, `MOCK_PORTFOLIO_GUIDANCE`, `MOCK_MARKET_OVERVIEW`, `MOCK_MARKET_TRENDS`, `MOCK_LOCATION_DATA`.
@@ -173,23 +181,23 @@ Role ids: `role_fullstack_ai`, `role_ml_engineer`, `role_cloud_devops`, `role_da
 
 `ProfileProvider` wraps the app; use `useProfile()` anywhere.
 
-**State:** `profile`, `education`, `experience`, `projects`, `skills`, `atsResult`, `roles`, `selectedRoleId` (starts from saved target role), `selectedRole` (derived), `roleChosen` (true once the user chose a career on the Careers page; flag `career_chosen`), `marketVisited` (Job market page opened; flag `market_visited`), `skillGapReport`, `recommendations`, `learningPath`, `portfolioGuidance`, `loading`, `error`, `mockMode`.
+**State:** `account` (logged-in `Account` or null), `authReady` (saved login checked), `authNotice` (e.g. "Your login has ended. Please log in again."), `hasSkillData` (derived: `atsResult` or any skills), `profile`, `education`, `experience`, `projects`, `skills`, `atsResult`, `roles`, `selectedRoleId` (starts from saved target role), `selectedRole` (derived), `roleChosen` (true once the user chose a career on the Careers page; flag `career_chosen`), `marketVisited` (Job market page opened; flag `market_visited`), `skillGapReport`, `recommendations`, `learningPath`, `portfolioGuidance`, `loading`, `error`, `mockMode`.
 
-**Actions:** `toggleMockMode(enabled)` (saves + reloads page), `setSelectedRoleId(id)` (switches the career shown, saves it, clears gap report + learning path; does NOT count as choosing), `chooseCareer(id)` (sets the career_chosen flag + setSelectedRoleId; used by Careers "Choose this career"), `markMarketVisited()`, `updateProfileInfo(updates)`, `addSkill(name, category='backend')` (rejects duplicates), `confirmSkill(id)`, `editSkill(id, name, category?)`, `discardSkill(id)`, `setAtsResult`, `setSkills` (no persist — used after resume analysis), `reloadProfileDetails()` (re-reads education/experience/projects; called after resume analysis), `loadSkillGap(roleId?)`, `loadRecommendations()`, `loadLearningPath(roleId?)`, `loadPortfolioGuidance(goal?)`, `resetAll()` (deletes profile on server, clears session, reloads).
+**Actions:** `login(email, password, rememberMe)` / `signup(name, email, password, rememberMe)` (throw `ApiError` for the form; save token, `startAccount`, load profile), `logout()` (server logout, clear token + local progress, reload on `#landing`), `deleteAccount()` (throws on failure; then like logout), `toggleMockMode(enabled)` (saves + reloads page), `setSelectedRoleId(id)` (switches the career shown, saves it, clears gap report + learning path; does NOT count as choosing), `chooseCareer(id)` (sets the career_chosen flag + setSelectedRoleId; used by Careers "Choose this career"), `markMarketVisited()`, `updateProfileInfo(updates)`, `addSkill(name, category='backend')` (rejects duplicates), `confirmSkill(id)`, `editSkill(id, name, category?)`, `discardSkill(id)`, `setAtsResult`, `setSkills` (no persist — used after resume analysis), `reloadProfileDetails()` (re-reads education/experience/projects; called after resume analysis), `loadSkillGap(roleId?)`, `loadRecommendations()`, `loadLearningPath(roleId?)`, `loadPortfolioGuidance(goal?)`, `resetAll()` ("Delete my data": deletes the profile on the server, clears local progress, reloads; the account stays and `/auth/me` creates a fresh empty profile).
 
 **Key behaviours:**
-- **Init on mount:** token → saved profile id → `getProfile` (404 ⇒ clear & create new) → `getRoles` → `getResumeAnalysis` (404 ignored) → set state. Initial role via `pickInitialRole`: current if valid → role whose title equals career_goal → `role_fullstack_ai` (`DEFAULT_ROLE_ID`) → first role.
+- **Init on mount:** no saved login token → nothing to load (`authReady` true, logged out). Token → `getMe` (401 ⇒ forget token, logged out) → `startAccount` → `loadProfileData(profile_id)`: `getProfile` + `getRoles` → `getResumeAnalysis` (404 ignored) → set state. `AUTH_EXPIRED_EVENT` → `clearUserState()` + `authNotice`. Initial role via `pickInitialRole`: current if valid → role whose title equals career_goal → `role_fullstack_ai` (`DEFAULT_ROLE_ID`) → first role.
 - **`track(fn)`** counts in-flight requests (`pendingRef`) so `loading` only goes false when all finish.
 - **Stale-response guards:** `gapRequestRef`, `pathRequestRef`, `recsRequestRef` — responses applied only if the counter hasn't moved.
 - **Any skill change** (`commitSkills`) → invalidates gap report, learning path and recommendations; persists via `updateProfileSkills` when user-initiated.
 
 ## 8. Routing & layout
 
-- `App.tsx`: `PageId` from `location.hash`; invalid/empty hash → `landing`. `handleNavigate` sets state + hash; `hashchange` listener handles back/forward. Pages get `onNavigate` where they link onwards (dashboard, landing, resume, profile, recommendations, gaps, learning).
-- **PageId values:** `landing`, `dashboard`, `profile`, `resume`, `gaps`, `recommendations`, `learning`, `portfolio`, `market` (defined in `Components/Layout/AppShell.tsx`).
+- `App.tsx`: `PageId` from `location.hash`; invalid/empty hash → `landing`. **Login gate:** `PUBLIC_PAGES` = landing, login, signup; any other page while logged out shows `LoginPage` with `returnTo` = that page (spinner until `authReady`), so the user lands back there after logging in. Opening login/signup while already logged in → dashboard (once, after `authReady`). `handleNavigate` sets state + hash; `hashchange` listener handles back/forward. Pages get `onNavigate` where they link onwards (dashboard, landing, resume, profile, recommendations, gaps, learning).
+- **PageId values:** `landing`, `dashboard`, `profile`, `resume`, `gaps`, `recommendations`, `learning`, `portfolio`, `market`, `login`, `signup` (defined in `Components/Layout/AppShell.tsx`).
 - **To add a page:** create `Pages/XPage.tsx` → add id to `PageId` union (AppShell) → add to `NAV_ITEMS` (AppShell) → add to `validPages` and the `switch` in `App.tsx`.
 
-`AppShell.tsx` (layout **C — Guided journey**): sticky top header (LogoMark + "SkillForge" wordmark → landing, "Example data" switch = mock toggle, light/dark button) + horizontal top nav (`NAV_ITEMS` in system-flow order: My journey, Resume, Skills, Skill gaps, Careers, Learning plan, Portfolio, Job market; scrolls sideways on phones), skip link, `max-w-6xl` main, footer. Shows "We couldn't start your session" ErrorAlert when init fails. Theme toggle dispatches `THEME_CHANGE_EVENT` so charts redraw. (Old "Reset session" button replaced by "Delete my data" on the Profile page.)
+`AppShell.tsx` (layout **C — Guided journey**): sticky top header (LogoMark + "SkillForge" wordmark → landing, "Example data" switch = mock toggle, light/dark button, then **Log in / Sign up** buttons when logged out or `AccountMenu` when logged in) + horizontal top nav (**only when logged in**) (`NAV_ITEMS` in system-flow order: My journey, Resume, Skills, Skill gaps, Careers, Learning plan, Portfolio, Job market; scrolls sideways on phones), skip link, `max-w-6xl` main, footer. Shows "We couldn't load your profile" ErrorAlert when loading fails. Theme toggle dispatches `THEME_CHANGE_EVENT` so charts redraw. (Old "Reset session" button replaced by "Delete my data" on the Profile page.)
 
 **Guided journey (`utils/journey.ts`, `TOTAL_STEPS` = 7, system-flow order):** 1 Resume (`resume`, done when `atsResult`), 2 Skills (`profile`, done when skills exist and none unconfirmed), 3 Skill gaps (`gaps`, done when `skillGapReport`), 4 Career (`recommendations`, done when `roleChosen`), 5 Learning (`learning`, done when a learning path exists for the selected role), 6 Portfolio (`portfolio`, done when `portfolioGuidance`), 7 Job market (`market`, done when `marketVisited`). Each page's eyebrow comes from `stepLabel(page)` ("Step N of 7") and ends with a `StepFooter` to the next step (Resume→Skills→Skill gaps→Careers; "Choose this career"→Learning plan→Portfolio→Job market→My journey). `JourneySteps` grid: `sm:grid-cols-4 lg:grid-cols-7`.
 
@@ -199,17 +207,19 @@ All UI text is plain language (no FR/UC/algorithm labels).
 
 | Page | Hash | Contents |
 |---|---|---|
-| `LandingPage` | `landing` | full-bleed photo hero "Find your way into the career you want." + Get started / Continue my journey; 4 tiles (student photo, quote card, "Not sure which path to take?" photo → careers, "Free, and no account needed"); How it works (01–03 rows); Everything in one place (2-column list with arrows); closing photo CTA |
+| `LoginPage` | `login` (also shown by the gate) | `AuthLayout`: email, password (show/hide), "Keep me logged in", plain errors (wrong login, too many attempts), `authNotice`; link to Sign up; goes to `returnTo` or dashboard |
+| `SignupPage` | `signup` | name, email, password (hint: 8+ chars with a letter and a number), "Keep me logged in"; client checks from `utils/auth.ts`; 409 shows "Log in instead"; goes to `returnTo` or Resume (step 1) |
+| `LandingPage` | `landing` | full-bleed photo hero "Find your way into the career you want." + Get started (→ Sign up when logged out, "Check my resume" when logged in) / Log in ("Continue my journey" when logged in); 4 tiles (student photo, quote card, "Not sure which path to take?" photo → careers, "Free to use" → Create an account); How it works (01–03 rows); Everything in one place (2-column list with arrows); closing photo CTA |
 | `DashboardPage` ("My journey") | `dashboard` | "You're N of 7 steps in"; `JourneySteps` tracker with per-step notes; photo **Next step** card (forest path) with one white pill button; 4 stats as large numbers over a thin top rule (resume score, role match, top career fit, learning plan; "—" when missing); Skills to work on next (top 4 gaps); Best-fit careers (compact cards). Auto-loads gap report + recommendations |
 | `ResumeAnalyzerPage` | `resume` | Step 1 of 7. First visit: photo tile "What you'll get" beside the upload box (2fr/3fr on lg). Drag-and-drop / choose file; client checks PDF/DOCX, ≤5 MB, ≥50 bytes; "Try a sample resume" (example-data mode only); staged spinner; then `AtsScoreCard` + `SkillReviewList` + StepFooter → Skills |
-| `ProfilePage` (nav "Skills") | `profile` | Step 2 of 7. `SkillReviewList`; About you form (career goal, education background, interest chips, save); Experience + Education (read-only, from resume); Projects (read-only); StepFooter → Skill gaps; **Delete my data** (two-click confirm → `resetAll`) |
+| `ProfilePage` (nav "Skills") | `profile` | Step 2 of 7. `SkillReviewList`; About you form (career goal, education background, interest chips, save); Experience + Education (read-only, from resume); Projects (read-only); StepFooter → Skill gaps; **Your account** card (logged in as …): **Delete my data** (two-click confirm → `resetAll`, keeps the account) and **Delete my account** (two-click confirm → `deleteAccount`, logs out) |
 | `RecommendationsPage` | `recommendations` | Step 4 of 7. "What matters to you" panel (4 sliders, re-orders on this page only; factors without data are skipped and weights rescaled); field filter chips; `RoleRecommendationCard` list ("Choose this career" → `chooseCareer`, goes to Learning plan; "See skill gaps" → switches role, goes to Skill gaps) |
 | `SkillGapPage` | `gaps` | Step 3 of 7. Career select (switching doesn't count as choosing; first report uses the career-goal role); match % card with segmented bar (have / partly / missing); `SkillGapTable` + `MarketInsightsPanel` side by side; StepFooter → Careers ("Compare careers") |
 | `LearningPathPage` | `learning` | Step 5 of 7. Career select; stats (weeks, skills, foundations added, resources); timeline of `LearningStepCard`; StepFooter → portfolio |
 | `PortfolioAdvisorPage` | `portfolio` | Step 6 of 7. Career goal input; Your introduction (hero + pitch + copy button + skills); Sections to include; Look and feel (palette swatches, fonts, layout); Projects to feature; `VisualMockupPreview`; StepFooter → Job market |
 | `MarketAnalyticsPage` | `market` | Step 7 of 7 (opening it calls `markMarketVisited`). Calls the API directly (not context). Field filter (passes category to `getMarketOverview`); data notice (posts, period, sources, "Limited data" threshold from `minimum_threshold_applied`); charts: job posts by role, most requested skills, demand over time (role filter), compare two roles; location cards with "Limited data" badge; StepFooter → My journey |
 
-Pages that auto-load data use a `useEffect` keyed on `profile?.profile_id` (+ `selectedRoleId`) so opening them directly by URL works.
+Pages that auto-load data use a `useEffect` keyed on `profile?.profile_id` (+ `selectedRoleId`, `hasSkillData`) so opening them directly by URL works. **Before a resume or any skills exist** (`!hasSkillData`), Skill gaps, Careers, Learning plan and Portfolio show `NeedsResume` ("Upload your resume to see …", buttons Upload my resume / Add skills by hand) and make no requests; My journey skips its gap/recommendation requests; Job market stays open.
 
 Removed in the redesign: Table 5.16 test-scenario buttons, skill-gap α/T_partial sliders, learning-path relevance/weight sliders + "simulate cycle" + graph view, "simulate market data missing", "simulate generator failure", the made-up "emerging skills" calculation, hard-coded ATS check lists/weights.
 
@@ -219,6 +229,9 @@ Removed in the redesign: Table 5.16 test-scenario buttons, skill-gap α/T_partia
 |---|---|---|
 | `UI/Photo` | photo, width?, decorative?, eager? | full-bleed `<img>` with srcSet, lazy loading, muted colour (`saturate-[.55]`), zinc-800 fallback. Also exports `LogoMark` (thin 8-point star SVG used in the header and landing) |
 | `UI/primitives` | — | `Button` (pill shape; variant primary/secondary/ghost/danger/inverse/onPhoto, size sm/md/lg), `Card`, `Badge` (tone neutral/danger/warning/success/solid/outline), `PageHeader` (eyebrow, title, description, actions), `SectionTitle`, `ProgressBar` (value, label), `SelectField` (label, hideLabel) |
+| `Auth/AuthLayout` | title, description, photoCaption | Log in / Sign up frame (forestPath photo panel on lg + form column). Also exports `TextField` (label, error/hint with `aria-describedby`), `PasswordField` (show/hide button), `RememberMe` checkbox |
+| `Layout/AccountMenu` | account, onOpenProfile, onLogout | header button (initial + first name) → menu with name/email, "Your skills and account", Log out; closes on outside click / Escape |
+| `Common/NeedsResume` | what, onNavigate | "Upload your resume to see {what}" with Upload my resume / Add skills by hand |
 | `Journey/JourneySteps` | done, current, onNavigate, notes? | 7-step tracker: a thin bar per step (filled = done, grey = up next), 01–07 number, title, note |
 | `Journey/StepFooter` | text, actionLabel, target, onNavigate | "what's next" bar at the bottom of a page |
 | `Common/EmptyState` | icon?, title, description, actionText?, onAction? | empty placeholder |
@@ -263,10 +276,12 @@ Deleted: `Common/StatusBadge.tsx`, `utils/clickable.ts`.
 ## 13. Open items / not done
 
 - **Backend plan complete (Phases 0–7 done 2026-11-29, see §16 and `SkillForge AI/HANDOFF.md`).** Next work: the remaining modules (Career Recommendation, AI Portfolio Advisor, Job Market) (faster startup was done 2026-11-29: server answers in ~8 s, AI ready ~1 min later). **Plan: `SkillForge AI/plan.md`** (phases 0–7 with checkboxes and Progress log): first three modules = Resume Analyzer, Skill Gap Analyzer, Personalized Learning Path Generator; SQLite for dev (PostgreSQL later); real models (spaCy, Sentence Transformers all-MiniLM-L6-v2, PyMuPDF, python-docx); backend folder will be `SkillForge AI/skillforge-backend/`. Decisions made (plan §0): try Python 3.14, fall back to 3.12 with user OK; per-module live switch `VITE_LIVE_MODULES`; Claude drafts seed data, team reviews; Claude generates fictional sample resumes; this backend is the shared base for later modules.
+- **UI refresh next (user, 2026-12-01), before the remaining modules:** `plan.md` "UI refresh": U1 quick fixes (favicon, title, small re-upload button, **orange-600 `#EA580C` accent**), U2 left sidebar + separate landing page + **guest-first accounts** ("Get started" opens the dashboard with a background guest account; Sign up keeps the data), U3 CVPilot-style landing page (hero illustration made in Canva by the team).
 - **System flow (user, 2026-11-29): Resume → Skills → Skill Gaps → Career → Learning → Portfolio → Job Market.** The frontend follows it (nav + 7-step journey, done 2026-11-29). Data hand-offs and how the target career is chosen: `plan.md` "System flow".
 - SRDS module ownership (Table 1.1): Umer = Resume Analyzer, Skill Gap Analyzer, AI Portfolio Advisor + all frontend; Haiqa = Career Recommendation, Learning Path, Job Market + backend/API/database. Shared: skill dictionary, DB schema, integration.
 - Only Python 3.14 is installed on this machine (`py -0p`) — and it works for the whole backend stack (Phase 0). Model loading is slow here (spaCy ~15–30 s, embeddings ~40 s): load once at startup.
-- Frontend has no tests; backend has 97 pytest tests (§16).
+- Frontend has no tests; backend has 113 pytest tests (§16).
+- **Accounts / login (plan.md "Accounts and login", decided 2026-12-01):** Phases A1 (backend) and A2 (frontend) done. Not built: password reset / email verification (needs an email service), admin panel (later). Visual browser check of A2 left to the user.
 - Decide whether to remove spec references from user-facing text (CHANGES.md "Not changed").
 
 ## 14. SRDS compliance (frontend vs `SkillForge_AI_SRDS_Revised (2).pdf`, v1.1, 104 pages)
@@ -284,14 +299,14 @@ SRDS lives at `C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf` (no
 4. **FR-70** — no skill/location/period filters on Job market.
 5. **FR-28** — "skills requested in postings but not in role profile" has no field in `MarketInsight` / not shown.
 6. ~~**FR-06**~~ — done in the backend: `profile_skill.original_name` keeps the resume wording when the user edits a skill (not shown in the UI).
-7. Optional / not required now: FR-02/UC-13 accounts, FR-72/UC-14 forecasting.
+7. ~~FR-02/UC-13 accounts~~ — done (Phases A1 + A2). Optional / not required now: FR-72/UC-14 forecasting.
 
 ## 14b. UI decisions (user, 2026-11-25)
 
 1. **Real-world naming:** no spec labels in the UI (no FR-xx, UC-xx, "SRDS Algorithm 5.x", "Table 5.16 Rule…", "Kahn's algorithm"). Use plain product language like real apps. Spec refs may stay in code comments only.
 2. **Migrate styling to Tailwind CSS** (matches SRDS Tables 2.3/3.26).
 3. **Full redesign** of look & feel. Step 1: mock up 2–3 visual directions, user picks one, then rebuild page by page.
-4. **Colour theme: zinc + white** (Tailwind zinc scale: 50 #fafafa, 100 #f4f4f5, 200 #e4e4e7, 300 #d4d4d8, 400 #a1a1aa, 500 #71717a, 600 #52525b, 700 #3f3f46, 800 #27272a, 900 #18181b, 950 #09090b). Primary = zinc-900 on white. Red/amber are used only to show skill status. Replaces the old teal #245F73 theme. Font: Inter.
+4. **Colour theme: zinc + white** (**changing in plan Phase U1, 2026-12-01: one warm accent, orange-600 `#EA580C`, for buttons, progress and highlights; zinc for everything else; "partly there" amber softened**) (Tailwind zinc scale: 50 #fafafa, 100 #f4f4f5, 200 #e4e4e7, 300 #d4d4d8, 400 #a1a1aa, 500 #71717a, 600 #52525b, 700 #3f3f46, 800 #27272a, 900 #18181b, 950 #09090b). Primary = zinc-900 on white. Red/amber are used only to show skill status. Replaces the old teal #245F73 theme. Font: Inter.
 5. Redesign mockups (dashboard, 3 layouts: A sidebar, B top nav, C guided journey) live in the claude.ai artifact https://claude.ai/artifact/T8zs4bcrnLEoPt7cn7t3jj. **User picked C — Guided journey** → implemented (see §8–§11).
 
 ## 15. Running in the browser
@@ -301,7 +316,7 @@ SRDS lives at `C:\Users\zunair\Downloads\SkillForge_AI_SRDS_Revised (2).pdf` (no
 
 ## 16. Backend (`skillforge-backend`)
 
-Status: **Phases 0–7 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 97 pytest tests (~3.3 min). **Startup:** the server answers in ~8 s; the AI models load in a background thread (~1 min, mostly importing PyTorch/spaCy) and AI endpoints answer 503 until then; `/api/health` → `models_status` off|loading|ready|failed. spaCy is imported only inside the loader (a top-level import in `skill_extractor.py` used to add ~19 s before the server could answer).
+Status: **Phases 0–7 done** (2026-11-29); **accounts Phase A1 done** (2026-12-01, see below). Python 3.14.2 venv, FastAPI + SQLAlchemy 2 (SQLite `skillforge.db`, tables via `create_all` on startup — no migrations: after a model change delete `skillforge.db` and re-seed), 113 pytest tests (~4–15 min). **Startup:** the server answers in ~8 s; the AI models load in a background thread (~1 min, mostly importing PyTorch/spaCy) and AI endpoints answer 503 until then; `/api/health` → `models_status` off|loading|ready|failed. spaCy is imported only inside the loader (a top-level import in `skill_extractor.py` used to add ~19 s before the server could answer).
 
 **app/**
 | File | Purpose |
@@ -311,7 +326,9 @@ Status: **Phases 0–7 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlc
 | `db.py` | engine (SQLite `PRAGMA foreign_keys=ON`), `SessionLocal`, `Base`, `init_db()`, `get_db()` |
 | `ids.py` | `new_id(prefix)` → `prefix_<12 hex>`, `utcnow()` |
 | `errors.py` | `not_found()`, `bad_request()`; handlers: validation → **400** plain string `detail`; unhandled → 500 generic |
-| `security.py` | `hash_token` (sha256), `get_session_token` (X-Session-Token or Bearer, regex 16–128 chars, else **401**), `get_owned_profile` (not owned/unknown → **404** "Profile not found.") |
+| `security.py` | `hash_token` (sha256), `get_session_token` (Bearer first, else X-Session-Token; regex 16–128 chars, else **401** "Please log in to continue."), `find_session` (expired → deleted, None), `get_current_account` (no live session → 401 "Your login has ended…"), `get_owned_profile` (profile not of the logged-in account → **404** "Profile not found."; **every module route must use it**) |
+| `passwords.py` | `hash_password` / `verify_password` (salted scrypt, stored `scrypt$n$r$p$salt$hash`), `DUMMY_HASH` (same timing for unknown emails) |
+| `services/auth_service.py` + `api/auth.py` + `schemas/auth.py` + `models/account.py` | Accounts (FR-02): `UserAccount` (email unique lower-case, password_hash, last_login_at), `AuthSession` (token_hash, expires_at); `profile.account_id` unique FK (one profile per account, cascade). Routes POST `/auth/register` (201, `{token, expires_at, account, profile_id}`; 400 plain validation msgs, 409 email taken), POST `/auth/login` (401 same msg for wrong email/password; 5 failures per email in 15 min → 429, in-memory), POST `/auth/logout`, GET `/auth/me` (`{account, profile_id}`, re-creates a deleted profile), DELETE `/auth/account`. Tokens `sf_auth_<random>`; remember-me 30 days else 24 h (settings `session_days_remember`, `session_hours`, `login_max_failures`, `login_window_minutes`). POST `/profiles` now only when the account has no profile (409) |
 | `models/` | `profile.py` (Profile, ProfileEducation, ProfileExperience, ProfileProject), `resume.py` (Resume, AtsResult), `skill.py` (Skill, SkillAlias, SkillPrerequisite, ProfileSkill), `role.py` (CareerRole, RoleSkill), `skill_gap.py` (SkillGapReport, SkillGapItem), `learning.py` (LearningResource, ResourceSkill, LearningPath, LearningStep, StepResource). Deleting a Profile cascades to everything. |
 | `schemas/` | `common.py` (`UtcDatetime` → ISO `...Z`, `OrmModel`), `profile.py` (ProfileOut — no token hash, ProfileIn, Education/Experience/ProjectOut, ProfileBundle, DeleteResult), `skill.py` (ProfileSkillOut/In, SkillsUpdate, `SKILL_CATEGORIES`), `role.py` (CareerRoleOut) |
 | `api/` | `profiles.py` (POST 201, GET, PUT, DELETE `/profiles`, GET/PUT `/profiles/{id}/skills`), `roles.py` (GET `/roles` + `required_skills_count` = number of role_skill rows), `resume.py` (POST `/profiles/{id}/resume` 201, POST + GET `/profiles/{id}/resume/analysis`; 503 via `get_analyzer` while models load), `skill_gap.py` (POST `/profiles/{id}/skill-gap` `{role_id}` → `SkillGapReportOut`, `response_model_exclude_none` so unknown `posting_frequency` is omitted; 404 unknown role; 503 while models load) |
@@ -333,7 +350,7 @@ Status: **Phases 0–7 done** (2026-11-29). Python 3.14.2 venv, FastAPI + SQLAlc
 
 **Seed data (`data/seed/`, drafted by Claude, team must review `REVIEW.md` before demos):** 156 skills / 495 aliases (15 everyday-word aliases such as spring, cv, rest removed in Phase 3) (10 categories; `case_sensitive: true` for Go, C, R, Swift), 5 roles = the frontend's role ids, titles and descriptions (14–15 skills each, required/preferred/bonus), 105 prerequisite links (no cycles), 125 free learning resources (2–4 for each of the 56 skills a role needs incl. prerequisites; URLs auto-checked 2026-11-29: 122 OK, 3 block scripts). Close tools are grouped as aliases of one skill (vite→Webpack, cypress→Playwright, keras→TensorFlow, github→Git, grafana→Prometheus, embeddings→Vector Databases…).
 
-**Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder and `LOAD_MODELS=false` before importing the app, recreates tables per test; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, `SEED_DIR`; fixtures `client`, `db`, `profile_id`, `seed_data` (session), `seeded` (upserts real seed files), `embedding_service`, `skill_dictionary`, `skill_extractor`, `analyzer`, `gap_service`, `seed_resources`, `learning_service` (session — real models, loaded once), `live_client` (client + seeded DB + all three model services on `app.state`); `FIXTURES` = sample resume folder.
+**Tests:** `tests/conftest.py` sets `DATABASE_URL`/`UPLOAD_DIR` to a temp folder and `LOAD_MODELS=false` before importing the app, recreates tables per test and adds two test accounts (`acc_test_a`/`acc_test_b` with live sessions for `TOKEN_A`/`TOKEN_B`, no usable password), resets the login limit; helpers `auth(token)`, `TOKEN_A`, `TOKEN_B`, `SEED_DIR`; fixtures `client`, `db`, `profile_id`, `seed_data` (session), `seeded` (upserts real seed files), `embedding_service`, `skill_dictionary`, `skill_extractor`, `analyzer`, `gap_service`, `seed_resources`, `learning_service` (session — real models, loaded once), `live_client` (client + seeded DB + all three model services on `app.state`); `FIXTURES` = sample resume folder.
 
 **Frontend follow-ups:** done in Phase 6 (`reloadProfileDetails` after analysis; `SkillGapItem.importance` includes `'bonus'`).
 
@@ -371,3 +388,6 @@ Add one line per change: `YYYY-MM-DD — what changed — files`.
 - 2026-11-29 — Example-data labelling everywhere (user request): stronger note wording ("This is example data. This part of SkillForge is currently being built…"), compact note in My journey's Best-fit careers card, "Top career fit (example)" stat label, "Example" tag in the top nav for Careers, Portfolio, Job market; `isUnbuiltModule()` in client.ts — `src/Components/Common/ExampleDataNote.tsx`, `src/Components/Layout/AppShell.tsx`, `src/Pages/DashboardPage.tsx`, `src/API_Client/client.ts`, `CLAUDE.md`
 - 2026-11-29 — Setup guide: section 2 now has Option A (ZIP file from Zunair: extract to Documents, folder Skill_forge, ZIP has no .venv/node_modules/db/.env) and Option B (git clone); section 7 explains updating from a new ZIP; 6 pages. Shareable ZIP built with `git archive --prefix=Skill_forge/` to `E:\SkillForge_AI.zip` (not in the repo) — `scripts/make_setup_guide.py`, `SkillForge AI/SETUP_GUIDE.pdf`, `CLAUDE.md`
 - 2026-11-29 — Fresh install from the shared ZIP verified on E: (all guide steps, 97 tests, frontend build/lint OK); test copy deleted; tip for a stuck pip: rerun with `--timeout 60 --retries 10` — `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-12-01 — **Accounts Phase A1 done (backend)**: email + password accounts, scrypt hashes, login sessions table, `/auth` register/login/logout/me/account, profiles owned by account (replaces anonymous session hash), wrong-password limit, 16 new tests (113 pass); dev DB deleted + re-seeded; README/HANDOFF/plan updated — `skillforge-backend/app/models/account.py`, `app/passwords.py`, `app/schemas/auth.py`, `app/services/auth_service.py`, `app/api/auth.py`, `app/security.py`, `app/models/profile.py`, `app/models/__init__.py`, `app/schemas/profile.py`, `app/services/profile_service.py`, `app/api/profiles.py`, `app/config.py`, `app/main.py`, `tests/conftest.py`, `tests/test_auth.py`, `tests/test_api_profiles.py`, `README.md`, `SkillForge AI/HANDOFF.md`, `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-12-01 — **Accounts Phase A2 done (frontend login)**: Log in / Sign up pages, login gate with return to the page, header account menu, landing buttons for logged-out visitors, "Upload your resume to see …" on result pages, Delete my account; login token replaces the anonymous session token (localStorage or sessionStorage), 401 ends the login in the app; pretend login in example-data mode — `src/API_Client/client.ts`, `src/API_Client/skillforgeApi.ts`, `src/API_Client/types.ts`, `src/context/ProfileContext.tsx`, `src/App.tsx`, `src/Components/Layout/AppShell.tsx`, `src/Components/Layout/AccountMenu.tsx`, `src/Components/Auth/AuthLayout.tsx`, `src/Components/Common/NeedsResume.tsx`, `src/utils/auth.ts`, `src/Pages/LoginPage.tsx`, `src/Pages/SignupPage.tsx`, `src/Pages/LandingPage.tsx`, `src/Pages/ProfilePage.tsx`, `src/Pages/DashboardPage.tsx`, `src/Pages/SkillGapPage.tsx`, `src/Pages/LearningPathPage.tsx`, `src/Pages/RecommendationsPage.tsx`, `src/Pages/PortfolioAdvisorPage.tsx`, `SkillForge AI/plan.md`, `CLAUDE.md`
+- 2026-12-01 — UI refresh planned (phases U1–U3 in plan.md): orange-600 accent, sidebar layout, separate landing page, guest-first accounts, CVPilot-style landing page — `SkillForge AI/plan.md`, `CLAUDE.md`
