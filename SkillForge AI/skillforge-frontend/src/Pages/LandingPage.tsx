@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { PageId } from '../Components/Layout/AppShell';
-import Photo, { LogoMark } from '../Components/UI/Photo';
+import Photo from '../Components/UI/Photo';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
+import { CareersPreview, GapsPreview, HeroPreview, PlanPreview, ResumePreview } from '../Components/Landing/Previews';
 import { buttonClass } from '../utils/ui';
 import { PHOTOS } from '../utils/photos';
 import { useProfile } from '../context/ProfileContext';
@@ -11,143 +12,253 @@ interface LandingPageProps {
   onNavigate: (page: PageId) => void;
 }
 
-const STEPS = [
-  { title: 'Upload your resume', text: 'We read it, give it a score out of 100 and list your skills. Fix anything we got wrong.' },
-  { title: 'Choose a career', text: 'Compare careers that suit your skills and interests, with a clear reason for each match.' },
-  { title: 'Close the gap', text: 'Learn the missing skills in the right order, then shape a portfolio that shows them off.' },
+// "Why you need SkillForge": the problem students face, and what SkillForge does about it.
+const REASONS = [
+  {
+    problem: 'Resumes are often screened by software before a person reads them.',
+    answer: 'We score your resume on the things those systems look for and tell you what to fix first.',
+  },
+  {
+    problem: 'Job posts list a long string of skills, and it’s hard to tell which ones you already have.',
+    answer: 'We compare your skills with a career and sort them into have, partly there and missing.',
+  },
+  {
+    problem: 'There are thousands of courses and no clear order to take them in.',
+    answer: 'Your learning plan puts the basics first and picks free resources for each skill.',
+  },
+  {
+    problem: 'Many students finish their degree without knowing which career suits them.',
+    answer: 'We match you to careers using your skills, background and interests, and explain why.',
+  },
 ];
 
-const FEATURES: Array<{ id: PageId; title: string; text: string }> = [
-  { id: 'resume', title: 'Resume check', text: 'A score out of 100 and what to fix first.' },
-  { id: 'recommendations', title: 'Career matches', text: 'Careers that fit you, and why.' },
-  { id: 'gaps', title: 'Skill gaps', text: 'What you have, what you partly have, what you need.' },
-  { id: 'learning', title: 'Learning plan', text: 'Basics first, with courses picked for each skill.' },
-  { id: 'portfolio', title: 'Portfolio tips', text: 'What to show and how to present it.' },
-  { id: 'market', title: 'Job market', text: 'Which roles and skills employers are hiring for.' },
+const STEPS = [
+  { title: 'Upload your resume', text: 'A PDF or Word file. We read it, score it and list your skills in under a minute.' },
+  { title: 'Check what we found', text: 'Keep, fix or remove the skills we picked out, and add any we missed.' },
+  { title: 'See your gaps', text: 'Pick a career and see which skills you have, which you partly have and which you need.' },
+  { title: 'Follow your plan', text: 'Learn the missing skills in the right order, then show them off in your portfolio.' },
+];
+
+// "How it works": one row per tool, with a small preview.
+const FEATURES: Array<{ page: PageId; title: string; text: string; points: string[]; preview: React.ReactNode }> = [
+  {
+    page: 'resume',
+    title: 'A resume check you can act on',
+    text: 'Get a score out of 100 based on five things hiring systems look at, with the changes that will help most listed first.',
+    points: ['Sections, contact details and layout', 'How easy it is to read', 'Skills and experience, with clear tips'],
+    preview: <ResumePreview />,
+  },
+  {
+    page: 'gaps',
+    title: 'Know exactly what’s missing',
+    text: 'Choose a career and we compare it with your skills. Close matches count as “partly there”, so you get credit for what you already know.',
+    points: ['Have, partly there and missing at a glance', 'The most important gaps first', 'Switch careers to compare'],
+    preview: <GapsPreview />,
+  },
+  {
+    page: 'learning',
+    title: 'A learning plan in the right order',
+    text: 'We add the basics you need first, put the skills in order and suggest free courses and guides checked for each one.',
+    points: ['Foundations before advanced skills', 'Free resources for every step', 'An estimate of how long it takes'],
+    preview: <PlanPreview />,
+  },
+  {
+    page: 'recommendations',
+    title: 'Careers that fit you, and why',
+    text: 'See which careers suit your skills and interests, what employers are asking for, and how to present your work in a portfolio.',
+    points: ['A clear reason for every match', 'Job market trends by role and skill', 'Portfolio tips for your field'],
+    preview: <CareersPreview />,
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Is SkillForge free?',
+    a: 'Yes. SkillForge is a university project and every part of it is free to use.',
+  },
+  {
+    q: 'Do I need to create an account?',
+    a: 'No. Click “Get started” and you can use everything straight away. If you want to keep your progress and come back later, or from another device, create a free account at any time. Everything you’ve done so far is kept.',
+  },
+  {
+    q: 'What happens to my resume file?',
+    a: 'We read the file to find your skills, education and experience, then delete it. Only the results are kept, and you can delete them, or your whole account, from the Skills page at any time.',
+  },
+  {
+    q: 'Which files can I upload?',
+    a: 'PDF or Word (.docx) files up to 5 MB. Scanned images of a resume can’t be read, so use the original file if you can.',
+  },
+  {
+    q: 'I don’t have a resume yet. Can I still use it?',
+    a: 'Yes. Add your skills by hand on the Skills page, and the skill gaps, careers and learning plan work the same way.',
+  },
+  {
+    q: 'How is my resume score worked out?',
+    a: 'We check five things: whether the usual sections are there, your contact details, the layout, how easy it is to read, and how clearly your skills and experience come across. Each counts for part of the score out of 100.',
+  },
+  {
+    q: 'Can I trust the results?',
+    a: 'Treat them as guidance. They’re based on your profile and the job data we have, and different employers look for different things. They can’t guarantee a job or an interview.',
+  },
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const { account, isGuest } = useProfile();
   const member = !!account && !isGuest;
-  // "Get started" opens the app straight away; a guest account is created there if needed (no sign-up first).
-  const start: PageId = 'dashboard';
+  const startLabel = account ? 'Continue my journey' : 'Get started';
+
+  const scrollToHow = () => document.getElementById('how-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-  <div className="flex flex-col gap-20 sm:gap-28">
-    {/* Hero */}
-    <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900">
-      <Photo photo={PHOTOS.forestFog} width={1800} eager decorative className="absolute inset-0 -z-10" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950/85 via-zinc-950/40 to-zinc-950/10" aria-hidden="true" />
-      <div className="flex min-h-[540px] flex-col justify-end px-6 pb-10 pt-24 sm:min-h-[620px] sm:px-12 sm:pb-14">
-        <h1 className="max-w-3xl text-[2.6rem] font-normal leading-[1.05] tracking-tight text-white sm:text-7xl">
-          Find your way into the career you want.
-        </h1>
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-6">
-          <p className="max-w-md text-base leading-relaxed text-zinc-200 sm:text-lg">
-            See the skills you have, the ones you’re missing, and a clear plan to close the gap.
+    <div className="flex flex-col gap-24 sm:gap-32">
+      {/* Hero */}
+      <section className="grid grid-cols-1 items-center gap-12 pt-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-10">
+        <div>
+          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-[13px] text-fg-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+            Free career guidance for students
           </p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={() => onNavigate(start)} className={buttonClass('inverse', 'lg', '!bg-white !text-zinc-900')}>
-              {account ? 'Continue my journey' : 'Get started'}
+          <h1 className="text-[2.6rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.25rem]">
+            Find your way into the career you want.
+          </h1>
+          <p className="mt-6 max-w-lg text-base leading-relaxed text-fg-muted sm:text-lg">
+            Check your resume, see the skills you have and the ones you’re missing, and get a clear plan to close the gap.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg')}>
+              {startLabel}
               <ArrowRight size={18} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => onNavigate(member ? 'resume' : 'login')} className={buttonClass('onPhoto', 'lg')}>
-              {member ? 'Check my resume' : 'Log in'}
+            <button type="button" onClick={scrollToHow} className={buttonClass('secondary', 'lg')}>
+              See how it works
             </button>
           </div>
+          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-fg-muted">
+            {['No sign-up needed', 'Your resume file is deleted after reading', 'Free to use'].map((t) => (
+              <li key={t} className="flex items-center gap-1.5">
+                <Check size={15} className="text-accent-text" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
-    </section>
+        <HeroPreview />
+      </section>
 
-    {/* Photo and text tiles */}
-    <section aria-label="Why SkillForge" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="h-64 overflow-hidden rounded-2xl lg:h-auto">
-        <Photo photo={PHOTOS.studying} width={800} />
-      </div>
-      <div className="flex flex-col justify-between gap-10 rounded-2xl bg-zinc-900 p-7 text-white">
-        <span className="text-4xl leading-none text-zinc-500" aria-hidden="true">“</span>
-        <p className="text-lg leading-snug">
-          Many students finish their degree without a clear picture of which skills employers actually want.
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={() => onNavigate('recommendations')}
-        className="group relative isolate h-64 overflow-hidden rounded-2xl text-left lg:h-auto lg:min-h-72"
-      >
-        <Photo photo={PHOTOS.crossroads} width={800} decorative className="absolute inset-0 -z-10 transition-transform duration-500 group-hover:scale-105" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950/80 to-transparent" aria-hidden="true" />
-        <div className="flex h-full flex-col justify-end p-6 text-white">
-          <p className="text-lg font-medium">Not sure which path to take?</p>
-          <p className="mt-1 inline-flex items-center gap-1 text-sm text-zinc-200">
-            Compare careers <ArrowUpRight size={15} aria-hidden="true" />
-          </p>
-        </div>
-      </button>
-      <div className="flex flex-col justify-between gap-10 rounded-2xl border border-line p-7">
+      {/* Why you need SkillForge */}
+      <section aria-labelledby="why-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
         <div>
-          <p className="text-2xl font-medium tracking-tight">Free, and no sign-up needed</p>
-          <p className="mt-2 text-sm text-fg-muted">Start with your resume. Create an account later if you want to keep your progress.</p>
+          <h2 id="why-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Why you need SkillForge</h2>
+          <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Finding your first job is hard enough without guessing what employers want.</p>
         </div>
-        <div className="flex items-end justify-between">
-          <button type="button" onClick={() => onNavigate('resume')} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
-            Upload resume <ArrowUpRight size={15} aria-hidden="true" />
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {REASONS.map((r) => (
+            <li key={r.problem} className="flex flex-col gap-4 rounded-2xl border border-line p-6">
+              <p className="text-lg leading-snug tracking-tight">{r.problem}</p>
+              <p className="mt-auto flex gap-2 text-sm text-fg-muted">
+                <ArrowRight size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
+                {r.answer}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Steps */}
+      <section aria-labelledby="steps-heading">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <h2 id="steps-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Four steps to a clear plan</h2>
+          <button type="button" onClick={() => onNavigate('dashboard')} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
+            Start with step one <ArrowUpRight size={15} aria-hidden="true" />
           </button>
-          <LogoMark className="h-9 w-9 text-fg" />
         </div>
-      </div>
-    </section>
+        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((s, i) => (
+            <li key={s.title} className="flex flex-col gap-6 rounded-2xl bg-soft p-6">
+              <span className="text-sm tabular-nums text-accent-text">0{i + 1}</span>
+              <div>
+                <h3 className="text-lg font-medium tracking-tight">{s.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-fg-muted">{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-    {/* How it works */}
-    <section aria-labelledby="how-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
-      <h2 id="how-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">How it works</h2>
-      <ol className="border-t border-line">
-        {STEPS.map((step, i) => (
-          <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-4 border-b border-line py-7 sm:grid-cols-[5rem_1fr_1.4fr]">
-            <span className="text-sm tabular-nums text-fg-subtle">0{i + 1}</span>
-            <h3 className="text-xl font-medium tracking-tight">{step.title}</h3>
-            <p className="col-start-2 text-[15px] leading-relaxed text-fg-muted sm:col-start-auto">{step.text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
+      {/* How it works */}
+      <section aria-labelledby="how-heading" className="scroll-mt-24">
+        <h2 id="how-heading" className="mb-4 text-3xl font-medium tracking-tight sm:text-4xl">How it works</h2>
+        <p className="mb-14 max-w-xl text-[15px] text-fg-muted">Each tool uses what the one before it found, so your results build on each other.</p>
+        <div className="flex flex-col gap-20">
+          {FEATURES.map((f, i) => (
+            <article key={f.title} className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+              <div className={i % 2 === 1 ? 'lg:order-2' : undefined}>
+                <h3 className="text-2xl font-medium tracking-tight sm:text-3xl">{f.title}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">{f.text}</p>
+                <ul className="mt-6 flex flex-col gap-2.5 text-sm">
+                  {f.points.map((p) => (
+                    <li key={p} className="flex items-start gap-2.5">
+                      <Check size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(f.page)}
+                  className="mt-7 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+                >
+                  Try it <ArrowUpRight size={15} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="rounded-3xl bg-soft p-6 sm:p-10">{f.preview}</div>
+            </article>
+          ))}
+        </div>
+      </section>
 
-    {/* Everything in one place */}
-    <section aria-labelledby="features-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
-      <div>
-        <h2 id="features-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Everything in one place</h2>
-        <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Six tools that work together, so each result builds on the last.</p>
-      </div>
-      <ul className="grid grid-cols-1 border-t border-line sm:grid-cols-2">
-        {FEATURES.map((f) => (
-          <li key={f.id} className="border-b border-line sm:odd:border-r sm:odd:pr-6 sm:even:pl-6">
-            <button type="button" onClick={() => onNavigate(f.id)} className="group flex w-full items-start justify-between gap-4 py-6 text-left">
-              <span>
-                <span className="block text-lg font-medium tracking-tight">{f.title}</span>
-                <span className="mt-1 block text-sm text-fg-muted">{f.text}</span>
-              </span>
-              <ArrowUpRight size={18} className="mt-1 shrink-0 text-fg-subtle transition-colors group-hover:text-fg" aria-hidden="true" />
+      {/* FAQ */}
+      <section aria-labelledby="faq-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
+        <div>
+          <h2 id="faq-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Questions</h2>
+          <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Short answers to what students ask us most.</p>
+        </div>
+        <div className="border-t border-line">
+          {FAQS.map((f) => (
+            <details key={f.q} className="group border-b border-line">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-[17px] font-medium tracking-tight [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <Plus size={18} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-45" aria-hidden="true" />
+              </summary>
+              <p className="-mt-1 max-w-2xl pb-6 text-[15px] leading-relaxed text-fg-muted">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* Closing call to action */}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900">
+        <Photo photo={PHOTOS.ridges} width={1800} decorative className="absolute inset-0 -z-10" />
+        <div className="absolute inset-0 -z-10 bg-zinc-950/55" aria-hidden="true" />
+        <div className="flex flex-col items-start gap-6 px-6 py-16 sm:px-12 sm:py-24">
+          <h2 className="max-w-xl text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">See the whole picture before you choose.</h2>
+          <p className="max-w-md text-base text-zinc-200">It takes about a minute to get your first results. No sign-up needed.</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg')}>
+              {startLabel}
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+            {!member && (
+              <button type="button" onClick={() => onNavigate('login')} className={buttonClass('onPhoto', 'lg')}>
+                Log in
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
 
-    {/* Closing call to action */}
-    <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900">
-      <Photo photo={PHOTOS.ridges} width={1800} decorative className="absolute inset-0 -z-10" />
-      <div className="absolute inset-0 -z-10 bg-zinc-950/55" aria-hidden="true" />
-      <div className="flex flex-col items-start gap-6 px-6 py-16 sm:px-12 sm:py-24">
-        <h2 className="max-w-xl text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">See the whole picture before you choose.</h2>
-        <button type="button" onClick={() => onNavigate(start)} className={buttonClass('inverse', 'lg', '!bg-white !text-zinc-900')}>
-          {account ? 'Continue my journey' : 'Get started'}
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
-      </div>
-    </section>
-
-    <DisclaimerBanner />
-  </div>
+      <DisclaimerBanner />
+    </div>
   );
 };
 
