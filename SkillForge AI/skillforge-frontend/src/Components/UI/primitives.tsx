@@ -77,7 +77,7 @@ export const ProgressBar: React.FC<{ value: number; label: string; className?: s
     aria-valuemax={100}
     className={cx('h-2 w-full overflow-hidden rounded-full bg-subtle', className)}
   >
-    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
   </div>
 );
 

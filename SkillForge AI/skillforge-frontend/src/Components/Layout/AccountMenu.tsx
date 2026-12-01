@@ -49,7 +49,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ account, onOpenProfile
         aria-haspopup="true"
         className="flex h-9 items-center gap-2 rounded-full pl-1 pr-2.5 text-sm font-medium hover:bg-subtle"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-[13px] text-primary-fg" aria-hidden="true">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-strong text-[13px] text-accent-fg" aria-hidden="true">
           {firstName.charAt(0).toUpperCase()}
         </span>
         <span className="hidden max-w-32 truncate sm:inline">{firstName}</span>

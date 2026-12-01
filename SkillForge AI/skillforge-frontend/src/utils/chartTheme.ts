@@ -12,7 +12,7 @@ export function themeColor(name: string, fallback: string): string {
 /** Series colours for charts, most prominent first. */
 export function chartSeriesColors(): string[] {
   return [
-    themeColor('--sf-chart-1', '#18181b'),
+    themeColor('--sf-chart-1', '#ea580c'),
     themeColor('--sf-chart-2', '#71717a'),
     themeColor('--sf-chart-3', '#a1a1aa'),
     themeColor('--sf-chart-4', '#3f3f46'),

@@ -31,7 +31,7 @@ export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
   const segments = summary
     ? [
         { label: 'You have', count: summary.matched_count, className: 'bg-primary' },
-        { label: 'Partly there', count: summary.partial_count, className: 'bg-warning' },
+        { label: 'Partly there', count: summary.partial_count, className: 'bg-warning-fill' },
         { label: 'Missing', count: summary.missing_count, className: 'bg-line-strong' },
       ]
     : [];

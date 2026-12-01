@@ -76,22 +76,70 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
 
   const flagged = skills.filter((s) => !s.confirmed_by_user).length;
 
+  // The selected file, ready to analyse (shared by the big upload box and the small re-upload button).
+  const fileRow = file && (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+      <FileText size={20} className="text-fg-muted" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{file.name}</p>
+        <p className="text-[13px] text-fg-muted">{formatSize(file.size)}</p>
+      </div>
+      <Button variant="ghost" size="sm" onClick={() => setFile(null)} aria-label="Remove file">
+        <X size={16} aria-hidden="true" />
+      </Button>
+      <Button onClick={() => runAnalysis(file)}>Analyse resume</Button>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-8">
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        className="sr-only"
+        id="resume-file"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          pickFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+
       <PageHeader
         eyebrow={stepLabel('resume')}
         title="Check your resume"
-        description="Upload your resume to get a score out of 100, tips to improve it, and a list of your skills."
+        description={
+          atsResult
+            ? 'Your resume score, tips to improve it, and the skills we found. Upload a new version any time to update them.'
+            : 'Upload your resume to get a score out of 100, tips to improve it, and a list of your skills.'
+        }
+        actions={
+          atsResult && !analyzing ? (
+            <Button variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>
+              <UploadCloud size={16} aria-hidden="true" />
+              Upload a new resume
+            </Button>
+          ) : undefined
+        }
       />
 
       {analyzing ? (
         <Card>
           <LoadingSpinner message="Analysing your resume" stageSteps={RESUME_ANALYSIS_STAGES} durationEstimateSeconds={mockMode ? 3 : 20} />
         </Card>
+      ) : atsResult ? (
+        /* Already analysed: only show the chosen file or a problem with it. */
+        (file || error) && (
+          <div className="flex flex-col gap-3">
+            {fileRow}
+            {error && <ErrorAlert title="Upload problem" message={error} />}
+          </div>
+        )
       ) : (
-        <div className={cx('grid grid-cols-1 gap-3', !atsResult && 'lg:grid-cols-[2fr_3fr]')}>
-        {/* First visit only: a photo with what the user will get, beside the upload area. */}
-        {!atsResult && (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[2fr_3fr]">
+          {/* First visit: a photo with what the user will get, beside the upload area. */}
           <div className="relative isolate min-h-64 overflow-hidden rounded-2xl bg-zinc-900">
             <Photo photo={PHOTOS.studying} width={900} decorative eager className="absolute inset-0 -z-10" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950/85 via-zinc-950/35 to-transparent" aria-hidden="true" />
@@ -104,68 +152,43 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
               </ul>
             </div>
           </div>
-        )}
-        <Card>
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              pickFile(e.dataTransfer.files[0]);
-            }}
-            className={cx(
-              'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors',
-              dragging ? 'border-primary bg-subtle' : 'border-line-strong'
-            )}
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-subtle">
-              <UploadCloud size={22} aria-hidden="true" />
-            </span>
-            <p className="text-base font-semibold">{atsResult ? 'Upload an updated resume' : 'Drop your resume here'}</p>
-            <p className="text-sm text-fg-muted">PDF or Word (.docx), up to 5 MB</p>
-            <input
-              ref={inputRef}
-              type="file"
-              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-              className="sr-only"
-              id="resume-file"
-              onChange={(e) => {
-                pickFile(e.target.files?.[0]);
-                e.target.value = '';
+          <Card>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
               }}
-            />
-            <div className="mt-1 flex flex-wrap justify-center gap-2">
-              <Button variant="secondary" onClick={() => inputRef.current?.click()}>
-                Choose file
-              </Button>
-              {mockMode && !file && (
-                <Button variant="ghost" onClick={trySample}>
-                  Try a sample resume
-                </Button>
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                pickFile(e.dataTransfer.files[0]);
+              }}
+              className={cx(
+                'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors',
+                dragging ? 'border-accent bg-accent-soft' : 'border-line-strong'
               )}
-            </div>
-          </div>
-
-          {file && (
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
-              <FileText size={20} className="text-fg-muted" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{file.name}</p>
-                <p className="text-[13px] text-fg-muted">{formatSize(file.size)}</p>
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent-text">
+                <UploadCloud size={22} aria-hidden="true" />
+              </span>
+              <p className="text-base font-semibold">Drop your resume here</p>
+              <p className="text-sm text-fg-muted">PDF or Word (.docx), up to 5 MB</p>
+              <div className="mt-1 flex flex-wrap justify-center gap-2">
+                <Button variant="secondary" onClick={() => inputRef.current?.click()}>
+                  Choose file
+                </Button>
+                {mockMode && !file && (
+                  <Button variant="ghost" onClick={trySample}>
+                    Try a sample resume
+                  </Button>
+                )}
               </div>
-              <Button variant="ghost" size="sm" onClick={() => setFile(null)} aria-label="Remove file">
-                <X size={16} aria-hidden="true" />
-              </Button>
-              <Button onClick={() => runAnalysis(file)}>Analyse resume</Button>
             </div>
-          )}
 
-          {error && <ErrorAlert className="mt-4" title="Upload problem" message={error} />}
-        </Card>
+            {fileRow && <div className="mt-4">{fileRow}</div>}
+            {error && <ErrorAlert className="mt-4" title="Upload problem" message={error} />}
+          </Card>
         </div>
       )}
 

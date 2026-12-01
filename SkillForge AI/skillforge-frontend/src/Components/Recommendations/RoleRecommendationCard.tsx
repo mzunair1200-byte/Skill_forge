@@ -44,7 +44,7 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
   }
 
   return (
-    <Card className={cx(isTarget && 'border-2 border-primary', className)}>
+    <Card className={cx(isTarget && 'border-2 border-accent', className)}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle text-sm font-semibold">

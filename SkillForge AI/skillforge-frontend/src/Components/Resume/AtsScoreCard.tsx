@@ -55,7 +55,7 @@ export const AtsScoreCard: React.FC<AtsScoreCardProps> = ({ result, className = 
           role="img"
           aria-label={`Resume score ${total_score} out of 100`}
           className="flex h-28 w-28 shrink-0 items-center justify-center rounded-full"
-          style={{ background: `conic-gradient(var(--sf-primary) ${total_score}%, var(--sf-subtle) 0)` }}
+          style={{ background: `conic-gradient(var(--sf-accent) ${total_score}%, var(--sf-subtle) 0)` }}
         >
           <div className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full bg-surface">
             <span className="text-3xl font-medium tracking-tight">{total_score}</span>

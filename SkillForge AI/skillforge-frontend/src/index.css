@@ -4,7 +4,7 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
- * Theme: zinc + white.
+ * Theme: zinc + white, with one warm accent (orange-600 #ea580c) for buttons, progress and highlights.
  * Components use the semantic colours below (bg-surface, text-fg, border-line, ...),
  * so light and dark mode only differ in these variables.
  */
@@ -25,15 +25,26 @@
   --sf-inverse-fg: #fafafa;
   --sf-inverse-muted: #d4d4d8;
 
+  /* Accent. Fills (bars, rings, journey) use --sf-accent. Buttons use --sf-accent-strong because white
+     text on orange-600 is only 3.6:1; orange-700 gives 5.2:1. --sf-accent-text is for small orange text. */
+  --sf-accent: #ea580c;
+  --sf-accent-strong: #c2410c;
+  --sf-accent-hover: #9a3412;
+  --sf-accent-fg: #ffffff;
+  --sf-accent-soft: #fff7ed;
+  --sf-accent-text: #c2410c;
+
   --sf-danger: #b91c1c;
   --sf-danger-soft: #fef2f2;
   --sf-warning: #b45309;
   --sf-warning-soft: #fffbeb;
+  /* "Partly there" bar fill: a soft amber, kept well apart from the orange accent. */
+  --sf-warning-fill: #fcd34d;
   --sf-success: #15803d;
   --sf-success-soft: #f0fdf4;
 
   /* Chart series, most prominent first */
-  --sf-chart-1: #18181b;
+  --sf-chart-1: #ea580c;
   --sf-chart-2: #71717a;
   --sf-chart-3: #a1a1aa;
   --sf-chart-4: #3f3f46;
@@ -57,14 +68,22 @@
   --sf-inverse-fg: #18181b;
   --sf-inverse-muted: #3f3f46;
 
+  --sf-accent: #fb923c;
+  --sf-accent-strong: #fb923c;
+  --sf-accent-hover: #fdba74;
+  --sf-accent-fg: #18181b;
+  --sf-accent-soft: rgb(251 146 60 / 0.12);
+  --sf-accent-text: #fb923c;
+
   --sf-danger: #f87171;
   --sf-danger-soft: rgb(248 113 113 / 0.12);
   --sf-warning: #fbbf24;
   --sf-warning-soft: rgb(251 191 36 / 0.12);
+  --sf-warning-fill: #fde68a;
   --sf-success: #4ade80;
   --sf-success-soft: rgb(74 222 128 / 0.12);
 
-  --sf-chart-1: #fafafa;
+  --sf-chart-1: #fb923c;
   --sf-chart-2: #a1a1aa;
   --sf-chart-3: #71717a;
   --sf-chart-4: #d4d4d8;
@@ -89,6 +108,13 @@
   --color-inverse: var(--sf-inverse);
   --color-inverse-fg: var(--sf-inverse-fg);
   --color-inverse-muted: var(--sf-inverse-muted);
+  --color-accent: var(--sf-accent);
+  --color-accent-strong: var(--sf-accent-strong);
+  --color-accent-hover: var(--sf-accent-hover);
+  --color-accent-fg: var(--sf-accent-fg);
+  --color-accent-soft: var(--sf-accent-soft);
+  --color-accent-text: var(--sf-accent-text);
+  --color-warning-fill: var(--sf-warning-fill);
   --color-danger: var(--sf-danger);
   --color-danger-soft: var(--sf-danger-soft);
   --color-warning: var(--sf-warning);
@@ -111,6 +137,6 @@
     @apply outline-2 outline-offset-2 outline-fg;
   }
   input[type='range'] {
-    accent-color: var(--sf-primary);
+    accent-color: var(--sf-accent);
   }
 }

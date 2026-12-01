@@ -16,6 +16,21 @@ import LoginPage from './Pages/LoginPage';
 import SignupPage from './Pages/SignupPage';
 import LoadingSpinner from './Components/Common/LoadingSpinner';
 
+// Browser tab title per page ("Skill gaps | SkillForge").
+const PAGE_TITLES: Record<PageId, string> = {
+  landing: 'SkillForge AI | Find and close your skill gaps',
+  dashboard: 'My journey | SkillForge',
+  resume: 'Resume | SkillForge',
+  profile: 'Skills | SkillForge',
+  gaps: 'Skill gaps | SkillForge',
+  recommendations: 'Careers | SkillForge',
+  learning: 'Learning plan | SkillForge',
+  portfolio: 'Portfolio | SkillForge',
+  market: 'Job market | SkillForge',
+  login: 'Log in | SkillForge',
+  signup: 'Sign up | SkillForge',
+};
+
 // Pages anyone can open. Every other page needs a login (FR-02).
 const PUBLIC_PAGES: PageId[] = ['landing', 'login', 'signup'];
 
@@ -58,6 +73,10 @@ function AppContent() {
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
+  }, [activePage]);
+
+  useEffect(() => {
+    document.title = PAGE_TITLES[activePage] ?? PAGE_TITLES.landing;
   }, [activePage]);
 
   // Opening Log in / Sign up while already logged in (e.g. a bookmark) goes to the journey instead.

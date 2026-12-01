@@ -30,7 +30,7 @@ export const JourneySteps: React.FC<JourneyStepsProps> = ({ done, current, onNav
               aria-hidden="true"
               className={cx(
                 'h-1 w-full rounded-full transition-colors',
-                isDone ? 'bg-primary' : isCurrent ? 'bg-fg-subtle' : 'bg-line'
+                isDone ? 'bg-accent' : isCurrent ? 'bg-fg-subtle' : 'bg-line'
               )}
             />
             <span className="flex w-full items-baseline gap-2">

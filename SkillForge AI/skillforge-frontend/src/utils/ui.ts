@@ -9,7 +9,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'inve
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-fg hover:bg-primary-hover',
+  /** Main action: the orange accent. */
+  primary: 'bg-accent-strong text-accent-fg hover:bg-accent-hover',
   secondary: 'border border-line-strong bg-surface text-fg hover:bg-subtle',
   ghost: 'text-fg-muted hover:bg-subtle hover:text-fg',
   danger: 'border border-danger/40 bg-surface text-danger hover:bg-danger-soft',
