@@ -9,8 +9,11 @@ Priority (only partial and missing skills):
   Importance = ALPHA * I_role + (1 - ALPHA) * F     (F = share of job postings; without postings Importance = I_role)
   Severity   = 1 for missing, 1 - sim for partial
   Priority score = Importance * Severity, banded high / medium / low by PRIORITY_HIGH / PRIORITY_MEDIUM.
-Market insights stay separate from the priority score (FR-29); until the Job Market module exists the report
-says market data was not used and lists none (FR-30).
+Job-post data (plan Phase E2): F comes from role_skill.posting_frequency, which `rebuild_market_stats` only sets
+when the role has >= MIN_ROLE_POSTS posts (FR-71); then market_data_used is true. Market insights stay separate
+from the priority score (FR-29): one line per gap skill seen in the role's posts, plus up to MAX_EXTRA_INSIGHTS
+skills common in the posts but not in the role profile (FR-28), labelled as observations. Without enough data
+the report says market data was not used and lists none (FR-30). Sample data is always called sample data.
 """
 
 import logging
@@ -23,7 +26,9 @@ from sqlalchemy.orm import Session
 
 from app.config import SCORING, ScoringConfig, get_settings
 from app.ids import new_id
-from app.models import CareerRole, Profile, RoleSkill, SkillGapItem, SkillGapReport
+from app.models import (
+    CareerRole, Profile, RoleMarketStat, RoleSkill, SkillGapItem, SkillGapReport, SkillMarketStat,
+)
 from app.nlp.skill_dictionary import SkillDictionary
 
 logger = logging.getLogger("skillforge")
@@ -51,6 +56,42 @@ class GapItem:
     priority_score: float
     priority: str
     posting_frequency: float | None
+
+
+@dataclass
+class MarketInsight:
+    skill_name: str
+    demand_level: str  # high | rising | moderate | low
+    growth_trend: str
+    note: str
+    frequency_percent: float
+    in_role_profile: bool
+
+
+@dataclass
+class MarketData:
+    """What the report's market numbers are based on (shown as a source line in the app)."""
+    role_post_count: int
+    sample_data: bool  # every post came from synthetic sample data
+    period_start: str | None
+    period_end: str | None
+
+
+def demand_level(frequency: float, change: float | None, config: ScoringConfig = SCORING) -> str:
+    if frequency >= config.DEMAND_HIGH:
+        return "high"
+    if change is not None and change >= config.TREND_RISING:
+        return "rising"
+    return "moderate" if frequency >= config.DEMAND_MODERATE else "low"
+
+
+def trend_text(change: float | None) -> str:
+    if change is None:
+        return "Not enough posts for a trend"
+    points = round(change * 100)
+    if abs(points) < 3:
+        return "Steady over 6 months"
+    return f"{'Up' if points > 0 else 'Down'} {abs(points)} points in 6 months"
 
 
 def priority_band(score: float, config: ScoringConfig) -> str:
@@ -143,11 +184,13 @@ class SkillGapService:
         matched = sum(i.status == "matched" for i in items)
         partial = sum(i.status == "partial" for i in items)
         total = len(items)
+        stat = db.get(RoleMarketStat, role_id)
         report = SkillGapReport(
             report_id=new_id("rep"),
             profile_id=profile.profile_id,
             role_id=role_id,
-            market_data_used=False,  # FR-30: no job-posting data until the Job Market module exists
+            # FR-30 / FR-71: job-post data counts only when the role has enough posts
+            market_data_used=stat is not None and stat.post_count >= self.config.MIN_ROLE_POSTS,
             config_version=get_settings().config_version,
             total_required=total,
             matched_count=matched,
@@ -164,6 +207,58 @@ class SkillGapService:
         logger.info("Skill gap %s for %s: %.0f%% match in %.2fs", report.report_id, role_id,
                     report.match_percentage, time.perf_counter() - started)
         return report
+
+    def market_context(
+        self, db: Session, report: SkillGapReport, profile: Profile
+    ) -> tuple[list[MarketInsight], MarketData | None]:
+        """Insights (FR-27..30) and the data behind them, from the current statistics. Empty without enough data."""
+        stat = db.get(RoleMarketStat, report.role_id)
+        if not report.market_data_used or stat is None:
+            return [], None
+        stats = {s.skill_id: s for s in db.scalars(select(SkillMarketStat).where(SkillMarketStat.role_id == report.role_id))}
+        sample = "sample " if stat.synthetic_only else ""
+        role_title = report.role.title
+        user_has = {u.skill_id for u in self.user_skills(profile)}
+
+        def insight(s: SkillMarketStat, name: str, in_profile: bool) -> MarketInsight:
+            change = (
+                s.recent_frequency - s.previous_frequency
+                if s.recent_frequency is not None and s.previous_frequency is not None else None
+            )
+            if in_profile:
+                note = f"Asked for in {s.post_count} of {stat.post_count} {sample}job posts for {role_title}."
+            else:
+                note = (f"Not on the {role_title} skill list, but asked for in {s.post_count} of "
+                        f"{stat.post_count} {sample}job posts. An observation, not a requirement.")
+            return MarketInsight(
+                skill_name=name,
+                demand_level=demand_level(s.frequency, change, self.config),
+                growth_trend=trend_text(change),
+                note=note,
+                frequency_percent=round(s.frequency * 100),
+                in_role_profile=in_profile,
+            )
+
+        insights = [
+            insight(stats[i.skill_id], i.skill_name, True)
+            for i in report.items
+            if i.status != "matched" and i.skill_id in stats
+        ]
+        extras = sorted(
+            (s for s in stats.values()
+             if not s.in_role_profile and s.skill_id not in user_has and s.frequency >= self.config.EXTRA_INSIGHT_MIN_FREQ),
+            key=lambda s: -s.frequency,
+        )[: self.config.MAX_EXTRA_INSIGHTS]
+        for s in extras:
+            skill = self.dictionary.get(s.skill_id)
+            insights.append(insight(s, skill.name if skill else s.skill_id, False))
+        info = MarketData(
+            role_post_count=stat.post_count,
+            sample_data=stat.synthetic_only,
+            period_start=stat.period_start.isoformat() if stat.period_start else None,
+            period_end=stat.period_end.isoformat() if stat.period_end else None,
+        )
+        return insights, info
 
     @staticmethod
     def latest_report(db: Session, profile_id: str, role_id: str) -> SkillGapReport | None:

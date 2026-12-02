@@ -213,6 +213,17 @@ export interface MarketInsight {
   growth_trend: string; // e.g. "+24% YoY"
   note: string;
   frequency_percent: number;
+  /** false = common in the role's posts but not on its skill list (FR-28): an observation, not a requirement. */
+  in_role_profile?: boolean;
+}
+
+/** What a skill gap report's market numbers are based on (plan Phase E2). */
+export interface MarketDataInfo {
+  role_post_count: number;
+  /** true = synthetic sample job data made for testing (always say so in the UI). */
+  sample_data: boolean;
+  period_start?: string;
+  period_end?: string;
 }
 
 export interface SkillGapReport {
@@ -232,6 +243,7 @@ export interface SkillGapReport {
   };
   items: SkillGapItem[];
   market_insights?: MarketInsight[]; // Kept separate per FR-29
+  market_data?: MarketDataInfo; // present when market_data_used
 }
 
 // ==========================================

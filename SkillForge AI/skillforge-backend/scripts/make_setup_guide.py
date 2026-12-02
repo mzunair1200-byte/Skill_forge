@@ -201,7 +201,12 @@ def build() -> None:
               p("Expected output (it creates <b>skillforge.db</b> with the skill dictionary, careers and learning "
                 "resources):", "small"),
               code("Seeded 156 skills, 495 aliases, 105 prerequisite links, 5 roles (74 role skills),\n"
-                   "125 resources (145 resource-skill links).")]
+                   "125 resources (145 resource-skill links)."),
+              p("3.5 Load the sample job posts", "h2"),
+              code(".\\.venv\\Scripts\\python.exe scripts\\load_job_posts.py"),
+              p("Takes about 2 minutes. These are <b>sample (synthetic) job posts made for testing</b>, not real "
+                "adverts. The skill gap uses them to rank your missing skills. It ends with a summary like "
+                "<b>stored: 955</b>, <b>mapped to a role: 460</b> and the note that this is sample data.", "small")]
 
     # 4. Start backend
     story += [p("4. Start the backend", "h1"),
@@ -290,10 +295,11 @@ def build() -> None:
                    "cd \"SkillForge AI\\skillforge-backend\"\n"
                    ".\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt\n"
                    ".\\.venv\\Scripts\\python.exe scripts\\seed_db.py\n"
+                   ".\\.venv\\Scripts\\python.exe scripts\\load_job_posts.py\n"
                    "cd ..\\skillforge-frontend\n"
                    "npm install"),
               p("If a pull changes the database tables and the server shows errors, delete "
-                "<b>skillforge-backend\\skillforge.db</b> and run <b>seed_db.py</b> again (your test profiles are "
+                "<b>skillforge-backend\\skillforge.db</b> and run <b>seed_db.py</b> and <b>load_job_posts.py</b> again (your test profiles are "
                 "lost, which is fine).", "small")]
 
     # 8. Tests

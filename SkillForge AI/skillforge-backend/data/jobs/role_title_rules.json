@@ -1,0 +1,15 @@
+{
+ "about": "Maps a job post title to a SkillForge career role. Rules are tried in order; the first whose pattern (case-insensitive regular expression) matches the title wins. A post that matches no rule, or whose role is not in the database yet, is stored with role_id null and counted as unmapped. Roles marked 'planned' arrive in plan Phase E4.",
+ "rules": [
+  {"role_id": "role_fullstack_ai", "pattern": "full[- ]?stack.*\\bai\\b|\\bai application|generative ai|\\bai software engineer"},
+  {"role_id": "role_ml_engineer", "pattern": "machine learning|\\bml engineer|deep learning|\\bai/ml\\b|computer vision"},
+  {"role_id": "role_data_scientist", "pattern": "data scien"},
+  {"role_id": "role_data_engineer", "planned": true, "pattern": "data engineer|big data|\\betl developer|analytics engineer|data pipeline"},
+  {"role_id": "role_data_analyst", "planned": true, "pattern": "data analyst|business intelligence|\\bbi analyst|reporting analyst"},
+  {"role_id": "role_cybersecurity_analyst", "planned": true, "pattern": "security|\\bsoc analyst"},
+  {"role_id": "role_cloud_devops", "pattern": "devops|cloud engineer|platform engineer|site reliability|\\bsre\\b"},
+  {"role_id": "role_mobile_developer", "planned": true, "pattern": "mobile|flutter|android|\\bios\\b|react native"},
+  {"role_id": "role_frontend_architect", "pattern": "front[- ]?end|react developer|\\bui engineer"},
+  {"role_id": "role_backend_engineer", "planned": true, "pattern": "back[- ]?end|node\\.js developer|\\bapi developer"}
+ ]
+}

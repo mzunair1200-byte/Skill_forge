@@ -81,6 +81,16 @@ class ScoringConfig:
     PRIORITY_HIGH: float = 0.6
     PRIORITY_MEDIUM: float = 0.3
 
+    # Job-post data (plan Phase E2, FR-59..61, FR-71)
+    MIN_ROLE_POSTS: int = 30  # fewer posts for a role -> its posting frequencies are not used (left null)
+    TREND_WINDOW_DAYS: int = 182  # "last 6 months" vs "the 6 months before", counted back from the newest post
+    DEMAND_HIGH: float = 0.60  # share of the role's posts -> "high demand"
+    DEMAND_MODERATE: float = 0.30  # -> "moderate"; below -> "low"
+    TREND_RISING: float = 0.08  # +8 percentage points or more between the two windows -> "rising"
+    TREND_MIN_WINDOW_POSTS: int = 15  # each window needs this many posts before a trend is reported
+    MAX_EXTRA_INSIGHTS: int = 5  # FR-28: skills common in the role's posts but not in the role profile
+    EXTRA_INSIGHT_MIN_FREQ: float = 0.15
+
     # Learning Path Generator (Algorithms 5.4-5.5)
     RELEVANCE_WEIGHTS: tuple[float, float, float] = (0.4, 0.3, 0.3)
     RELEVANCE_THRESHOLD: float = 0.65

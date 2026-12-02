@@ -24,7 +24,9 @@ All in `skillforge-backend/app/config.py` (`ScoringConfig`). The SRDS (p. 81) le
 | `T_SKILL_MATCH` / `T_FLAG_MIN` | 0.80 / 0.55 | "Postgres DB" → PostgreSQL 0.89, "Neural nets" → Deep Learning 0.91, "Cooking" dropped 0.38 | Precision/recall of extracted skills (ER-08) |
 | `RELEVANCE_THRESHOLD` | 0.65 | Tagged resources median 0.83 (p10 0.72); others median 0.35 (p90 0.54) | Resource relevance vs manual judgement (ER-09) |
 | `ATS_WEIGHTS`, `ATS_LOW_SCORE` | plan values | Strong sample 100, weak sample 15 | Scores on real (anonymised, consented) resumes |
-| `ALPHA` | 0.6 | not used yet (no job-posting data) | Once the Job Market module provides `posting_frequency` |
+| `ALPHA` | 0.6 | used since Phase E2 with the **sample** job posts (92 per role) | Re-check once a real dataset replaces the sample data |
+| `MIN_ROLE_POSTS` | 30 | sample data has 92 posts per role | With real data: is 30 enough for stable frequencies? |
+| `DEMAND_HIGH` / `DEMAND_MODERATE` / `TREND_RISING` | 0.60 / 0.30 / +8 points | chosen for the sample data | Compare with how people read "high demand" |
 | Week estimates (`HOURS_PER_WEEK` = 8) | sums the hours of every kept resource | ML Engineer plan = 44 weeks: generous | Consider counting only the top resource per step |
 
 ## 3. Evaluation still to do
@@ -36,10 +38,12 @@ All in `skillforge-backend/app/config.py` (`ScoringConfig`). The SRDS (p. 81) le
 
 ## 4. Modules not built yet
 
-Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics (+ data pipeline, which will provide `posting_frequency` and market insights for the skill gap). Their pages already exist in the frontend with example data. To switch a module to the server when its backend exists, add it to `VITE_LIVE_MODULES` in the frontend `.env`.
+Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics. (The job-post data for the skill gap exists since Phase E2 as **sample data**: see below.) Their pages already exist in the frontend with example data. To switch a module to the server when its backend exists, add it to `VITE_LIVE_MODULES` in the frontend `.env`.
 
 ## 5. Known limitations
 
+- **The job-post data is SYNTHETIC sample data** (`data/jobs/sample_job_posts.json`, 974 posts written by `scripts/make_sample_job_posts.py`, made-up companies). Skill-gap priorities and "what employers are asking for" use it, and the app labels it "sample job posts". It is **not evidence about the real job market**: say so in the report and the demo. Before the final evaluation, replace it with a real public dataset (check the licence; convert to the format in `data/jobs/README.md`; `type: "dataset"`). No code change is needed.
+- 460 of the sample posts belong to the 5 roles planned for Phase E4; they are stored without a role until those roles exist (`load_job_posts.py --remap`).
 - **The AI features need about a minute after startup** (importing PyTorch / sentence-transformers). The server itself answers in about 8 s (models load in the background, vectors are cached in `storage/cache/`); until the models are ready, resume analysis, skill gaps and learning plans answer "still starting up".
 - **No database migrations** (SQLite + `create_all`). Add Alembic before switching to PostgreSQL.
 - **Parsing is heuristic.** Education, experience and projects parsing works on common layouts; unusual layouts may miss entries (users can still add skills by hand).

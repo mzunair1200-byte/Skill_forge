@@ -89,8 +89,12 @@ export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
             </Card>
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <SkillGapTable items={skillGapReport.items} />
-              <MarketInsightsPanel insights={skillGapReport.market_insights} marketDataUsed={skillGapReport.market_data_used} />
+              <SkillGapTable items={skillGapReport.items} sampleData={skillGapReport.market_data?.sample_data ?? false} />
+              <MarketInsightsPanel
+                insights={skillGapReport.market_insights}
+                marketDataUsed={skillGapReport.market_data_used}
+                marketData={skillGapReport.market_data}
+              />
             </div>
 
             <StepFooter

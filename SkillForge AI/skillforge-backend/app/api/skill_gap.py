@@ -32,4 +32,5 @@ def create_skill_gap_report(
         report = service.create_report(db, profile, body.role_id)
     except RoleNotFound as exc:
         raise HTTPException(status_code=404, detail="Career not found. Please choose a career from the list.") from exc
-    return SkillGapReportOut.from_report(report)
+    insights, market_data = service.market_context(db, report, profile)
+    return SkillGapReportOut.from_report(report, insights, market_data)

@@ -46,7 +46,15 @@ Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 156 skills with 4
 
 **Before any demo, a person must work through `data/seed/REVIEW.md`** (every resource link and a few data decisions).
 
-There are no database migrations yet: after changing a table definition, delete `skillforge.db` and seed again.
+There are no database migrations yet: after changing a table definition, delete `skillforge.db` and seed again (then load the job posts again too).
+
+### 3b. Load the sample job posts
+
+```powershell
+.\.venv\Scripts\python.exe scripts\load_job_posts.py
+```
+
+Loads `data/jobs/sample_job_posts.json` (974 **synthetic** posts written for testing, not real adverts; see `data/jobs/README.md`), maps titles to roles, finds skills with the resume extractor and builds the per-role statistics the Skill Gap Analyzer uses (`posting_frequency`, market insights). Takes about 2 minutes (it loads the NLP models) and prints a data-quality summary. Safe to run again. The server does not need a restart. Without this step the skill gap still works on role requirements only (`market_data_used: false`).
 
 ## 4. Run
 
@@ -113,6 +121,10 @@ The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). 
 | `T_SKILL_MATCH` / `T_FLAG_MIN` | 0.80 / 0.55 (map / flag for review / drop an unknown resume term) | Skill extraction |
 | `T_PARTIAL` | **0.55** (calibrated; plan started at 0.65) | Skill gap: "partly there" |
 | `ALPHA` | 0.6 (role importance vs job-post frequency, when posting data exists) | Skill gap |
+| `MIN_ROLE_POSTS` | 30 (fewer posts for a role → its frequencies are not used) | Job-post data (FR-71) |
+| `TREND_WINDOW_DAYS` / `TREND_MIN_WINDOW_POSTS` | 182 / 15 (last 6 months vs the 6 before; each needs 15 posts) | Market insights trend |
+| `DEMAND_HIGH` / `DEMAND_MODERATE` / `TREND_RISING` | 0.60 / 0.30 / +0.08 | Market insights demand label |
+| `MAX_EXTRA_INSIGHTS` / `EXTRA_INSIGHT_MIN_FREQ` | 5 / 0.15 | Skills common in posts but not on the role list (FR-28) |
 | `IMPORTANCE_SCALE` | required 1.0, preferred 0.6, bonus 0.3 | Skill gap |
 | `PRIORITY_HIGH` / `PRIORITY_MEDIUM` | 0.6 / 0.3 | Skill gap priority bands |
 | `RELEVANCE_WEIGHTS` | covered 0.4, text 0.3, topics 0.3 | Learning resources |
@@ -144,7 +156,7 @@ Base path `/api`. **Accounts (FR-02):** start as a guest (`/auth/guest`, no emai
 | POST | `/profiles/{id}/resume` | multipart field `file` (PDF/DOCX ≤ 5 MB) | `{resume_id, message, file_name}` (201). 415 wrong/fake type, 413 too big, 422 damaged or password-protected |
 | POST | `/profiles/{id}/resume/analysis` | — | `{ats_result, extracted_skills, stages}`; `extracted_skills` is the profile's **full** skill list after merging; `stages` = the real steps `[{key, label, ms, detail}]` (read, sections, extract, match, score, save) with real numbers, played back by the Resume page. Skills the resume says are unknown or only planned ("no experience with Java", "currently learning Docker") are left out. 422 if too little readable text. File and raw text deleted afterwards (NFR-S04/S09) |
 | GET | `/profiles/{id}/resume/analysis` | — | latest `AtsResult`, 404 if none |
-| POST | `/profiles/{id}/skill-gap` | `{role_id}` | `SkillGapReport`; uses confirmed skills only; 404 unknown role |
+| POST | `/profiles/{id}/skill-gap` | `{role_id}` | `SkillGapReport`; uses confirmed skills only; 404 unknown role. With enough job posts for the role (`MIN_ROLE_POSTS`): `market_data_used: true`, items get `posting_frequency`, `market_insights` = one line per gap skill seen in the posts + up to 5 `in_role_profile: false` observations (FR-28), `market_data: {role_post_count, sample_data, period_start, period_end}` (`sample_data` true = synthetic sample posts, always labelled so) |
 | POST | `/profiles/{id}/learning-path` | `{role_id}` | `LearningPath`; reuses the latest gap report unless the skills changed since; 404 unknown role |
 
 Typical times on the development laptop: resume analysis 0.6–1.1 s (limit 30 s, NFR-P03), skill gap 0.4 s (limit 10 s, NFR-P04), learning path 0.6 s (limit 15 s, NFR-P06).
@@ -167,9 +179,11 @@ app/
     auth_service.py    sign up, log in (+ wrong-password limit), log out, delete account
     profile_service.py
     resume_analyzer/   validator, text_extractor, sections, ats_scorer, entries, service
-    skill_gap_service.py
+    skill_gap_service.py   Algorithm 5.2 + market insights
+    market/job_data.py read/validate job-post files, map titles to roles, find skills, rebuild statistics
     learning_path/     sequencer, relevance_scorer, service
 data/seed/           skills, roles, prerequisites, resources (+ REVIEW.md)
-scripts/             check_models.py, seed_db.py, make_sample_resumes.py
+data/jobs/           sample_job_posts.json (SYNTHETIC), role_title_rules.json, README.md
+scripts/             check_models.py, seed_db.py, load_job_posts.py, make_sample_job_posts.py, make_sample_resumes.py
 tests/               pytest suite + fixtures/resumes (fictional)
 ```

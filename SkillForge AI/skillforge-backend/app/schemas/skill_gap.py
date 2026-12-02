@@ -32,6 +32,15 @@ class MarketInsightOut(BaseModel):
     growth_trend: str
     note: str
     frequency_percent: float
+    in_role_profile: bool = True  # False = FR-28 observation: common in posts but not on the role's skill list
+
+
+class MarketDataOut(BaseModel):
+    """What the market numbers are based on (plan E2/E3 source line)."""
+    role_post_count: int
+    sample_data: bool  # True = synthetic sample job data (always say so in the app)
+    period_start: str | None = None
+    period_end: str | None = None
 
 
 class GapSummary(BaseModel):
@@ -53,9 +62,10 @@ class SkillGapReportOut(BaseModel):
     summary: GapSummary
     items: list[SkillGapItemOut]
     market_insights: list[MarketInsightOut] = []
+    market_data: MarketDataOut | None = None
 
     @classmethod
-    def from_report(cls, report) -> "SkillGapReportOut":
+    def from_report(cls, report, insights=(), market_data=None) -> "SkillGapReportOut":
         return cls(
             report_id=report.report_id,
             profile_id=report.profile_id,
@@ -80,5 +90,6 @@ class SkillGapReportOut(BaseModel):
                 )
                 for i in report.items
             ],
-            market_insights=[],
+            market_insights=[MarketInsightOut(**vars(m)) for m in insights],
+            market_data=MarketDataOut(**vars(market_data)) if market_data else None,
         )

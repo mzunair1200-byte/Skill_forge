@@ -6,6 +6,8 @@ import { GAP_STATUS, PRIORITY, pct } from '../../utils/labels';
 
 interface SkillGapTableProps {
   items: SkillGapItem[];
+  /** The posting frequencies come from sample (synthetic) job data: say so. */
+  sampleData?: boolean;
   className?: string;
 }
 
@@ -21,7 +23,7 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
 const STATUS_ORDER: Record<SkillGapStatus, number> = { missing: 0, partial: 1, matched: 2 };
 
 /** Required skills for the role, most important gaps first. */
-export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, className = '' }) => {
+export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData = false, className = '' }) => {
   const [filter, setFilter] = useState<Filter>('all');
 
   const counts = useMemo(() => {
@@ -88,7 +90,7 @@ export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, className =
                       ? `Covered by ${item.matched_with_skill}`
                       : 'On your profile'
                     : item.posting_frequency !== undefined
-                    ? `In ${pct(item.posting_frequency)}% of job posts for this role`
+                    ? `In ${pct(item.posting_frequency)}% of ${sampleData ? 'sample ' : ''}job posts for this role`
                     : 'Not on your profile yet'}
                 </td>
                 <td className="px-5 py-3.5 text-right sm:px-6">

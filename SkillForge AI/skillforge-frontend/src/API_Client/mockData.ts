@@ -268,6 +268,7 @@ export const MOCK_SKILL_GAP_REPORT: SkillGapReport = {
   role_title: 'Full-Stack AI Engineer',
   created_at: new Date().toISOString(),
   market_data_used: true,
+  market_data: { role_post_count: 92, sample_data: true, period_start: '2025-12-06', period_end: '2026-11-18' },
   config_version: '2026.1-standard',
   summary: {
     total_required: 12,
