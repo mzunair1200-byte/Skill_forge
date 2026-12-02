@@ -1,0 +1,7 @@
+# Binary files: never change line endings
+*.pdf binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.docx binary
+*.zip binary
