@@ -22,6 +22,9 @@ class Profile(Base):
     academic_background: Mapped[str] = mapped_column(Text, default="")
     career_goal: Mapped[str] = mapped_column(String(200), default="")
     interests: Mapped[list[str]] = mapped_column(JSON, default=list)
+    # Phase E4 (team document, Career Recommendation inputs). "" = not given.
+    experience_level: Mapped[str] = mapped_column(String(20), default="")  # student|fresh_graduate|1_3_years|3_plus_years
+    preferred_industry: Mapped[str] = mapped_column(String(100), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -35,6 +38,7 @@ class Profile(Base):
     resumes: Mapped[list["Resume"]] = relationship(back_populates="profile", **_CHILD)  # noqa: F821
     gap_reports: Mapped[list["SkillGapReport"]] = relationship(**_CHILD)  # noqa: F821
     learning_paths: Mapped[list["LearningPath"]] = relationship(**_CHILD)  # noqa: F821
+    recommendation_runs: Mapped[list["RecommendationRun"]] = relationship(**_CHILD)  # noqa: F821
 
 
 class ProfileEducation(Base):

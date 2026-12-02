@@ -17,7 +17,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, learning_path, profiles, resume, roles, skill_gap
+from app.api import auth, learning_path, profiles, recommendations, resume, roles, skill_gap
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.errors import register_error_handlers
@@ -41,6 +41,7 @@ def load_models(app: FastAPI) -> None:
     from app.services.resume_analyzer.service import ResumeAnalyzerService
     from app.services.learning_path.service import LearningPathService, load_resources
     from app.services.skill_gap_service import SkillGapService
+    from app.services.recommendation_service import RecommendationService
 
     with SessionLocal() as db:
         dictionary = SkillDictionary.from_db(db)
@@ -56,6 +57,7 @@ def load_models(app: FastAPI) -> None:
     with SessionLocal() as db:
         resources = load_resources(db)
     app.state.learning_path_service = LearningPathService(dictionary, service, resources, app.state.skill_gap_service)
+    app.state.recommendation_service = RecommendationService(service, app.state.skill_gap_service)
     app.state.models_loaded = True
     logger.info("Models ready: %d skills in the dictionary", len(dictionary))
 
@@ -82,6 +84,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.resume_analyzer = None
     app.state.skill_gap_service = None
     app.state.learning_path_service = None
+    app.state.recommendation_service = None
     if settings.load_models:
         app.state.models_status = "loading"
         threading.Thread(target=_load_models_in_background, args=(app,), name="load-models", daemon=True).start()
@@ -107,6 +110,7 @@ app.include_router(roles.router, prefix="/api")
 app.include_router(resume.router, prefix="/api")
 app.include_router(skill_gap.router, prefix="/api")
 app.include_router(learning_path.router, prefix="/api")
+app.include_router(recommendations.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["health"])

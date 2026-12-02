@@ -27,7 +27,7 @@ def test_seed_loads_twice_without_duplicates(db, seed_data):
              (Skill, SkillAlias, SkillPrerequisite, CareerRole, RoleSkill, LearningResource, ResourceSkill)}
     assert totals == again
     assert first.skills == second.skills == totals["Skill"] >= 150
-    assert totals["CareerRole"] == 5
+    assert totals["CareerRole"] == 10
     assert second.stale == {}
 
 

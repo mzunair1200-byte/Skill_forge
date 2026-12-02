@@ -8,6 +8,7 @@ from app.models.role import CareerRole, RoleSkill
 from app.models.skill_gap import SkillGapItem, SkillGapReport
 from app.models.learning import LearningPath, LearningResource, LearningStep, ResourceSkill, StepResource
 from app.models.market import DataSource, JobPosting, RoleMarketStat, SkillMarketStat
+from app.models.recommendation import CareerRecommendation, RecommendationRun
 
 __all__ = [
     "UserAccount",
@@ -35,4 +36,6 @@ __all__ = [
     "JobPosting",
     "RoleMarketStat",
     "SkillMarketStat",
+    "RecommendationRun",
+    "CareerRecommendation",
 ]

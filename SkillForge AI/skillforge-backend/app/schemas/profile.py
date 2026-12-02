@@ -16,6 +16,8 @@ class ProfileOut(OrmModel):
     academic_background: str
     career_goal: str
     interests: list[str]
+    experience_level: str = ""
+    preferred_industry: str = ""
     created_at: UtcDatetime
     updated_at: UtcDatetime
 
@@ -28,6 +30,9 @@ class ProfileIn(BaseModel):
     academic_background: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
     career_goal: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] | None = None
     interests: list[Interest] | None = Field(default=None, max_length=20)
+    # Phase E4: career recommendation inputs ("" clears them)
+    experience_level: Literal["", "student", "fresh_graduate", "1_3_years", "3_plus_years"] | None = None
+    preferred_industry: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
 
 
 class EducationOut(OrmModel):

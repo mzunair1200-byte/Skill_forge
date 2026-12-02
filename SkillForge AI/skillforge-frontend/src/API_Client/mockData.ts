@@ -259,6 +259,42 @@ export const MOCK_CAREER_ROLES: CareerRole[] = [
     description: 'Architects enterprise web applications focusing on performance, accessibility, state management, and modern component design systems.',
     required_skills_count: 10,
   },
+  // Phase E4: the 5 roles added to the backend seed data (same ids, titles and descriptions).
+  {
+    role_id: 'role_backend_engineer',
+    title: 'Backend Engineer',
+    category: 'Software Engineering',
+    description: 'Designs and builds the server side of applications: APIs, databases, background jobs and the services they run on.',
+    required_skills_count: 14,
+  },
+  {
+    role_id: 'role_mobile_developer',
+    title: 'Mobile App Developer',
+    category: 'Mobile Development',
+    description: 'Builds apps for Android and iOS phones, from screens and navigation to APIs, offline storage and app store releases.',
+    required_skills_count: 12,
+  },
+  {
+    role_id: 'role_data_analyst',
+    title: 'Data Analyst',
+    category: 'Data & Analytics',
+    description: 'Turns business data into reports, dashboards and clear answers that help managers decide what to do next.',
+    required_skills_count: 12,
+  },
+  {
+    role_id: 'role_cybersecurity_analyst',
+    title: 'Cybersecurity Analyst',
+    category: 'Security',
+    description: 'Protects an organisation’s systems and data: watches for attacks, investigates incidents, and finds and fixes weaknesses.',
+    required_skills_count: 12,
+  },
+  {
+    role_id: 'role_data_engineer',
+    title: 'Data Engineer',
+    category: 'Data & Analytics',
+    description: 'Builds and runs the pipelines that collect, clean and store data so analysts and data scientists can use it.',
+    required_skills_count: 13,
+  },
 ];
 
 export const MOCK_SKILL_GAP_REPORT: SkillGapReport = {

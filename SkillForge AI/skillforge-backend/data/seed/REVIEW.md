@@ -279,3 +279,131 @@ For each link: open it, confirm it is free, still online, in English, and actual
 ## Sign-off
 
 Reviewed by: ______________________   Date: __________
+
+## Phase E4 additions (2026-12-02)
+
+Drafted by Claude for the Career Recommendation Engine. Same rules as above: a person checks every item.
+
+### New career roles (`roles.json`)
+
+- [ ] **Backend Engineer** (`role_backend_engineer`, Software Engineering): required Python, SQL, REST APIs, PostgreSQL, Git, Docker; preferred FastAPI, Microservices, Redis, System Design, Linux; bonus AWS, CI/CD, Kubernetes. Are these the right skills and levels?
+- [ ] **Mobile App Developer** (`role_mobile_developer`, Mobile Development): required Flutter, Android Development, Kotlin, REST APIs, Git; preferred Firebase, iOS Development, Swift, React Native, UI/UX Design; bonus Figma, CI/CD. Are these the right skills and levels?
+- [ ] **Data Analyst** (`role_data_analyst`, Data & Analytics): required SQL, Excel, Data Visualization, Statistics, Power BI, Data Cleaning; preferred Python, Pandas, Tableau, Exploratory Data Analysis; bonus A/B Testing, R. Are these the right skills and levels?
+- [ ] **Cybersecurity Analyst** (`role_cybersecurity_analyst`, Security): required Network Security, Computer Networking, Linux, Web Application Security, Authentication and Authorization; preferred Penetration Testing, Cloud Security, Cryptography, Python, Bash Scripting; bonus PowerShell, AWS. Are these the right skills and levels?
+- [ ] **Data Engineer** (`role_data_engineer`, Data & Analytics): required SQL, Python, ETL Pipelines, Data Warehousing, Apache Spark, Apache Airflow; preferred Apache Kafka, PostgreSQL, Database Design, AWS, Docker; bonus Git, Linux. Are these the right skills and levels?
+
+New prerequisite links: Penetration Testing needs Computer Networking + Linux; Network Security needs Computer Networking; ETL Pipelines needs SQL + Python; Data Warehousing needs SQL; Apache Airflow needs Python; Database Design needs SQL.
+
+### New learning resources (56; every URL returned HTTP 200 on 2026-12-02; redirected ones were updated to their new address)
+
+#### Android Development (`sk_android`)
+- [ ] [Android Basics with Compose](https://developer.android.com/courses/android-basics-compose/course) — course, Android Developers, ~40 h (also: Kotlin)
+- [ ] [Android developer guides](https://developer.android.com/guide) — documentation, Android Developers, ~12 h
+
+#### Apache Airflow (`sk_airflow`)
+- [ ] [Airflow tutorial: Fundamental concepts](https://airflow.apache.org/docs/apache-airflow/stable/tutorial/fundamentals.html) — tutorial, Apache Airflow, ~3 h
+- [ ] [Astronomer Academy](https://academy.astronomer.io/) — course, Astronomer, ~10 h
+
+#### Apache Kafka (`sk_kafka`)
+- [ ] [Apache Kafka Quickstart](https://kafka.apache.org/quickstart) — documentation, Apache Kafka, ~2 h
+- [ ] [Kafka 101 (Confluent Developer)](https://developer.confluent.io/courses/apache-kafka/events/) — course, Confluent, ~3 h
+
+#### Apache Spark (`sk_spark`)
+- [ ] [Spark Quick Start](https://spark.apache.org/docs/latest/quick-start.html) — documentation, Apache Spark, ~3 h
+- [ ] [PySpark: Getting started](https://spark.apache.org/docs/latest/api/python/getting_started/index.html) — documentation, Apache Spark, ~5 h
+
+#### Authentication and Authorization (`sk_auth`)
+- [ ] [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html) — documentation, OWASP, ~2 h
+- [ ] [OAuth 2.0 Simplified](https://www.oauth.com/) — book, oauth.com (Aaron Parecki), ~6 h
+
+#### Cloud Security (`sk_cloud_security`)
+- [ ] [AWS Well-Architected: Security pillar](https://docs.aws.amazon.com/wellarchitected/latest/framework/security.html) — documentation, Amazon Web Services, ~5 h
+- [ ] [Describe the concepts of security, compliance and identity](https://learn.microsoft.com/en-us/training/paths/describe-concepts-of-security-compliance-identity/) — course, Microsoft Learn, ~4 h (also: Authentication and Authorization)
+
+#### Cryptography (`sk_cryptography`)
+- [ ] [Crypto 101](https://www.crypto101.io/) — book, Crypto 101 (lvh), ~15 h
+- [ ] [Cryptography I (Stanford, Coursera)](https://www.coursera.org/learn/crypto) — course, Stanford University (Coursera), ~25 h
+
+#### Data Warehousing (`sk_data_warehousing`)
+- [ ] [Kimball dimensional modeling techniques](https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/) — documentation, Kimball Group, ~8 h (also: Database Design)
+- [ ] [BigQuery overview](https://docs.cloud.google.com/bigquery/docs/introduction) — documentation, Google Cloud, ~2 h
+
+#### Database Design (`sk_database_design`)
+- [ ] [Database design basics](https://support.microsoft.com/en-us/access/database-design-basics) — documentation, Microsoft, ~2 h
+- [ ] [CMU 15-445/645: Database Systems](https://15445.courses.cs.cmu.edu/) — course, Carnegie Mellon University, ~40 h
+
+#### ETL Pipelines (`sk_etl`)
+- [ ] [Data Engineering Zoomcamp](https://github.com/DataTalksClub/data-engineering-zoomcamp) — course, DataTalks.Club, ~60 h (also: Data Warehousing, Apache Spark, Apache Kafka)
+- [ ] [dbt Learn: Fundamentals](https://learn.getdbt.com/catalog) — course, dbt Labs, ~5 h (also: Data Warehousing)
+
+#### Excel (`sk_excel`)
+- [ ] [Excel Foundations (GCFGlobal / LearnFree)](https://www.learnfree.org/series/excel-foundations) — course, GCFGlobal, ~12 h
+- [ ] [Excel help and learning](https://support.microsoft.com/en-us/excel/) — course, Microsoft, ~8 h
+
+#### Exploratory Data Analysis (`sk_eda`)
+- [ ] [R for Data Science: Exploratory data analysis](https://r4ds.hadley.nz/EDA.html) — book, R for Data Science (Wickham et al.), ~4 h (also: R)
+- [ ] [NIST handbook: Exploratory Data Analysis](https://www.itl.nist.gov/div898/handbook/eda/eda.htm) — book, NIST, ~6 h
+
+#### Firebase (`sk_firebase`)
+- [ ] [Firebase documentation](https://firebase.google.com/docs) — documentation, Firebase (Google), ~8 h
+- [ ] [Get to know Firebase for Flutter](https://firebase.google.com/codelabs/firebase-get-to-know-flutter) — tutorial, Firebase (Google), ~3 h (also: Flutter)
+
+#### Flutter (`sk_flutter`)
+- [ ] [Your first Flutter app (codelab)](https://codelabs.developers.google.com/codelabs/flutter-codelab-first) — tutorial, Google Codelabs, ~4 h
+- [ ] [Flutter documentation](https://docs.flutter.dev/) — documentation, Flutter, ~15 h
+
+#### iOS Development (`sk_ios`)
+- [ ] [SwiftUI tutorials](https://developer.apple.com/tutorials/swiftui) — tutorial, Apple Developer, ~10 h (also: Swift)
+- [ ] [Develop in Swift tutorials](https://developer.apple.com/tutorials/develop-in-swift) — course, Apple Developer, ~20 h (also: Swift)
+
+#### Kotlin (`sk_kotlin`)
+- [ ] [A tour of Kotlin](https://kotlinlang.org/docs/kotlin-tour-welcome.html) — tutorial, Kotlin (JetBrains), ~6 h
+- [ ] [Kotlin Koans](https://play.kotlinlang.org/koans/overview) — project, Kotlin (JetBrains), ~6 h
+
+#### Microservices (`sk_microservices`)
+- [ ] [Microservice Architecture patterns](https://microservices.io/patterns/) — documentation, microservices.io, ~8 h
+- [ ] [Microservices (Martin Fowler)](https://martinfowler.com/articles/microservices.html) — documentation, martinfowler.com, ~2 h
+
+#### Network Security (`sk_network_security`)
+- [ ] [TryHackMe: Pre Security path](https://tryhackme.com/path/outline/presecurity) — course, TryHackMe, ~20 h (also: Computer Networking)
+- [ ] [Professor Messer: Security+ course](https://www.professormesser.com/security-plus/sy0-701/sy0-701-video/sy0-701-comptia-security-plus-course/) — course, Professor Messer, ~30 h (also: Cryptography)
+
+#### Penetration Testing (`sk_penetration_testing`)
+- [ ] [OverTheWire: Bandit](https://overthewire.org/wargames/bandit/) — project, OverTheWire, ~10 h (also: Linux)
+- [ ] [OWASP Web Security Testing Guide](https://owasp.org/projects/web-security-testing-guide) — documentation, OWASP, ~15 h
+
+#### Power BI (`sk_power_bi`)
+- [ ] [Get started with Power BI Desktop](https://learn.microsoft.com/en-us/power-bi/fundamentals/desktop-getting-started) — tutorial, Microsoft Learn, ~3 h
+- [ ] [Power BI training (Microsoft Learn)](https://learn.microsoft.com/en-us/training/powerplatform/power-bi) — course, Microsoft Learn, ~20 h
+
+#### PowerShell (`sk_powershell`)
+- [ ] [PowerShell 101](https://learn.microsoft.com/en-us/powershell/scripting/learn/ps101/00-introduction) — tutorial, Microsoft Learn, ~6 h
+- [ ] [PowerShell documentation](https://learn.microsoft.com/en-us/powershell/scripting/overview) — documentation, Microsoft Learn, ~1 h
+
+#### R (`sk_r`)
+- [ ] [R for Data Science (2e)](https://r4ds.hadley.nz/) — book, R for Data Science (Wickham et al.), ~30 h
+- [ ] [An Introduction to R](https://cran.r-project.org/doc/manuals/r-release/R-intro.html) — documentation, CRAN (R Project), ~10 h
+
+#### React Native (`sk_react_native`)
+- [ ] [React Native: Get started](https://reactnative.dev/docs/getting-started) — documentation, React Native (Meta), ~10 h
+- [ ] [Expo tutorial](https://docs.expo.dev/tutorial/introduction/) — tutorial, Expo, ~5 h
+
+#### Redis (`sk_redis`)
+- [ ] [Redis: Get started](https://redis.io/docs/latest/get-started/) — documentation, Redis, ~4 h
+- [ ] [Redis University](https://university.redis.io/) — course, Redis, ~10 h
+
+#### Swift (`sk_swift`)
+- [ ] [The Swift Programming Language](https://docs.swift.org/swift-book/) — book, Swift.org, ~15 h
+
+#### System Design (`sk_system_design`)
+- [ ] [The System Design Primer](https://github.com/donnemartin/system-design-primer) — book, GitHub (donnemartin), ~20 h
+- [ ] [AWS Well-Architected Framework](https://docs.aws.amazon.com/wellarchitected/latest/framework/framework.html) — documentation, Amazon Web Services, ~6 h (also: AWS)
+
+#### UI/UX Design (`sk_ux_design`)
+- [ ] [10 Usability Heuristics for User Interface Design](https://www.nngroup.com/articles/ten-usability-heuristics/) — documentation, Nielsen Norman Group, ~2 h
+- [ ] [Laws of UX](https://lawsofux.com/) — documentation, Laws of UX (Jon Yablonski), ~3 h
+- [ ] [Material Design 3](https://m3.material.io/) — documentation, Google, ~6 h
+
+#### Web Application Security (`sk_web_security`)
+- [ ] [OWASP Top 10](https://owasp.org/projects/top-ten) — documentation, OWASP, ~4 h
+- [ ] [PortSwigger Web Security Academy](https://portswigger.net/web-security) — course, PortSwigger, ~40 h (also: Penetration Testing)

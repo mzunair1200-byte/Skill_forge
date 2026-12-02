@@ -148,16 +148,25 @@ def learning_service(skill_dictionary, embedding_service, seed_resources, gap_se
     return LearningPathService(skill_dictionary, embedding_service, seed_resources, gap_service)
 
 
+@pytest.fixture(scope="session")
+def rec_service(embedding_service, gap_service):
+    from app.services.recommendation_service import RecommendationService
+
+    return RecommendationService(embedding_service, gap_service)
+
+
 @pytest.fixture
-def live_client(client, seeded, analyzer, gap_service, learning_service):
+def live_client(client, seeded, analyzer, gap_service, learning_service, rec_service):
     """TestClient with the seeded database and the real model-backed services plugged in."""
     app.state.resume_analyzer = analyzer
     app.state.skill_gap_service = gap_service
     app.state.learning_path_service = learning_service
+    app.state.recommendation_service = rec_service
     yield client
     app.state.resume_analyzer = None
     app.state.skill_gap_service = None
     app.state.learning_path_service = None
+    app.state.recommendation_service = None
 
 
 @pytest.fixture

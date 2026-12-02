@@ -82,5 +82,12 @@
 {"skill_id": "sk_ios", "requires": ["sk_swift"]},
 {"skill_id": "sk_react_native", "requires": ["sk_react"]},
 {"skill_id": "sk_web_security", "requires": ["sk_rest_api"]},
-{"skill_id": "sk_cloud_security", "requires": ["sk_networking"]}
+{"skill_id": "sk_cloud_security", "requires": ["sk_networking"]},
+
+{"skill_id": "sk_penetration_testing", "requires": ["sk_networking", "sk_linux"]},
+{"skill_id": "sk_network_security", "requires": ["sk_networking"]},
+{"skill_id": "sk_etl", "requires": ["sk_sql", "sk_python"]},
+{"skill_id": "sk_data_warehousing", "requires": ["sk_sql"]},
+{"skill_id": "sk_airflow", "requires": ["sk_python"]},
+{"skill_id": "sk_database_design", "requires": ["sk_sql"]}
 ]

@@ -26,6 +26,8 @@ All in `skillforge-backend/app/config.py` (`ScoringConfig`). The SRDS (p. 81) le
 | `ATS_WEIGHTS`, `ATS_LOW_SCORE` | plan values | Strong sample 100, weak sample 15 | Scores on real (anonymised, consented) resumes |
 | `ALPHA` | 0.6 | used since Phase E2 with the **sample** job posts (92 per role) | Re-check once a real dataset replaces the sample data |
 | `PRIORITY_HIGH` | > 0.6 (strict since Phase E3) | a missing nice-to-have scores exactly 0.6 and was shown as high | Do users agree with which gaps are "high"? |
+| `REC_WEIGHTS` | 0.40 / 0.30 / 0.20 / 0.10 | plan values; with the sample data every role has 92 posts, so job demand adds the same 20 points to every career | Re-check with real data; do users agree with the top 3? |
+| `REC_SIM_LOW` / `REC_SIM_HIGH` | 0.10 / 0.70 | 7 hand-made profiles each rank their own career first | Check on real (consented) profiles |
 | `MIN_ROLE_POSTS` | 30 | sample data has 92 posts per role | With real data: is 30 enough for stable frequencies? |
 | `DEMAND_HIGH` / `DEMAND_MODERATE` / `TREND_RISING` | 0.60 / 0.30 / +8 points | chosen for the sample data | Compare with how people read "high demand" |
 | Week estimates (`HOURS_PER_WEEK` = 8) | sums the hours of every kept resource | ML Engineer plan = 44 weeks: generous | Consider counting only the top resource per step |
@@ -44,7 +46,8 @@ Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics. (The j
 ## 5. Known limitations
 
 - **The job-post data is SYNTHETIC sample data** (`data/jobs/sample_job_posts.json`, 974 posts written by `scripts/make_sample_job_posts.py`, made-up companies). Skill-gap priorities and "what employers are asking for" use it, and the app labels it "sample job posts". It is **not evidence about the real job market**: say so in the report and the demo. Before the final evaluation, replace it with a real public dataset (check the licence; convert to the format in `data/jobs/README.md`; `type: "dataset"`). No code change is needed.
-- 460 of the sample posts belong to the 5 roles planned for Phase E4; they are stored without a role until those roles exist (`load_job_posts.py --remap`).
+- Since Phase E4 all 10 roles have 92 sample posts each, so the job-demand factor in career recommendations is the same for every career (it can't change the order until real data arrives).
+- `experience_level` is stored and mentioned in the explanation but is not a scoring factor (Algorithm 5.3 has none for it).
 - **The AI features need about a minute after startup** (importing PyTorch / sentence-transformers). The server itself answers in about 8 s (models load in the background, vectors are cached in `storage/cache/`); until the models are ready, resume analysis, skill gaps and learning plans answer "still starting up".
 - **No database migrations** (SQLite + `create_all`). Add Alembic before switching to PostgreSQL.
 - **Parsing is heuristic.** Education, experience and projects parsing works on common layouts; unusual layouts may miss entries (users can still add skills by hand).

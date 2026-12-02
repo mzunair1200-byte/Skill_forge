@@ -40,9 +40,14 @@ export interface Profile {
   academic_background: string;
   career_goal: string;
   interests: string[];
+  /** Phase E4: '' (not given) | student | fresh_graduate | 1_3_years | 3_plus_years */
+  experience_level?: ExperienceLevel;
+  preferred_industry?: string;
   created_at: string;
   updated_at: string;
 }
+
+export type ExperienceLevel = '' | 'student' | 'fresh_graduate' | '1_3_years' | '3_plus_years';
 
 export interface ProfileEducation {
   education_id: string;

@@ -21,6 +21,9 @@ IMPORTANCE_LEVELS = {"required", "preferred", "bonus", "high", "medium", "low"}
 RESOURCE_TYPES = {"course", "tutorial", "documentation", "book", "project"}
 FRONTEND_ROLE_IDS = {
     "role_fullstack_ai", "role_ml_engineer", "role_cloud_devops", "role_data_scientist", "role_frontend_architect",
+    # Phase E4: 10 roles so career recommendations have a real choice (also used by data/jobs/role_title_rules.json)
+    "role_backend_engineer", "role_mobile_developer", "role_data_analyst", "role_cybersecurity_analyst",
+    "role_data_engineer",
 }
 
 

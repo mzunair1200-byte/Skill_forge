@@ -5,6 +5,7 @@ The backend for the SkillForge AI frontend (`../skillforge-frontend`). It runs t
 | Module | What it does | Endpoint |
 |---|---|---|
 | Resume Analyzer | Reads a PDF/Word resume, scores it out of 100 (5 criteria), extracts and normalizes skills, education, experience and projects | `/profiles/{id}/resume` |
+| Career Recommendation Engine | Ranks all 10 careers for the user from skill match, profile similarity, job demand (sample data) and interests, with a plain explanation | `/profiles/{id}/recommendations` |
 | Skill Gap Analyzer | Compares the user's confirmed skills with a career: matched / partly there / missing, ranked by priority | `/profiles/{id}/skill-gap` |
 | Learning Path Generator | Orders the gaps (adding missing prerequisites) and picks relevance-checked free resources for each step | `/profiles/{id}/learning-path` |
 
@@ -42,7 +43,7 @@ On macOS/Linux use `python3 -m venv .venv` and `.venv/bin/python` instead of `.\
 .\.venv\Scripts\python.exe scripts\seed_db.py
 ```
 
-Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 156 skills with 495 aliases, 5 career roles, 105 prerequisite links and 125 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
+Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 156 skills with 495 aliases, 10 career roles (137 role skills), 113 prerequisite links and 181 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
 
 **Before any demo, a person must work through `data/seed/REVIEW.md`** (every resource link and a few data decisions).
 
@@ -126,6 +127,9 @@ The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). 
 | `DEMAND_HIGH` / `DEMAND_MODERATE` / `TREND_RISING` | 0.60 / 0.30 / +0.08 | Market insights demand label |
 | `MAX_EXTRA_INSIGHTS` / `EXTRA_INSIGHT_MIN_FREQ` | 5 / 0.15 | Skills common in posts but not on the role list (FR-28) |
 | `IMPORTANCE_SCALE` | required 1.0, preferred 0.6, bonus 0.3 | Skill gap |
+| `REC_WEIGHTS` | skill match 0.40, profile similarity 0.30, job demand 0.20, interest 0.10 (rescaled over the factors used) | Career recommendations |
+| `REC_SIM_LOW` / `REC_SIM_HIGH` | 0.10 / 0.70 (cosine → 0–1 line, clipped) | Career recommendations |
+| `PARTIAL_CREDIT` | 0.5 | Career skill match: a "partly there" skill counts half |
 | `MIN_JOB_POST_SKILLS` | 3 (a pasted job post must name at least this many known skills) | Skill gap (pasted job post) |
 | `PRIORITY_HIGH` / `PRIORITY_MEDIUM` | 0.6 / 0.3 | Skill gap priority bands |
 | `RELEVANCE_WEIGHTS` | covered 0.4, text 0.3, topics 0.3 | Learning resources |
@@ -149,7 +153,7 @@ Base path `/api`. **Accounts (FR-02):** start as a guest (`/auth/guest`, no emai
 | DELETE | `/auth/account` | — | `{success, message}`; deletes the account, profile, every result and stored file |
 | POST | `/profiles` | optional `{career_goal, academic_background, interests}` | `Profile` (201); only when the account has none (409 otherwise) |
 | GET | `/profiles/{id}` | — | `{profile, education, experience, projects, skills}` |
-| PUT | `/profiles/{id}` | `{career_goal?, academic_background?, interests?}` | `Profile` |
+| PUT | `/profiles/{id}` | `{career_goal?, academic_background?, interests?, experience_level?, preferred_industry?}` | `Profile`; `experience_level` is "" / student / fresh_graduate / 1_3_years / 3_plus_years |
 | DELETE | `/profiles/{id}` | — | `{success, message}`; deletes every row and stored file (FR-08) |
 | GET | `/profiles/{id}/skills` | — | `ProfileSkill[]` (active skills) |
 | PUT | `/profiles/{id}/skills` | `{skills: ProfileSkill[]}` | full replace; removed skills are remembered so resume analysis won't re-add them; resume wording kept as evidence (FR-06) |
@@ -158,6 +162,7 @@ Base path `/api`. **Accounts (FR-02):** start as a guest (`/auth/guest`, no emai
 | POST | `/profiles/{id}/resume/analysis` | — | `{ats_result, extracted_skills, stages}`; `extracted_skills` is the profile's **full** skill list after merging; `stages` = the real steps `[{key, label, ms, detail}]` (read, sections, extract, match, score, save) with real numbers, played back by the Resume page. Skills the resume says are unknown or only planned ("no experience with Java", "currently learning Docker") are left out. 422 if too little readable text. File and raw text deleted afterwards (NFR-S04/S09) |
 | GET | `/profiles/{id}/resume/analysis` | — | latest `AtsResult`, 404 if none |
 | POST | `/profiles/{id}/skill-gap` | `{role_id}` **or** `{job_description, job_title?}` (20–8000 characters) | `SkillGapReport`; uses confirmed skills only; 404 unknown role. **Pasted job post (Phase E3):** skills found with the resume extractor; lines under "nice to have / preferred / bonus / a plus" (or saying so themselves) are `preferred`, the rest `required`; the report has `source: "job_description"`, `job_title`, no `role_id`, no job-post data; fewer than 3 known skills → 400 with a plain message; both or neither field → 400. With enough job posts for the role (`MIN_ROLE_POSTS`): `market_data_used: true`, items get `posting_frequency`, `market_insights` = one line per gap skill seen in the posts + up to 5 `in_role_profile: false` observations (FR-28), `market_data: {role_post_count, sample_data, period_start, period_end}` (`sample_data` true = synthetic sample posts, always labelled so) |
+| POST | `/profiles/{id}/recommendations` | — | `CareerRecommendation[]` for all 10 careers, best first (Algorithm 5.3): `final_score`, `skill_match_score`, `semantic_score`, `demand_score` (null without job data), `interest_score` (null without interests / industry / goal), `explanation` built from the real numbers, `top_matching_skills`, `key_missing_skills`. Saves a `recommendation_run` with the rescaled weights. 400 without confirmed skills, 503 while models load |
 | POST | `/profiles/{id}/learning-path` | `{role_id}` | `LearningPath`; reuses the latest gap report unless the skills changed since; 404 unknown role |
 
 Typical times on the development laptop: resume analysis 0.6–1.1 s (limit 30 s, NFR-P03), skill gap 0.4 s (limit 10 s, NFR-P04), learning path 0.6 s (limit 15 s, NFR-P06).
@@ -180,11 +185,12 @@ app/
     auth_service.py    sign up, log in (+ wrong-password limit), log out, delete account
     profile_service.py
     resume_analyzer/   validator, text_extractor, sections, ats_scorer, entries, service
-    skill_gap_service.py   Algorithm 5.2 + market insights
+    skill_gap_service.py   Algorithm 5.2 + market insights + pasted job posts
+    recommendation_service.py  Algorithm 5.3: rank careers (skill match, similarity, demand, interest)
     market/job_data.py read/validate job-post files, map titles to roles, find skills, rebuild statistics
     learning_path/     sequencer, relevance_scorer, service
 data/seed/           skills, roles, prerequisites, resources (+ REVIEW.md)
 data/jobs/           sample_job_posts.json (SYNTHETIC), role_title_rules.json, README.md
-scripts/             check_models.py, seed_db.py, load_job_posts.py, make_sample_job_posts.py, make_sample_resumes.py
+scripts/             check_models.py, seed_db.py, load_job_posts.py, make_sample_job_posts.py, make_sample_resumes.py, screenshot_app.py
 tests/               pytest suite + fixtures/resumes (fictional)
 ```

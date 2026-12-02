@@ -82,6 +82,16 @@ class ScoringConfig:
     PRIORITY_MEDIUM: float = 0.3
     MIN_JOB_POST_SKILLS: int = 3  # a pasted job post must name at least this many known skills (Phase E3)
 
+    # Career Recommendation Engine (Algorithm 5.3, plan Phase E4). Weights are rescaled over the factors used (FR-39).
+    REC_WEIGHTS: dict[str, float] = field(
+        default_factory=lambda: {"skill_match": 0.40, "semantic": 0.30, "market_demand": 0.20, "interest": 0.10}
+    )
+    # Cosine similarity between texts is turned into 0-1 with a fixed line: SIM_LOW -> 0, SIM_HIGH -> 1 (clipped),
+    # so scores are comparable between users (not stretched per user). Calibrated on the hand-made profiles in tests.
+    REC_SIM_LOW: float = 0.10
+    REC_SIM_HIGH: float = 0.70
+    PARTIAL_CREDIT: float = 0.5  # a "partly there" skill counts half in the skill match (same as the gap report)
+
     # Job-post data (plan Phase E2, FR-59..61, FR-71)
     MIN_ROLE_POSTS: int = 30  # fewer posts for a role -> its posting frequencies are not used (left null)
     TREND_WINDOW_DAYS: int = 182  # "last 6 months" vs "the 6 months before", counted back from the newest post

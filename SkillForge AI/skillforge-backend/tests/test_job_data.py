@@ -128,20 +128,20 @@ def test_load_counts_duplicates_unmapped_and_skills(tmp_path, load, db):
     day = date(2026, 6, 1)
     posts = [_post(i, "Data Scientist", ["Python", "SQL"], day) for i in range(5)]
     posts.append(dict(posts[0], external_id="dup"))  # re-posted
-    posts.append(_post(90, "Flutter Developer", ["Flutter"], day))  # role arrives in Phase E4
+    posts.append(_post(90, "Flutter Developer", ["Flutter"], day))  # mobile role exists since Phase E4
     posts.append(_post(91, "Office Administrator", [], day))  # no rule, no skills
     summary = load(_write(tmp_path, posts))
 
     assert (summary.records_read, summary.duplicates_removed, summary.stored) == (8, 1, 7)
     assert summary.mapped["role_data_scientist"] == 5
-    assert summary.unmapped_role_missing["role_mobile_developer"] == 1 and summary.unmapped_no_rule == 1
+    assert summary.mapped["role_mobile_developer"] == 1 and summary.unmapped_no_rule == 1
     assert summary.posts_without_skills == 1
     stored = db.query(JobPosting).filter_by(external_id="t0").one()
     assert {"sk_python", "sk_sql"} <= set(stored.skill_ids)
     assert db.get(DataSource, "src_test").record_count == 7
     # fewer posts than MIN_ROLE_POSTS: statistics exist, but the frequency is not used
     assert db.get(RoleMarketStat, "role_data_scientist").post_count == 5
-    assert summary.roles_below_minimum == ["role_data_scientist"]
+    assert summary.roles_below_minimum == ["role_data_scientist", "role_mobile_developer"]
     rs = db.get(RoleSkill, {"role_id": "role_data_scientist", "skill_id": "sk_python"})
     assert rs.posting_frequency is None
 
