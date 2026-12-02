@@ -43,7 +43,16 @@ class UploadResult(BaseModel):
     file_name: str
 
 
+class AnalysisStage(BaseModel):
+    """One real step of the analysis with its real numbers (the Resume page plays these back)."""
+    key: Literal["read", "sections", "extract", "match", "score", "save"]
+    label: str
+    ms: int
+    detail: str
+
+
 class AnalysisResult(BaseModel):
     ats_result: AtsResultOut
     # The profile's full skill list after merging (the frontend replaces its list with this).
     extracted_skills: list[ProfileSkillOut]
+    stages: list[AnalysisStage]

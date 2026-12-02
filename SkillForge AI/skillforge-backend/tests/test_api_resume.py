@@ -75,6 +75,63 @@ def test_strong_pdf_end_to_end(live_client, db, profile_id):
     assert "FastAPI" in skillmatch["skills"]
 
 
+def test_analysis_returns_real_stages(live_client, profile_id):
+    """Phase E1: the stages list holds the real steps, and its numbers agree with the result."""
+    _upload(live_client, profile_id, "strong.pdf")
+    body = _analyse(live_client, profile_id).json()
+    stages = body["stages"]
+    assert [s["key"] for s in stages] == ["read", "sections", "extract", "match", "score", "save"]
+    assert all(s["label"] and s["detail"] and s["ms"] >= 0 for s in stages)
+    by_key = {s["key"]: s["detail"] for s in stages}
+
+    assert by_key["read"].startswith("2 pages, ")  # strong.pdf has two pages
+    assert by_key["score"] == f"Score {body['ats_result']['total_score']} out of 100"
+    skills = body["extracted_skills"]  # a fresh profile: every skill comes from this resume
+    confirmed = sum(s["confirmed_by_user"] for s in skills)
+    flagged = len(skills) - confirmed
+    assert by_key["match"].startswith(f"{confirmed} skills matched")
+    assert (f"{flagged} need" in by_key["match"] or f"{flagged} needs" in by_key["match"]) if flagged else "review" not in by_key["match"]
+    bundle = live_client.get(f"/api/profiles/{profile_id}", headers=auth()).json()
+    assert by_key["save"].startswith(f"{len(bundle['education'])} education entr")
+    assert f"{len(bundle['projects'])} project" in by_key["save"]
+
+
+def _docx(paragraphs: list[str]) -> bytes:
+    import io
+
+    from docx import Document
+
+    document = Document()
+    for p in paragraphs:
+        document.add_paragraph(p)
+    buffer = io.BytesIO()
+    document.save(buffer)
+    return buffer.getvalue()
+
+
+def test_negated_skills_are_not_added(live_client, profile_id):
+    """Phase E1: skills the resume says are unknown or only planned don't reach the profile."""
+    data = _docx([
+        "Sara Example", "sara@example.com | +92 300 0000000",
+        "Summary",
+        "Final-year computer science student who builds web apps with Python and React. "
+        "No experience with Java yet, and I am planning to learn Kubernetes after graduation.",
+        "Experience",
+        "Web Developer Intern, Example Labs, 2024 to 2025. Built a booking site with React and FastAPI, "
+        "wrote SQL reports for the sales team and set up automated tests for the main pages.",
+        "Skills",
+        "Python, React, FastAPI, SQL",
+        "Currently learning: Docker, Rust",
+    ])
+    assert _upload(live_client, profile_id, "negations.docx", data).status_code == 201
+    body = _analyse(live_client, profile_id).json()
+    names = {s["skill_name"] for s in body["extracted_skills"]}
+    assert {"Python", "React", "FastAPI", "SQL"} <= names
+    assert not names & {"Java", "Kubernetes", "Docker", "Rust"}
+    extract = next(s for s in body["stages"] if s["key"] == "extract")
+    assert "left out (not known yet)" in extract["detail"]
+
+
 def test_docx_resume(live_client, profile_id):
     assert _upload(live_client, profile_id, "strong.docx").status_code == 201
     res = _analyse(live_client, profile_id)

@@ -40,10 +40,35 @@ class AnalysisError(Exception):
 
 
 @dataclass
+class Stage:
+    """One real step of the analysis, shown by the Resume page's processing view (with its real numbers)."""
+    key: str
+    label: str
+    ms: int
+    detail: str
+
+
+class _StageTimer:
+    def __init__(self) -> None:
+        self.stages: list[Stage] = []
+        self._last = time.perf_counter()
+
+    def done(self, key: str, label: str, detail: str) -> None:
+        now = time.perf_counter()
+        self.stages.append(Stage(key, label, round((now - self._last) * 1000), detail))
+        self._last = now
+
+
+def _plural(n: int, word: str, plural: str | None = None) -> str:
+    return f"{n} {word if n == 1 else (plural or word + 's')}"
+
+
+@dataclass
 class AnalysisOutcome:
     ats_result: AtsResult
     skills: list[ProfileSkill]  # the profile's full active skill list after merging
     seconds: float
+    stages: list[Stage]
 
 
 class ResumeAnalyzerService:
@@ -105,6 +130,7 @@ class ResumeAnalyzerService:
 
         resume.processing_status = "processing"
         db.commit()
+        timer = _StageTimer()
         try:
             data = Path(resume.stored_path or "").read_bytes()
             doc = extract(resume.file_type, data)
@@ -116,11 +142,32 @@ class ResumeAnalyzerService:
                     "the Skills page.",
                 )
             resume.extracted_text = doc.text
+            pages = f"{_plural(len(doc.pages), 'page')}, " if resume.file_type == "pdf" else ""
+            timer.done("read", "Reading your file", f"{pages}{doc.word_count} words")
+
             sections = split_sections(doc.text)
-            candidates = self.extractor.extract(sections.by_name, sections.header)
+            found_sections = [name for name, text in sections.by_name.items() if text.strip() and name != "other"]
+            timer.done("sections", "Finding sections", f"{_plural(len(found_sections), 'section')} found")
+
+            skipped: list = []
+            candidates = self.extractor.extract(sections.by_name, sections.header, skipped)
+            mentions = len({c.text.lower() for c in candidates})
+            detail = f"{_plural(mentions, 'possible skill')} found"
+            if skipped:
+                n = len({c.text.lower() for c in skipped})
+                detail += f", {n} left out (not known yet)"
+            timer.done("extract", "Spotting skills", detail)
+
             normalized = normalize_candidates(candidates, self.dictionary, self.embeddings, self.config)
             recognised = sum(1 for n in normalized if n.confirmed)
+            flagged = len(normalized) - recognised
+            detail = f"{_plural(recognised, 'skill')} matched"
+            if flagged:
+                detail += f", {flagged} {'needs' if flagged == 1 else 'need'} your review"
+            timer.done("match", "Matching to our skill list", detail)
+
             score = score_resume(doc, sections, recognised, self.config)
+            timer.done("score", "Scoring your resume", f"Score {score.total} out of 100")
 
             ats = AtsResult(
                 ats_id=new_id("ats"),
@@ -132,7 +179,7 @@ class ResumeAnalyzerService:
             )
             db.add(ats)
             self._merge_skills(db, profile, normalized)
-            self._save_entries(db, profile, sections)
+            counts = self._save_entries(db, profile, sections)
             resume.processing_status = "completed"
         except AnalysisError:
             resume.processing_status = "failed"
@@ -154,9 +201,15 @@ class ResumeAnalyzerService:
         db.refresh(profile)
         db.refresh(ats)
         skills = [s for s in profile.skills if not s.removed_by_user]
+        timer.done(
+            "save", "Saving your results",
+            f"{_plural(counts[0], 'education entry', 'education entries')}, "
+            f"{_plural(counts[1], 'job')}, {_plural(counts[2], 'project')} added to your profile"
+            if any(counts) else "Score and skills saved (no education, jobs or projects found)",
+        )
         seconds = time.perf_counter() - started
         logger.info("Analysed resume %s in %.2fs (score %d, %d skills)", resume.resume_id, seconds, ats.total_score, len(skills))
-        return AnalysisOutcome(ats_result=ats, skills=skills, seconds=seconds)
+        return AnalysisOutcome(ats_result=ats, skills=skills, seconds=seconds, stages=timer.stages)
 
     @staticmethod
     def latest_result(db: Session, profile: Profile) -> AtsResult | None:
@@ -219,16 +272,20 @@ class ResumeAnalyzerService:
             by_skill[item.skill_id] = row
             active_names.add(normalize_text(item.skill_name))
 
-    def _save_entries(self, db: Session, profile: Profile, sections) -> None:
-        """Replace the resume-sourced education, experience and projects with what this resume says."""
+    def _save_entries(self, db: Session, profile: Profile, sections) -> tuple[int, int, int]:
+        """Replace the resume-sourced education, experience and projects with what this resume says.
+
+        Returns how many education, experience and project entries were saved."""
         pid = profile.profile_id
         db.execute(delete(ProfileEducation).where(ProfileEducation.profile_id == pid, ProfileEducation.source == "resume"))
         db.execute(delete(ProfileExperience).where(ProfileExperience.profile_id == pid, ProfileExperience.source == "resume"))
         db.execute(delete(ProfileProject).where(ProfileProject.profile_id == pid, ProfileProject.source == "resume"))
 
-        for e in entries.parse_education(sections.get("education")):
+        education = entries.parse_education(sections.get("education"))
+        experience = entries.parse_experience(sections.get("experience"))
+        for e in education:
             db.add(ProfileEducation(education_id=new_id("edu"), profile_id=pid, source="resume", **vars(e)))
-        for e in entries.parse_experience(sections.get("experience")):
+        for e in experience:
             db.add(ProfileExperience(experience_id=new_id("exp"), profile_id=pid, source="resume", **vars(e)))
 
         def find_skills(text: str) -> list[str]:
@@ -239,10 +296,12 @@ class ResumeAnalyzerService:
                     names.append(skill.name)
             return names
 
-        for e in entries.parse_projects(sections.get("projects"), find_skills):
+        projects = entries.parse_projects(sections.get("projects"), find_skills)
+        for e in projects:
             db.add(ProfileProject(project_id=new_id("proj"), profile_id=pid, source="resume", **vars(e)))
         # Don't expire `profile` here: new ProfileSkill rows are still pending in profile.skills, and expiring the
         # collection would make SQLAlchemy treat them as orphans and drop them. analyse() refreshes after commit.
+        return len(education), len(experience), len(projects)
 
 
 def _delete_file(path: str | None) -> None:

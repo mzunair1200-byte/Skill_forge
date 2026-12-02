@@ -142,7 +142,7 @@ Base path `/api`. **Accounts (FR-02):** start as a guest (`/auth/guest`, no emai
 | PUT | `/profiles/{id}/skills` | `{skills: ProfileSkill[]}` | full replace; removed skills are remembered so resume analysis won't re-add them; resume wording kept as evidence (FR-06) |
 | GET | `/roles` | — | `CareerRole[]` with `required_skills_count` |
 | POST | `/profiles/{id}/resume` | multipart field `file` (PDF/DOCX ≤ 5 MB) | `{resume_id, message, file_name}` (201). 415 wrong/fake type, 413 too big, 422 damaged or password-protected |
-| POST | `/profiles/{id}/resume/analysis` | — | `{ats_result, extracted_skills}`; `extracted_skills` is the profile's **full** skill list after merging. 422 if too little readable text. File and raw text deleted afterwards (NFR-S04/S09) |
+| POST | `/profiles/{id}/resume/analysis` | — | `{ats_result, extracted_skills, stages}`; `extracted_skills` is the profile's **full** skill list after merging; `stages` = the real steps `[{key, label, ms, detail}]` (read, sections, extract, match, score, save) with real numbers, played back by the Resume page. Skills the resume says are unknown or only planned ("no experience with Java", "currently learning Docker") are left out. 422 if too little readable text. File and raw text deleted afterwards (NFR-S04/S09) |
 | GET | `/profiles/{id}/resume/analysis` | — | latest `AtsResult`, 404 if none |
 | POST | `/profiles/{id}/skill-gap` | `{role_id}` | `SkillGapReport`; uses confirmed skills only; 404 unknown role |
 | POST | `/profiles/{id}/learning-path` | `{role_id}` | `LearningPath`; reuses the latest gap report unless the skills changed since; 404 unknown role |

@@ -140,3 +140,15 @@
     accent-color: var(--sf-accent);
   }
 }
+
+/* Motion (Phase E1+): used only through motion-safe: classes, so prefers-reduced-motion turns it off. */
+@keyframes sf-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

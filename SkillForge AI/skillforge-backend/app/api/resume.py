@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_db
 from app.models import Profile
-from app.schemas.resume import AnalysisResult, AtsResultOut, UploadResult
+from app.schemas.resume import AnalysisResult, AnalysisStage, AtsResultOut, UploadResult
 from app.security import get_owned_profile
 from app.services import profile_service
 from app.services.resume_analyzer.service import AnalysisError, ResumeAnalyzerService
@@ -57,6 +57,7 @@ def analyse_resume(
     return AnalysisResult(
         ats_result=AtsResultOut.model_validate(outcome.ats_result),
         extracted_skills=[profile_service.skill_out(s) for s in outcome.skills],
+        stages=[AnalysisStage(**vars(s)) for s in outcome.stages],
     )
 
 

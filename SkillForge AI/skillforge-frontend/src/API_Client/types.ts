@@ -112,6 +112,23 @@ export interface AtsResult {
   created_at?: string;
 }
 
+/** One real step of a resume analysis, with its real numbers (POST /resume/analysis `stages`). */
+export type AnalysisStageKey = 'read' | 'sections' | 'extract' | 'match' | 'score' | 'save';
+
+export interface AnalysisStage {
+  key: AnalysisStageKey;
+  label: string;
+  ms: number;
+  detail: string;
+}
+
+export interface AnalysisResult {
+  ats_result: AtsResult;
+  /** The profile's full skill list after merging. */
+  extracted_skills: ProfileSkill[];
+  stages: AnalysisStage[];
+}
+
 // ==========================================
 // 2. Skill Models (SRDS Table 5.6)
 // ==========================================

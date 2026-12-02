@@ -5,6 +5,7 @@ import {
   ProfileProject,
   ProfileSkill,
   AtsResult,
+  AnalysisStage,
   CareerRole,
   SkillGapReport,
   RecommendationRun,
@@ -174,6 +175,17 @@ export const MOCK_SKILLS: ProfileSkill[] = [
     confirmed_by_user: false,
     flagged_reason: 'Extracted phrase resembles "Kubernetes", but exact mapping is ambiguous.',
   },
+];
+
+// Example-data mode only: fixed numbers that agree with MOCK_SKILLS (7 confirmed + 2 to review),
+// MOCK_ATS_RESULT (82) and the mock education / experience / projects.
+export const MOCK_ANALYSIS_STAGES: AnalysisStage[] = [
+  { key: 'read', label: 'Reading your file', ms: 140, detail: '2 pages, 612 words' },
+  { key: 'sections', label: 'Finding sections', ms: 6, detail: '6 sections found' },
+  { key: 'extract', label: 'Spotting skills', ms: 38, detail: '12 possible skills found' },
+  { key: 'match', label: 'Matching to our skill list', ms: 210, detail: '7 skills matched, 2 need your review' },
+  { key: 'score', label: 'Scoring your resume', ms: 4, detail: 'Score 82 out of 100' },
+  { key: 'save', label: 'Saving your results', ms: 25, detail: '1 education entry, 1 job, 2 projects added to your profile' },
 ];
 
 export const MOCK_ATS_RESULT: AtsResult = {

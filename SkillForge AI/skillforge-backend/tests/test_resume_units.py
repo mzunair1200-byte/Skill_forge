@@ -162,6 +162,55 @@ def test_longest_match_wins(skill_extractor):
     assert "sk_c" not in ids
 
 
+# ---------- negation / intent (Phase E1) ----------
+
+@pytest.mark.parametrize("sentence", [
+    "No experience with Java.",
+    "I have no prior experience in Java",
+    "Not familiar with Java yet.",
+    "Unfamiliar with Java",
+    "Never used Java",
+    "Currently learning Java",
+    "Planning to learn Java next semester.",
+    "I want to learn Java",
+    "Would like to learn Java and Spring.",
+    "Eager to learn Java",
+    "Interested in learning Java",
+    "Learning: Java",
+    "No experience with Python, C#, or Java",
+])
+def test_negated_mentions_are_left_out(sentence, skill_extractor):
+    ids = {c.skill_id for c in skill_extractor.find_exact(sentence, "experience")}
+    assert "sk_java" not in ids, sentence
+
+
+@pytest.mark.parametrize("sentence", [
+    "Experience with Java and Spring Boot.",
+    "Built a REST API in Java.",
+    "Machine Learning: Java",  # a skills-table label, not "learning"
+    "No experience required. Built tools in Java.",  # negation is in the previous sentence
+    "No Docker experience but strong in Java",  # contrast word ends the negated part
+    "Currently learning Docker; shipped three apps in Java",
+    "Knowledge of Java",
+])
+def test_normal_mentions_still_match(sentence, skill_extractor):
+    ids = {c.skill_id for c in skill_extractor.find_exact(sentence, "experience")}
+    assert "sk_java" in ids, sentence
+
+
+def test_negated_skills_section_lines_are_skipped_and_reported(skill_extractor):
+    skipped: list = []
+    cands = skill_extractor.extract(
+        {"skills": "Languages: Python, SQL\nCurrently learning: Docker, Kubernetes, Rustacean tooling"},
+        skipped=skipped,
+    )
+    ids = {c.skill_id for c in cands if c.skill_id}
+    assert {"sk_python", "sk_sql"} <= ids
+    assert "sk_docker" not in ids and "sk_kubernetes" not in ids
+    assert not any(c.skill_id is None and "Rustacean" in c.text for c in cands)  # leftover on a learning line
+    assert {c.text for c in skipped} >= {"Docker", "Kubernetes", "Rustacean tooling"}
+
+
 def test_skills_section_leftovers_skip_partial_matches(skill_extractor):
     cands = skill_extractor.extract({"skills": "Data and AI: Postgres DB, Web scraping\nProgramming | Python"})
     leftovers = [c.text for c in cands if c.skill_id is None]

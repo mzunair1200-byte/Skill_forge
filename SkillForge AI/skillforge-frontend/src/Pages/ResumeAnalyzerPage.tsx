@@ -1,10 +1,10 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { FileText, UploadCloud, X } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import AtsScoreCard from '../Components/Resume/AtsScoreCard';
 import SkillReviewList from '../Components/Resume/SkillReviewList';
-import LoadingSpinner, { RESUME_ANALYSIS_STAGES } from '../Components/Common/LoadingSpinner';
+import AnalysisAgents from '../Components/Resume/AnalysisAgents';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import StepFooter from '../Components/Journey/StepFooter';
 import { Button, Card, PageHeader } from '../Components/UI/primitives';
@@ -13,6 +13,8 @@ import { stepLabel } from '../utils/journey';
 import Photo from '../Components/UI/Photo';
 import { PHOTOS } from '../utils/photos';
 import * as api from '../API_Client/skillforgeApi';
+import { isModuleLive } from '../API_Client/client';
+import type { AnalysisStage } from '../API_Client/types';
 
 interface ResumeAnalyzerPageProps {
   onNavigate: (page: PageId) => void;
@@ -38,7 +40,10 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [analyzing, setAnalyzing] = useState(false);
+  // While analysing: the processing view (stages null = the request is still running).
+  const [processing, setProcessing] = useState<{ stages: AnalysisStage[] | null; waitingText: string } | null>(null);
+  const analyzing = processing !== null;
+  const finishProcessing = useCallback(() => setProcessing(null), []);
   const [error, setError] = useState<string | null>(null);
 
   const pickFile = (f: File | undefined) => {
@@ -50,19 +55,23 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
 
   const runAnalysis = async (selected: File | null) => {
     if (!profile) return;
-    setAnalyzing(true);
     setError(null);
     try {
-      if (selected) await api.uploadResume(profile.profile_id, selected);
+      if (selected) {
+        setProcessing({ stages: null, waitingText: 'Uploading your file' });
+        await api.uploadResume(profile.profile_id, selected);
+      }
+      setProcessing({ stages: null, waitingText: 'Reading and analysing your resume' });
       const result = await api.analyzeResume(profile.profile_id);
       setAtsResult(result.ats_result);
       setSkills(result.extracted_skills);
       void reloadProfileDetails(); // the analysis also saved education, experience and projects
       setFile(null);
+      // Play back the real stages; the results appear when the playback ends or is skipped.
+      setProcessing({ stages: result.stages ?? [], waitingText: '' });
     } catch (err) {
+      setProcessing(null);
       setError(err instanceof Error && err.message ? err.message : 'We couldn’t read your resume. Please check the file and try again.');
-    } finally {
-      setAnalyzing(false);
     }
   };
 
@@ -125,9 +134,14 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
         }
       />
 
-      {analyzing ? (
+      {processing ? (
         <Card>
-          <LoadingSpinner message="Analysing your resume" stageSteps={RESUME_ANALYSIS_STAGES} durationEstimateSeconds={mockMode ? 3 : 20} />
+          <AnalysisAgents
+            stages={processing.stages}
+            waitingText={processing.waitingText}
+            example={!isModuleLive('resume')}
+            onDone={finishProcessing}
+          />
         </Card>
       ) : atsResult ? (
         /* Already analysed: only show the chosen file or a problem with it. */

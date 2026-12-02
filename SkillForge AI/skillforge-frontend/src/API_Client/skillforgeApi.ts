@@ -6,6 +6,7 @@ import {
   Profile,
   ProfileSkill,
   AtsResult,
+  AnalysisResult,
   CareerRole,
   SkillGapReport,
   CareerRecommendation,
@@ -25,6 +26,7 @@ import {
   MOCK_PROJECTS,
   MOCK_SKILLS,
   MOCK_ATS_RESULT,
+  MOCK_ANALYSIS_STAGES,
   MOCK_CAREER_ROLES,
   MOCK_SKILL_GAP_REPORT,
   MOCK_RECOMMENDATIONS,
@@ -220,12 +222,13 @@ export async function uploadResume(profileId: string, file: File): Promise<{ res
   return res.data;
 }
 
-export async function analyzeResume(profileId: string): Promise<{ ats_result: AtsResult; extracted_skills: ProfileSkill[] }> {
+export async function analyzeResume(profileId: string): Promise<AnalysisResult> {
   if (!isModuleLive('resume')) {
-    await delay(2200); // simulate NLP parsing & scoring pipeline
+    await delay(900); // the processing view then plays back the (example) stages
     return {
       ats_result: MOCK_ATS_RESULT,
       extracted_skills: MOCK_SKILLS,
+      stages: MOCK_ANALYSIS_STAGES,
     };
   }
   const res = await apiClient.post(`/profiles/${profileId}/resume/analysis`);
