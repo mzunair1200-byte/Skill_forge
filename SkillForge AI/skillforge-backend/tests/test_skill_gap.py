@@ -93,7 +93,8 @@ def test_importance_uses_posting_frequency_only_when_present(skill_dictionary):
 
 
 def test_priority_bands():
-    assert priority_band(0.6, SCORING) == "high"
+    assert priority_band(0.61, SCORING) == "high"
+    assert priority_band(0.6, SCORING) == "medium"  # a missing "nice to have" skill (0.6 x 1) is not high
     assert priority_band(0.59, SCORING) == "medium"
     assert priority_band(0.3, SCORING) == "medium"
     assert priority_band(0.29, SCORING) == "low"
@@ -167,3 +168,79 @@ def test_unknown_role_and_ownership(live_client, profile_id):
 def test_skill_gap_needs_models(client, seeded, profile_id):
     res = _gap(client, profile_id)
     assert res.status_code == 503 and "starting up" in res.json()["detail"]
+
+
+# ---------- Phase E3: pasted job posts ----------
+
+JOB_POST = """Backend Developer (Python)
+
+About us:
+We build delivery software for shops in Lahore.
+
+Requirements:
+- 2+ years of experience with Python and Django
+- Strong SQL and PostgreSQL skills
+- Experience with REST APIs and Git
+
+Nice to have:
+- Docker
+- Some AWS experience
+
+Experience with Redis is a plus.
+"""
+
+
+def test_split_job_post_groups_required_and_preferred():
+    from app.services.skill_gap_service import split_job_post
+
+    parts = split_job_post(JOB_POST)
+    assert "Django" in parts[("required", "skills")] and "Docker" in parts[("preferred", "skills")]
+    assert "Redis is a plus" in parts[("preferred", "skills")]  # a line that says so itself
+    assert "delivery software" in parts[("required", "other")]
+
+
+def test_job_post_skills_are_required_or_preferred(gap_service):
+    levels = {rs.skill_id: rs.importance_level for rs in gap_service.job_post_skills(JOB_POST)}
+    assert {levels[s] for s in ("sk_python", "sk_django", "sk_sql", "sk_postgresql", "sk_rest_api", "sk_git")} == {"required"}
+    assert levels["sk_docker"] == "preferred" and levels["sk_aws"] == "preferred" and levels["sk_redis"] == "preferred"
+
+
+def test_gap_against_pasted_job_post(live_client, profile_id):
+    live_client.put(f"/api/profiles/{profile_id}/skills",
+                    json={"skills": [{"skill_name": "Python"}, {"skill_name": "MySQL"}]}, headers=auth())
+    res = live_client.post(f"/api/profiles/{profile_id}/skill-gap",
+                           json={"job_description": JOB_POST, "job_title": "Backend Developer at Shopline"}, headers=auth())
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["source"] == "job_description" and "role_id" not in body
+    assert body["role_title"] == body["job_title"] == "Backend Developer at Shopline"
+    assert body["market_data_used"] is False and body["market_insights"] == []
+    items = {i["skill_name"]: i for i in body["items"]}
+    assert items["Python"]["status"] == "matched"
+    assert items["PostgreSQL"]["status"] == "partial"  # close to MySQL
+    assert items["Docker"]["importance"] == "preferred" and items["Django"]["importance"] == "required"
+    assert all("posting_frequency" not in i for i in body["items"])
+
+    # without a title the page still has something to show; the learning path still works for careers
+    untitled = live_client.post(f"/api/profiles/{profile_id}/skill-gap", json={"job_description": JOB_POST}, headers=auth())
+    assert untitled.json()["role_title"] == "Pasted job post"
+    assert live_client.post(f"/api/profiles/{profile_id}/learning-path", json={"role_id": "role_data_scientist"},
+                            headers=auth()).status_code == 200
+
+
+@pytest.mark.parametrize("payload, message", [
+    ({}, "Choose a career or paste a job post (one of the two)."),
+    ({"role_id": "role_ml_engineer", "job_description": JOB_POST}, "Choose a career or paste a job post (one of the two)."),
+    ({"job_description": "   Python dev   "}, "Paste the whole job post (at least 20 characters)."),
+])
+def test_job_post_request_checks(live_client, profile_id, payload, message):
+    res = live_client.post(f"/api/profiles/{profile_id}/skill-gap", json=payload, headers=auth())
+    assert res.status_code == 400 and res.json()["detail"] == message
+
+
+def test_job_post_with_too_few_known_skills(live_client, profile_id):
+    res = live_client.post(f"/api/profiles/{profile_id}/skill-gap",
+                           json={"job_description": "We need a friendly person for our front desk who loves Python."},
+                           headers=auth())
+    assert res.status_code == 400
+    assert res.json()["detail"].startswith("We found only 1 skill we know in this job post.")

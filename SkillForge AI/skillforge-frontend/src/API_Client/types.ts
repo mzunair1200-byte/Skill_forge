@@ -229,8 +229,13 @@ export interface MarketDataInfo {
 export interface SkillGapReport {
   report_id: string;
   profile_id: string;
-  role_id: string;
+  /** Missing for a report on a pasted job post. */
+  role_id?: string;
+  /** The career's title, or the pasted job's title ("Pasted job post" without one). */
   role_title: string;
+  /** 'job_description' = the user pasted a job post (plan Phase E3). */
+  source?: 'role' | 'job_description';
+  job_title?: string;
   created_at: string;
   market_data_used: boolean;
   config_version: string;

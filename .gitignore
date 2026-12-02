@@ -31,3 +31,4 @@ SkillForge AI/skillforge-backend/storage/cache/
 Thumbs.db
 .vscode/
 .idea/
+*.db.bak*

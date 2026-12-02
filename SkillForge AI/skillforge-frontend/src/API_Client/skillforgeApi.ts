@@ -294,6 +294,34 @@ export async function createSkillGapReport(profileId: string, roleId: string): P
   return res.data;
 }
 
+/** Skill gap against a job post the user pasted (plan Phase E3). Server: 400 with a plain message if too vague. */
+export async function createJobPostSkillGapReport(
+  profileId: string,
+  jobDescription: string,
+  jobTitle?: string
+): Promise<SkillGapReport> {
+  if (!isModuleLive('gaps')) {
+    await delay(1000);
+    const title = jobTitle?.trim() || 'Pasted job post';
+    return {
+      ...MOCK_SKILL_GAP_REPORT,
+      role_id: undefined,
+      role_title: title,
+      source: 'job_description',
+      job_title: jobTitle?.trim() || undefined,
+      market_data_used: false,
+      market_data: undefined,
+      market_insights: [],
+      items: MOCK_SKILL_GAP_REPORT.items.map((i) => ({ ...i, posting_frequency: undefined })),
+    };
+  }
+  const res = await apiClient.post<SkillGapReport>(`/profiles/${profileId}/skill-gap`, {
+    job_description: jobDescription,
+    job_title: jobTitle?.trim() || undefined,
+  });
+  return res.data;
+}
+
 /**
  * 6. Career Recommendations (SRDS Table 3.27 & UC-06)
  */

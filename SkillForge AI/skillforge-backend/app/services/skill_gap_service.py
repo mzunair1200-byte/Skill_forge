@@ -17,8 +17,10 @@ the report says market data was not used and lists none (FR-30). Sample data is 
 """
 
 import logging
+import re
 import time
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 from sqlalchemy import select
@@ -31,11 +33,68 @@ from app.models import (
 )
 from app.nlp.skill_dictionary import SkillDictionary
 
+if TYPE_CHECKING:
+    from app.nlp.embedding_service import EmbeddingService
+    from app.nlp.skill_extractor import SkillExtractor
+
 logger = logging.getLogger("skillforge")
 
 
 class RoleNotFound(Exception):
     pass
+
+
+class JobPostTooVague(Exception):
+    """A pasted job post named fewer than MIN_JOB_POST_SKILLS skills we know."""
+
+    def __init__(self, found: int) -> None:
+        super().__init__(found)
+        self.found = found
+
+
+# ---------- pasted job posts (plan Phase E3) ----------
+# "Nice to have" parts: under such a heading, or a line that says so itself ("Docker is a plus").
+_NICE = re.compile(
+    r"nice[- ]to[- ]have|good[- ]to[- ]have|\bpreferred\b|\bbonus\b|\ba plus\b|\bplus\s*(?:points?)?\s*:|"
+    r"is an advantage|\bdesirable\b|\boptional\b",
+    re.I,
+)
+_HEADING_WORDS = re.compile(
+    r"^(?:requirements?|qualifications?|preferred qualifications?|nice to have|good to have|bonus(?: points)?|"
+    r"skills?|must[- ]haves?|responsibilities|what you(?:'ll| will) do|about (?:us|the role|you)|benefits|"
+    r"what we offer|who you are|you have|you bring|tech stack|requirements and skills)\b",
+    re.I,
+)
+_SKILLS_HEADING = re.compile(r"require|qualif|nice|good to have|prefer|bonus|skill|must|you have|you bring|stack|plus", re.I)
+
+
+def _heading(line: str) -> bool:
+    text = line.strip().rstrip(":").strip()
+    if not text or len(text) > 60:
+        return False
+    return line.strip().endswith(":") or (bool(_HEADING_WORDS.match(text)) and len(text.split()) <= 5)
+
+
+def split_job_post(text: str) -> dict[tuple[str, str], str]:
+    """Group the lines of a pasted job post by (importance, section).
+
+    importance: "preferred" under a nice-to-have heading or on a line that says so itself, else "required".
+    section:    "skills" under a requirements/skills heading (so short names like Go or R count and leftover
+                terms are matched by similarity), else "other" (exact dictionary names only).
+    """
+    groups: dict[tuple[str, str], list[str]] = {}
+    importance, section = "required", "other"
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if _heading(line):
+            importance = "preferred" if _NICE.search(line) else "required"
+            section = "skills" if _SKILLS_HEADING.search(line) else "other"
+            continue
+        line_importance = "preferred" if _NICE.search(line) else importance
+        groups.setdefault((line_importance, section), []).append(line)
+    return {key: "\n".join(lines) for key, lines in groups.items()}
 
 
 @dataclass
@@ -95,7 +154,10 @@ def trend_text(change: float | None) -> str:
 
 
 def priority_band(score: float, config: ScoringConfig) -> str:
-    if score >= config.PRIORITY_HIGH:
+    # "high" needs MORE than PRIORITY_HIGH (Phase E3 fix): a missing "nice to have" skill scores exactly 0.6
+    # (preferred importance x severity 1) and must not look as urgent as a missing required skill. With job-post
+    # data a preferred skill can still be high when most posts ask for it.
+    if score > config.PRIORITY_HIGH:
         return "high"
     if score >= config.PRIORITY_MEDIUM:
         return "medium"
@@ -161,9 +223,17 @@ def classify(
 
 
 class SkillGapService:
-    def __init__(self, dictionary: SkillDictionary, config: ScoringConfig = SCORING) -> None:
+    def __init__(
+        self,
+        dictionary: SkillDictionary,
+        config: ScoringConfig = SCORING,
+        extractor: "SkillExtractor | None" = None,
+        embeddings: "EmbeddingService | None" = None,
+    ) -> None:
         self.dictionary = dictionary
         self.config = config
+        self.extractor = extractor  # needed only for pasted job posts
+        self.embeddings = embeddings
 
     def user_skills(self, profile: Profile) -> list[UserSkill]:
         """Confirmed, active profile skills that are in the dictionary (flagged ones count only once confirmed)."""
@@ -180,17 +250,59 @@ class SkillGapService:
             raise RoleNotFound(role_id)
         role_skills = list(db.scalars(select(RoleSkill).where(RoleSkill.role_id == role_id)))
         items = classify(role_skills, self.user_skills(profile), self.dictionary, self.config)
+        stat = db.get(RoleMarketStat, role_id)
+        # FR-30 / FR-71: job-post data counts only when the role has enough posts
+        market_used = stat is not None and stat.post_count >= self.config.MIN_ROLE_POSTS
+        return self._save(db, profile, items, started, role_id=role_id, market_used=market_used)
 
+    def job_post_skills(self, text: str) -> list[RoleSkill]:
+        """Skills a pasted job post asks for, as transient RoleSkill rows (required beats preferred)."""
+        if self.extractor is None or self.embeddings is None:
+            raise RuntimeError("SkillGapService needs the extractor and embeddings for job posts")
+        from app.nlp.skill_normalizer import normalize_candidates
+
+        levels: dict[str, str] = {}
+        for (importance, section), part in sorted(split_job_post(text).items()):  # "preferred" < "required"
+            candidates = self.extractor.extract({section: part})
+            for found in normalize_candidates(candidates, self.dictionary, self.embeddings, self.config):
+                if found.confirmed and self.dictionary.get(found.skill_id) is not None:
+                    if levels.get(found.skill_id) != "required":
+                        levels[found.skill_id] = importance
+        return [RoleSkill(role_id="job_post", skill_id=s, importance_level=lvl) for s, lvl in levels.items()]
+
+    def create_job_report(
+        self, db: Session, profile: Profile, description: str, job_title: str | None = None
+    ) -> SkillGapReport:
+        """Skill gap against a job post the user pasted (plan Phase E3). Role importance only: no posting data."""
+        started = time.perf_counter()
+        job_skills = self.job_post_skills(description)
+        if len(job_skills) < self.config.MIN_JOB_POST_SKILLS:
+            raise JobPostTooVague(len(job_skills))
+        items = classify(job_skills, self.user_skills(profile), self.dictionary, self.config)
+        return self._save(db, profile, items, started, source="job_description", job_title=job_title)
+
+    def _save(
+        self,
+        db: Session,
+        profile: Profile,
+        items: list[GapItem],
+        started: float,
+        *,
+        role_id: str | None = None,
+        source: str = "role",
+        job_title: str | None = None,
+        market_used: bool = False,
+    ) -> SkillGapReport:
         matched = sum(i.status == "matched" for i in items)
         partial = sum(i.status == "partial" for i in items)
         total = len(items)
-        stat = db.get(RoleMarketStat, role_id)
         report = SkillGapReport(
             report_id=new_id("rep"),
             profile_id=profile.profile_id,
             role_id=role_id,
-            # FR-30 / FR-71: job-post data counts only when the role has enough posts
-            market_data_used=stat is not None and stat.post_count >= self.config.MIN_ROLE_POSTS,
+            source=source,
+            job_title=job_title,
+            market_data_used=market_used,
             config_version=get_settings().config_version,
             total_required=total,
             matched_count=matched,
@@ -204,7 +316,7 @@ class SkillGapService:
         db.add(report)
         db.commit()
         db.refresh(report)
-        logger.info("Skill gap %s for %s: %.0f%% match in %.2fs", report.report_id, role_id,
+        logger.info("Skill gap %s for %s: %.0f%% match in %.2fs", report.report_id, role_id or "a pasted job post",
                     report.match_percentage, time.perf_counter() - started)
         return report
 
@@ -212,7 +324,7 @@ class SkillGapService:
         self, db: Session, report: SkillGapReport, profile: Profile
     ) -> tuple[list[MarketInsight], MarketData | None]:
         """Insights (FR-27..30) and the data behind them, from the current statistics. Empty without enough data."""
-        stat = db.get(RoleMarketStat, report.role_id)
+        stat = db.get(RoleMarketStat, report.role_id) if report.role_id else None
         if not report.market_data_used or stat is None:
             return [], None
         stats = {s.skill_id: s for s in db.scalars(select(SkillMarketStat).where(SkillMarketStat.role_id == report.role_id))}

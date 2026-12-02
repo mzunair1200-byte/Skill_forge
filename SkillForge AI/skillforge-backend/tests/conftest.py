@@ -124,10 +124,10 @@ def analyzer(skill_dictionary, skill_extractor, embedding_service):
 
 
 @pytest.fixture(scope="session")
-def gap_service(skill_dictionary):
+def gap_service(skill_dictionary, skill_extractor, embedding_service):
     from app.services.skill_gap_service import SkillGapService
 
-    return SkillGapService(skill_dictionary)
+    return SkillGapService(skill_dictionary, extractor=skill_extractor, embeddings=embedding_service)
 
 
 @pytest.fixture(scope="session")

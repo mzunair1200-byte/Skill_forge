@@ -24,8 +24,11 @@ def _describe_validation_error(exc: RequestValidationError) -> str:
     if not errors:
         return "Some of the information sent was not valid."
     first = errors[0]
-    field = ".".join(str(p) for p in first.get("loc", ()) if p not in ("body", "query", "path"))
     message = str(first.get("msg", "is not valid"))
+    if first.get("type") == "value_error":
+        # Our own plain sentences from validators (raise ValueError("...")): show them as they are.
+        return message.removeprefix("Value error, ")
+    field = ".".join(str(p) for p in first.get("loc", ()) if p not in ("body", "query", "path"))
     return f"Some of the information sent was not valid ({field}: {message})." if field else (
         f"Some of the information sent was not valid ({message})."
     )

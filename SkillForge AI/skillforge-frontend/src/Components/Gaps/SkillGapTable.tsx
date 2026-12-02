@@ -8,6 +8,8 @@ interface SkillGapTableProps {
   items: SkillGapItem[];
   /** The posting frequencies come from sample (synthetic) job data: say so. */
   sampleData?: boolean;
+  /** The report is for a job post the user pasted, not a career. */
+  fromJobPost?: boolean;
   className?: string;
 }
 
@@ -22,8 +24,22 @@ const FILTERS: Array<{ id: Filter; label: string }> = [
 
 const STATUS_ORDER: Record<SkillGapStatus, number> = { missing: 0, partial: 1, matched: 2 };
 
+const LEVEL: Record<string, string> = { required: 'Required', preferred: 'Nice to have', bonus: 'Bonus', high: 'Required', medium: 'Nice to have', low: 'Bonus' };
+
+/**
+ * Why this skill is on the list, in real numbers: "Required · in 62% of sample job posts".
+ * (The career's name is in the card above, so it isn't repeated on every row.)
+ */
+function whyLine(item: SkillGapItem, fromJobPost: boolean, sampleData: boolean): string {
+  const level = LEVEL[item.importance] ?? 'Required';
+  if (fromJobPost) return `${level} in this job post`;
+  return item.posting_frequency !== undefined
+    ? `${level} · in ${pct(item.posting_frequency)}% of ${sampleData ? 'sample ' : ''}job posts`
+    : `${level} for this career`;
+}
+
 /** Required skills for the role, most important gaps first. */
-export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData = false, className = '' }) => {
+export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData = false, fromJobPost = false, className = '' }) => {
   const [filter, setFilter] = useState<Filter>('all');
 
   const counts = useMemo(() => {
@@ -44,8 +60,12 @@ export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData 
     <Card className={cx('p-0 sm:p-0', className)}>
       <div className="p-5 pb-0 sm:p-6 sm:pb-0">
         <SectionTitle
-          title="Skills this career needs"
-          description="Gaps are ordered by how important the skill is for the role and how often employers ask for it."
+          title={fromJobPost ? 'Skills this job asks for' : 'Skills this career needs'}
+          description={
+            fromJobPost
+              ? 'Gaps are ordered by whether the job post requires the skill or only lists it as nice to have.'
+              : 'Gaps are ordered by how important the skill is for the role and how often employers ask for it.'
+          }
         />
         <div role="group" aria-label="Filter skills" className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
@@ -78,7 +98,10 @@ export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData 
           <tbody>
             {rows.map((item) => (
               <tr key={item.item_id} className="border-b border-line last:border-b-0">
-                <th scope="row" className="px-5 py-3.5 font-semibold sm:px-6">{item.skill_name}</th>
+                <th scope="row" className="px-5 py-3.5 align-top sm:px-6">
+                  <span className="block font-semibold">{item.skill_name}</span>
+                  <span className="mt-0.5 block text-[13px] font-normal text-fg-subtle">{whyLine(item, fromJobPost, sampleData)}</span>
+                </th>
                 <td className="px-3 py-3.5">
                   <Badge tone={GAP_STATUS[item.status].tone}>{GAP_STATUS[item.status].label}</Badge>
                 </td>
@@ -89,8 +112,6 @@ export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData 
                     ? item.matched_with_skill && item.matched_with_skill !== item.skill_name
                       ? `Covered by ${item.matched_with_skill}`
                       : 'On your profile'
-                    : item.posting_frequency !== undefined
-                    ? `In ${pct(item.posting_frequency)}% of ${sampleData ? 'sample ' : ''}job posts for this role`
                     : 'Not on your profile yet'}
                 </td>
                 <td className="px-5 py-3.5 text-right sm:px-6">

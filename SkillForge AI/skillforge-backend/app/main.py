@@ -52,7 +52,7 @@ def load_models(app: FastAPI) -> None:
     app.state.embedding_service = service
     app.state.skill_dictionary = dictionary
     app.state.resume_analyzer = ResumeAnalyzerService(dictionary, extractor, service)
-    app.state.skill_gap_service = SkillGapService(dictionary)
+    app.state.skill_gap_service = SkillGapService(dictionary, extractor=extractor, embeddings=service)
     with SessionLocal() as db:
         resources = load_resources(db)
     app.state.learning_path_service = LearningPathService(dictionary, service, resources, app.state.skill_gap_service)

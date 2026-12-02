@@ -80,6 +80,7 @@ class ScoringConfig:
     )
     PRIORITY_HIGH: float = 0.6
     PRIORITY_MEDIUM: float = 0.3
+    MIN_JOB_POST_SKILLS: int = 3  # a pasted job post must name at least this many known skills (Phase E3)
 
     # Job-post data (plan Phase E2, FR-59..61, FR-71)
     MIN_ROLE_POSTS: int = 30  # fewer posts for a role -> its posting frequencies are not used (left null)

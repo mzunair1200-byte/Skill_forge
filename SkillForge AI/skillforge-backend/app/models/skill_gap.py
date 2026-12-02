@@ -14,7 +14,12 @@ class SkillGapReport(Base):
 
     report_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     profile_id: Mapped[str] = mapped_column(ForeignKey("profile.profile_id", ondelete="CASCADE"), index=True)
-    role_id: Mapped[str] = mapped_column(ForeignKey("career_role.role_id", ondelete="CASCADE"), index=True)
+    # A report is for a career (role_id) or for a job post the user pasted (role_id null, source job_description).
+    role_id: Mapped[str | None] = mapped_column(
+        ForeignKey("career_role.role_id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    source: Mapped[str] = mapped_column(String(20), default="role")  # role | job_description
+    job_title: Mapped[str | None] = mapped_column(String(150), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     market_data_used: Mapped[bool] = mapped_column(Boolean, default=False)
     config_version: Mapped[str] = mapped_column(String(20))
@@ -24,7 +29,7 @@ class SkillGapReport(Base):
     missing_count: Mapped[int] = mapped_column(Integer, default=0)
     match_percentage: Mapped[float] = mapped_column(Float, default=0.0)
 
-    role: Mapped["CareerRole"] = relationship()  # noqa: F821
+    role: Mapped["CareerRole | None"] = relationship()  # noqa: F821
     items: Mapped[list["SkillGapItem"]] = relationship(
         back_populates="report",
         cascade="all, delete-orphan",

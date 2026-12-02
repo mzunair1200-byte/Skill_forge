@@ -126,6 +126,7 @@ The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). 
 | `DEMAND_HIGH` / `DEMAND_MODERATE` / `TREND_RISING` | 0.60 / 0.30 / +0.08 | Market insights demand label |
 | `MAX_EXTRA_INSIGHTS` / `EXTRA_INSIGHT_MIN_FREQ` | 5 / 0.15 | Skills common in posts but not on the role list (FR-28) |
 | `IMPORTANCE_SCALE` | required 1.0, preferred 0.6, bonus 0.3 | Skill gap |
+| `MIN_JOB_POST_SKILLS` | 3 (a pasted job post must name at least this many known skills) | Skill gap (pasted job post) |
 | `PRIORITY_HIGH` / `PRIORITY_MEDIUM` | 0.6 / 0.3 | Skill gap priority bands |
 | `RELEVANCE_WEIGHTS` | covered 0.4, text 0.3, topics 0.3 | Learning resources |
 | `RELEVANCE_THRESHOLD` | 0.65 | Learning resources |
@@ -156,7 +157,7 @@ Base path `/api`. **Accounts (FR-02):** start as a guest (`/auth/guest`, no emai
 | POST | `/profiles/{id}/resume` | multipart field `file` (PDF/DOCX ≤ 5 MB) | `{resume_id, message, file_name}` (201). 415 wrong/fake type, 413 too big, 422 damaged or password-protected |
 | POST | `/profiles/{id}/resume/analysis` | — | `{ats_result, extracted_skills, stages}`; `extracted_skills` is the profile's **full** skill list after merging; `stages` = the real steps `[{key, label, ms, detail}]` (read, sections, extract, match, score, save) with real numbers, played back by the Resume page. Skills the resume says are unknown or only planned ("no experience with Java", "currently learning Docker") are left out. 422 if too little readable text. File and raw text deleted afterwards (NFR-S04/S09) |
 | GET | `/profiles/{id}/resume/analysis` | — | latest `AtsResult`, 404 if none |
-| POST | `/profiles/{id}/skill-gap` | `{role_id}` | `SkillGapReport`; uses confirmed skills only; 404 unknown role. With enough job posts for the role (`MIN_ROLE_POSTS`): `market_data_used: true`, items get `posting_frequency`, `market_insights` = one line per gap skill seen in the posts + up to 5 `in_role_profile: false` observations (FR-28), `market_data: {role_post_count, sample_data, period_start, period_end}` (`sample_data` true = synthetic sample posts, always labelled so) |
+| POST | `/profiles/{id}/skill-gap` | `{role_id}` **or** `{job_description, job_title?}` (20–8000 characters) | `SkillGapReport`; uses confirmed skills only; 404 unknown role. **Pasted job post (Phase E3):** skills found with the resume extractor; lines under "nice to have / preferred / bonus / a plus" (or saying so themselves) are `preferred`, the rest `required`; the report has `source: "job_description"`, `job_title`, no `role_id`, no job-post data; fewer than 3 known skills → 400 with a plain message; both or neither field → 400. With enough job posts for the role (`MIN_ROLE_POSTS`): `market_data_used: true`, items get `posting_frequency`, `market_insights` = one line per gap skill seen in the posts + up to 5 `in_role_profile: false` observations (FR-28), `market_data: {role_post_count, sample_data, period_start, period_end}` (`sample_data` true = synthetic sample posts, always labelled so) |
 | POST | `/profiles/{id}/learning-path` | `{role_id}` | `LearningPath`; reuses the latest gap report unless the skills changed since; 404 unknown role |
 
 Typical times on the development laptop: resume analysis 0.6–1.1 s (limit 30 s, NFR-P03), skill gap 0.4 s (limit 10 s, NFR-P04), learning path 0.6 s (limit 15 s, NFR-P06).

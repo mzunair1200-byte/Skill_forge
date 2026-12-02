@@ -2,13 +2,29 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import UtcDatetime
 
 
 class SkillGapRequest(BaseModel):
-    role_id: str = Field(min_length=1, max_length=60)
+    """Either a career (`role_id`) or a pasted job post (`job_description`, optional `job_title`). Plan Phase E3."""
+
+    role_id: str | None = Field(default=None, min_length=1, max_length=60)
+    job_description: str | None = Field(default=None, max_length=8000)
+    job_title: str | None = Field(default=None, max_length=150)
+
+    @model_validator(mode="after")
+    def one_target(self) -> "SkillGapRequest":
+        if self.job_description is not None:
+            self.job_description = self.job_description.strip()
+            if len(self.job_description) < 20:
+                raise ValueError("Paste the whole job post (at least 20 characters).")
+        if self.job_title is not None:
+            self.job_title = self.job_title.strip() or None
+        if (self.role_id is None) == (self.job_description is None):
+            raise ValueError("Choose a career or paste a job post (one of the two).")
+        return self
 
 
 class SkillGapItemOut(BaseModel):
@@ -54,8 +70,10 @@ class GapSummary(BaseModel):
 class SkillGapReportOut(BaseModel):
     report_id: str
     profile_id: str
-    role_id: str
-    role_title: str
+    role_id: str | None = None  # left out for a pasted job post
+    role_title: str  # the career's title, or the pasted job's title ("Pasted job post" without one)
+    source: Literal["role", "job_description"] = "role"
+    job_title: str | None = None
     created_at: UtcDatetime
     market_data_used: bool
     config_version: str
@@ -70,7 +88,9 @@ class SkillGapReportOut(BaseModel):
             report_id=report.report_id,
             profile_id=report.profile_id,
             role_id=report.role_id,
-            role_title=report.role.title,
+            role_title=report.role.title if report.role else (report.job_title or "Pasted job post"),
+            source=report.source or "role",
+            job_title=report.job_title,
             created_at=report.created_at,
             market_data_used=report.market_data_used,
             config_version=report.config_version,

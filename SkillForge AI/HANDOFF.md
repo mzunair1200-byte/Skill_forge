@@ -25,6 +25,7 @@ All in `skillforge-backend/app/config.py` (`ScoringConfig`). The SRDS (p. 81) le
 | `RELEVANCE_THRESHOLD` | 0.65 | Tagged resources median 0.83 (p10 0.72); others median 0.35 (p90 0.54) | Resource relevance vs manual judgement (ER-09) |
 | `ATS_WEIGHTS`, `ATS_LOW_SCORE` | plan values | Strong sample 100, weak sample 15 | Scores on real (anonymised, consented) resumes |
 | `ALPHA` | 0.6 | used since Phase E2 with the **sample** job posts (92 per role) | Re-check once a real dataset replaces the sample data |
+| `PRIORITY_HIGH` | > 0.6 (strict since Phase E3) | a missing nice-to-have scores exactly 0.6 and was shown as high | Do users agree with which gaps are "high"? |
 | `MIN_ROLE_POSTS` | 30 | sample data has 92 posts per role | With real data: is 30 enough for stable frequencies? |
 | `DEMAND_HIGH` / `DEMAND_MODERATE` / `TREND_RISING` | 0.60 / 0.30 / +8 points | chosen for the sample data | Compare with how people read "high demand" |
 | Week estimates (`HOURS_PER_WEEK` = 8) | sums the hours of every kept resource | ML Engineer plan = 44 weeks: generous | Consider counting only the top resource per step |
