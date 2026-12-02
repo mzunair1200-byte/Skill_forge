@@ -62,10 +62,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     .slice(0, 4);
 
   const stats = [
-    { label: 'Resume score', value: atsResult ? `${atsResult.total_score} / 100` : '—', link: atsResult ? 'See how to improve' : 'Upload resume', page: 'resume' as PageId },
-    { label: 'Role match', value: summary ? `${Math.round(summary.match_percentage)}%` : '—', link: 'See skill gaps', page: 'gaps' as PageId },
-    { label: isUnbuiltModule('recommendations') ? 'Top career fit (example)' : 'Top career fit', value: recommendations[0] ? `${Math.round(recommendations[0].final_score)}%` : '—', link: 'Compare careers', page: 'recommendations' as PageId },
-    { label: 'Learning plan', value: learningPath ? `${learningPath.total_estimated_weeks} weeks` : '—', link: learningPath ? 'View plan' : 'Create plan', page: 'learning' as PageId },
+    { label: 'Resume score', value: atsResult ? `${atsResult.total_score} / 100` : null, link: atsResult ? 'See how to improve' : 'Upload resume', page: 'resume' as PageId },
+    { label: 'Role match', value: summary ? `${Math.round(summary.match_percentage)}%` : null, link: 'See skill gaps', page: 'gaps' as PageId },
+    { label: isUnbuiltModule('recommendations') ? 'Top career fit (example)' : 'Top career fit', value: recommendations[0] ? `${Math.round(recommendations[0].final_score)}%` : null, link: 'Compare careers', page: 'recommendations' as PageId },
+    { label: 'Learning plan', value: learningPath ? `${learningPath.total_estimated_weeks} weeks` : null, link: learningPath ? 'View plan' : 'Create plan', page: 'learning' as PageId },
   ];
 
   return (
@@ -118,7 +118,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col gap-2 border-t border-line pt-4">
             <span className="text-[13px] text-fg-muted">{s.label}</span>
-            <span className="text-3xl font-medium tracking-tight sm:text-4xl">{s.value}</span>
+            {s.value ? (
+              <span className="text-3xl font-medium tracking-tight sm:text-4xl">{s.value}</span>
+            ) : (
+              <span className="flex min-h-9 items-end text-lg text-fg-subtle sm:min-h-10">Not yet</span>
+            )}
             <button type="button" onClick={() => onNavigate(s.page)} className="mt-auto self-start text-left text-[13px] font-semibold underline-offset-2 hover:underline">
               {s.link}
             </button>

@@ -180,7 +180,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                     <Badge>{EXPERIENCE_TYPE[x.type] ?? x.type}</Badge>
                   </div>
                   <p className="text-[13px] text-fg-muted">
-                    {x.organization} · {x.start_date} – {x.end_date || 'Present'}
+                    {x.organization} · {x.start_date} to {x.end_date || 'present'}
                   </p>
                   <p className="mt-1 text-sm text-fg-muted">{x.description}</p>
                 </li>
@@ -199,7 +199,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                 <li key={ed.education_id}>
                   <p className="text-sm font-semibold">{ed.degree} in {ed.field}</p>
                   <p className="text-[13px] text-fg-muted">
-                    {ed.institution} · {ed.start_year} – {ed.end_year ?? 'Present'}
+                    {ed.institution} · {ed.start_year} to {ed.end_year ?? 'present'}
                   </p>
                 </li>
               ))}

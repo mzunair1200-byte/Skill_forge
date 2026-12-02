@@ -93,7 +93,7 @@ export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, className =
                 </td>
                 <td className="px-5 py-3.5 text-right sm:px-6">
                   {item.status === 'matched' ? (
-                    <span className="text-fg-subtle">—</span>
+                    <span className="text-fg-subtle">Not needed</span>
                   ) : (
                     <Badge tone={PRIORITY[item.priority].tone}>{PRIORITY[item.priority].label}</Badge>
                   )}

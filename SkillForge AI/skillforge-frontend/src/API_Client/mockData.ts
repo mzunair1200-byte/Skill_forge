@@ -200,7 +200,7 @@ export const MOCK_ATS_RESULT: AtsResult = {
       criterion: 'readability',
       severity: 'medium',
       title: 'Long Paragraphs in Project Section',
-      message: 'Project descriptions exceed 3 lines per block. Convert dense descriptive paragraphs into 2–3 concise bullet items starting with action verbs.',
+      message: 'Project descriptions exceed 3 lines per block. Convert dense descriptive paragraphs into 2 or 3 concise bullet items starting with action verbs.',
     },
     {
       criterion: 'structure_formatting',
@@ -687,7 +687,7 @@ export const MOCK_PORTFOLIO_GUIDANCE: PortfolioGuidance = {
     skills_highlighted: ['Python', 'React.js', 'FastAPI', 'Sentence Transformers', 'PostgreSQL', 'Docker', 'TypeScript'],
     projects: [
       {
-        project_title: 'SkillForge AI — Career & Skill Intelligence Platform',
+        project_title: 'SkillForge AI: Career & Skill Intelligence Platform',
         tagline: 'End-to-End Skill Gap Analyzer & Learning Roadmap Generator',
         priority: 'primary',
         recommended_format: 'Case Study with Architecture Diagram & Interactive Demo',
@@ -756,7 +756,7 @@ export const MOCK_MARKET_OVERVIEW: MarketOverviewData = {
   ],
   data_limitation_notice: {
     sources: ['Public Tech Job Aggregates (2025-2026)', 'Permitted Academic Datasets', 'Industry Skill Registers'],
-    period_covered: 'Q1 2025 – Q1 2026',
+    period_covered: 'Q1 2025 to Q1 2026',
     total_records: 48920,
     minimum_threshold_applied: 50,
   },

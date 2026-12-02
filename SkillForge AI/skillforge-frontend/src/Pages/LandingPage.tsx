@@ -137,10 +137,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       {/* Hero */}
       <section className="grid grid-cols-1 items-center gap-12 pt-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-10">
         <div>
-          <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 text-[13px] text-fg-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-            Free career guidance for students
-          </p>
           <h1 className="text-[2.6rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.25rem]">
             Find your way into the career you want.
           </h1>

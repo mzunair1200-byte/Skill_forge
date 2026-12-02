@@ -54,7 +54,7 @@ There are no database migrations yet: after changing a table definition, delete 
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
 ```
 
-- API: http://localhost:8001/api — health check `/api/health`, interactive docs http://localhost:8001/docs
+- API: http://127.0.0.1:8001/api — health check `/api/health`, interactive docs http://127.0.0.1:8001/docs
 - Port **8001** is used because 8000 is taken by another project on the development machine. The frontend `.env` points at 8001.
 - The server answers within seconds (about 8 s on the development laptop). The AI models load in the background (about a minute, mostly importing PyTorch); meanwhile profiles, skills and careers already work, and the resume, skill-gap and learning-path endpoints answer 503 "still starting up". `/api/health` shows `models_status`: `loading`, then `ready` (or `failed`).
 - The embedding model is read from the local cache (no online check once it has been downloaded), and the pre-computed skill/resource vectors are saved in `storage/cache/`, so later starts skip recomputing them.

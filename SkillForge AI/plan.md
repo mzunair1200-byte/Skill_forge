@@ -394,7 +394,131 @@ Decisions (user, 2026-12-01):
 
 ## Not in this plan (later)
 
-Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics + data pipeline (gives `posting_frequency` and market insights to the skill gap), evaluation tooling (ER-01–12), admin panel (after the remaining modules; for the Developer/Evaluator actor), optional forecasting (FR-72), PostgreSQL switch + Alembic migrations, deployment/HTTPS.
+AI Portfolio Advisor, Job Market Analytics dashboard (regions, trends, scheduled updates), evaluation tooling (ER-01–12), admin panel (after the remaining modules; for the Developer/Evaluator actor), optional forecasting (FR-72), PostgreSQL switch + Alembic migrations, deployment/HTTPS. (Career Recommendation and the job-post data for the skill gap moved into "Internal evaluation round" below.)
+
+---
+
+## Review of the team's fix board + LLM decision (2026-12-02)
+
+Board: Excalidraw https://excalidraw.com/#json=Ti94asnyes62o0SA6dJF3,Er76QM7xlLAvN-WNAIcOLA (team notes; screenshots are not in the share link).
+
+Done: favicon, left vertical nav, separate landing page, upload box hidden after one resume, upload button, Canva hero, "Why you need our platform", steps, "How it works" rows, FAQ above CTA, CTA.
+
+Still open (fix list, to plan together before the next phase):
+- [x] `localhost` adds up to ~2 s per API call on this machine (IPv6 tried first, uvicorn IPv4 only) — fixed in Phase E0 (frontend uses 127.0.0.1).
+- [x] (Phase E0) Long dashes in visible text: "—" placeholders on My journey (4) + SkillGapTable (1), mock project title; "–" in date ranges on the Skills page. (Backend dashes are resume-parsing regexes — keep.)
+- [ ] "Swap positions" note on the landing page — waiting for the user to say which two sections.
+- [ ] More colour / theme rework (user: the most important part; after the fixes).
+
+**LLM decision (user agreed with Claude's recommendation):** add an LLM in a few places only, keep the current spaCy + embedding pipeline and SRDS algorithms as the base. Order:
+1. AI Portfolio Advisor writes the intro, pitch and project text from the student's real data.
+2. Resume skills: second check on flagged/unsure skills and missed skills (user still confirms).
+3. Short "why this career / why this resource" explanations; resources still chosen from our own DB (no invented links).
+No learning-path agent for now (embedding search over the resource DB already does this). roadmap.sh: check its content licence before scraping; use as a topic list unless allowed.
+Every LLM feature needs a fallback (no key / no internet → app works as now). Changes the privacy wording (resume text goes to an outside API). Model choice, cost and privacy text to be planned in the next phase.
+
+---
+
+## Internal evaluation round — decided 2026-12-02
+
+Source: the team's document "SkillForge AI — Module-wise Features and Development Plan" (shared 2026-12-02). Its **Phase 1 (current semester, internal evaluation) = Resume Analyzer, Skill Gap Analyzer, Career Recommendation Engine**; Learning Path, Portfolio and Job Market are its Phase 2 (eighth semester). The user limited this round to: **UI animations, improvements to the finished modules, the job-post data for the skill gap, and the Career Recommendation Engine.** Everything else in the team document waits until it is needed.
+
+Decisions:
+- **Modules this round:** Resume Analyzer and Skill Gap Analyzer (improve), **Career Recommendation Engine (build, SRDS Algorithm 5.3)**. The Learning Path Generator is already built and **stays live** as a bonus. **AI Portfolio Advisor and Job Market** stay visible in the app but show a clear **"Coming in the next phase"** screen instead of example data (team document: "visible … functionality restricted").
+- **Job-post data ("buffer data"):** the team document says to start with a **synthetic job dataset made with Claude** and add real sources later. Rules: (1) it is always called **sample job data** in the app, the README and the report, never presented as real market data; (2) it uses a **source-neutral format** with a `data_source` record (name, type, licence note, collection date: FR-60), so a real public dataset can replace it later by changing data only, not code; (3) **recommended before the final evaluation: swap in a real public dataset** (licence checked). Never use leaked or other people's API keys.
+- **No LLM in this round.** The 2026-12-02 LLM decision (Portfolio text, second check on unsure skills, explanations) stays for later. Explanations this round are built from the real factor scores (template text).
+- **Animations show real work only.** The resume "AI agents" animation plays back the real analysis stages with real counts; it never pretends processing takes longer than it does beyond a short, readable playback; it can be skipped and respects `prefers-reduced-motion`. Inspired by saai.pro, not copied.
+- **Roles:** the seed check (`app/seed.py` `FRONTEND_ROLE_IDS`) currently allows exactly the 5 frontend roles. Phase E4 widens it to **10 roles** so recommendations have a real choice.
+- Learning-path upgrades from the team document (roadmap.sh-style visual, progress tracking, API resources) are **later**.
+
+Order: one phase per session, in order. Each phase ends with build/lint/tests, CLAUDE.md + change log, and a Progress log line here.
+
+### Phase E0 — Open fixes from the fix board
+
+- [x] Frontend `.env` / `.env.example`, README, SETUP_GUIDE: use `http://127.0.0.1:8001/api` (or make uvicorn listen on both IPv4 and IPv6) so requests no longer wait ~2 s for `localhost`. Measure before/after.
+- [x] Remove long dashes from visible text: "—" placeholders on My journey and SkillGapTable (use "Not yet" / "–" alternatives in plain words), mock project title, "–" in Skills page date ranges ("2022 to 2024"). Keep regex dashes in backend parsing.
+- [ ] (waiting for the user) "Swap positions" on the landing page only if the user has said which sections; otherwise leave it and note it.
+
+**Check:** build + lint; a request from the frontend to the API takes milliseconds, not seconds (network tab or timing log).
+
+### Phase E1 — Resume Analyzer: honest extraction + processing animation
+
+- [ ] **Negation / intent:** skills mentioned as not known or only planned ("no experience with Java", "not familiar with", "currently learning Docker", "planning to learn", "want to learn", "would like to learn") are **not** added as skills. Check a small window of words before the match in the same sentence. Tests for each phrase plus normal sentences that must still match ("experience with Java"). Team document rule: only skills the resume supports.
+- [ ] **Real stages in the response:** `POST /resume/analysis` returns an extra `stages` list: `[{key, label, ms, detail}]` for: reading the file, finding sections, extracting skills, matching to the skill list, scoring the resume, saving. `detail` holds real numbers ("2 pages", "6 sections", "31 terms found", "26 skills matched, 3 need review", "score 82"). Update `types.ts` and the mock (mock stages use believable fixed numbers and are marked as example).
+- [ ] **"AI agents" processing view** replacing the spinner on the Resume page: one small animated agent (icon + label) per stage, each lights up in order, shows its real `detail`, then hands over to the next (connecting line / moving dot). Playback: at least ~350 ms per stage so it can be read, total ≤ ~3 s, then results. "Skip" button. While the real request is still running, the current agent shows an honest "working…" state (no fake progress percentages). `prefers-reduced-motion`: show the stage list without movement.
+- [ ] Animation tech: CSS/Tailwind transitions first. Add `motion` (Motion for React) only if CSS can't do it cleanly; record the choice in CLAUDE.md §4.
+- [ ] Tests (backend: stages present, counts match the result); build + lint; check light + dark + phone width.
+
+**Check:** a sample resume shows the agent sequence with the same numbers as the results below it; "no experience with X" resumes don't get X.
+
+### Phase E2 — Job-post data for the skill gap (sample data, real format)
+
+- [ ] Tables (SRDS Table 5.9): `data_source` (source_id, name, type `synthetic|dataset|api|manual`, licence_note, collected_at, record_count), `job_posting` (posting_id, source_id, title, role_id nullable, company (fictional for sample data), location, posted_at, description, extracted skill ids JSON).
+- [ ] **Sample dataset** `data/jobs/sample_job_posts.json`: ~900–1000 posts written for this project, spread over the 10 roles of Phase E4 (at least 60 per role), realistic titles and descriptions, required + "nice to have" parts, posting dates spread over 12 months, locations (Islamabad/Rawalpindi, Lahore, Karachi, Remote, a few others). Clearly fictional companies. A `README.md` in `data/jobs/` says it is synthetic, how it was made, and that it is not market evidence.
+- [ ] `scripts/load_job_posts.py`: validate → store source + posts → map titles to roles (rules in a small JSON file, unmapped posts kept with `role_id` null and counted) → extract skills from each description with the **same** `SkillExtractor` + normalizer as resumes (5.6.2) → remove duplicates → print a data-quality summary (records, duplicates, unmapped, posts with no skills: ER-10 style).
+- [ ] Aggregates: for each role skill, `posting_frequency` = share of that role's posts mentioning the skill; only when the role has ≥ `MIN_ROLE_POSTS` (config, start 30), else leave it null (FR-71). Also store per-role post counts (for the Career demand factor) and per-skill frequency + simple 6-month vs previous-6-month change (for the skill gap's "what employers ask for" lines).
+- [ ] Skill gap uses it automatically (`α·I_role + (1−α)·F`); `market_data_used` true when the role has enough posts; `market_insights` filled for gap skills (demand level from frequency, trend from the change, short note) plus up to 5 skills common in the role's posts but not in the role profile (FR-28), labelled as observations.
+- [ ] Tests: loader counts, role mapping, frequency maths, min-posts rule, gap priority changes with/without data, insights only when enough data.
+
+**Check:** load summary printed; a skill gap report shows `market_data_used: true` and different priorities than without data; nothing in the API calls the data real.
+
+### Phase E3 — Skill Gap Analyzer: paste a job description + visual report
+
+- [ ] **Paste a job description:** `POST /profiles/{id}/skill-gap` accepts either `{role_id}` or `{job_description, job_title?}` (20–8000 characters). Skills are extracted with the same extractor; lines/sentences under "nice to have", "preferred", "bonus", "plus" → `preferred`, the rest → `required`. `skill_gap_report.role_id` becomes nullable + new `job_title` and `source` (`role|job_description`) columns (no migrations: delete dev DB + re-seed + reload job posts). No posting frequency for pasted jobs (role importance only). Less than 3 recognised skills → 400 with a plain message. Tests.
+- [ ] Frontend Skill gaps page: tabs or toggle **"Choose a career" / "Paste a job post"** (textarea with character count, optional job title). Report header shows the job title for pasted jobs.
+- [ ] **Why line** per gap in the table: e.g. "Required for Data Scientist · in 62% of sample job posts" / "Nice to have in this job post".
+- [ ] **Source line** under the match card when job data was used: "Priorities also use 1,000 sample job posts (synthetic data for testing)".
+- [ ] **Visual report:** keep the match card; add a skills-by-category chart (have / partly / missing per category, Plotly, theme colours), and animate the match number and bars in on load (reduced-motion safe).
+- [ ] Build + lint + tests.
+
+**Check:** pasting a real-looking job post gives a sensible report; the "why" lines show real numbers; light + dark + phone.
+
+### Phase E4 — Career Recommendation Engine: backend (SRDS 2.3.3, FR-32–42, Algorithm 5.3)
+
+- [ ] **Roles 5 → 10:** add 5 roles (e.g. Backend Engineer, Mobile App Developer, Data Analyst, Cybersecurity Analyst, UI/UX-minded Frontend Developer; final list checked against the skill dictionary) with descriptions, categories and 12–15 skills each; widen `FRONTEND_ROLE_IDS` to the new list; add learning resources so every skill a role needs still has 2–4 (`REVIEW.md` lists the new links; check URLs automatically). Frontend mock roles updated too.
+- [ ] **Profile inputs** (team document): `experience_level` (student / fresh graduate / 1–3 years / 3+ years) and `preferred_industry` on `profile`; PUT `/profiles/{id}` accepts them.
+- [ ] `services/recommendation_service.py`, Algorithm 5.3 exactly:
+  - SM = importance-weighted share of the role's skills the user has (partial counts half, same matching as the skill gap)
+  - SS = cosine(profile text, role description) scaled to 0–1; profile text = confirmed skills + career goal + education background
+  - MD = role post count / max role post count, from Phase E2; left out if no job data
+  - IA = similarity of interests + preferred industry + career goal to the role title/category/description; left out if the user gave none
+  - weights from `ScoringConfig` (start SM 0.40, SS 0.30, MD 0.20, IA 0.10), rescaled over the factors used (FR-39); rank; ties by SM
+  - explanation from the real numbers: top matched skills, main missing skills, demand ("in 120 sample job posts"), each factor's contribution, and a note when a factor was left out
+- [ ] `recommendation_run` + `career_recommendation` tables (SRDS 5.3.2); `POST /profiles/{id}/recommendations` → `CareerRecommendation[]` as in `types.ts` (scores 0–100, nulls for unused factors). 503 while models load; needs at least one confirmed skill (else 400 "add skills first").
+- [ ] Tests: weights rescale when MD/IA missing, ranking order, explanation mentions real skills, profiles clearly matching one role rank it first (a few hand-made profiles), 404/400 cases, < 10 s (NFR-P05).
+
+**Check:** pytest passes; for the strong sample resume, the top career and its explanation make sense; recommendations differ when interests change.
+
+### Phase E5 — Career Recommendation: frontend + restricted modules
+
+- [ ] `VITE_LIVE_MODULES` adds `recommendations`; Careers page uses the real data (sliders still re-order on the page; factors that are `null` show "Not used" with the reason).
+- [ ] Skills page "About you": experience level + preferred industry fields.
+- [ ] Recommendation cards: explanation text, factor contributions, "required skills for this career" list (from the role), demand line marked as sample data.
+- [ ] **Portfolio and Job market → "Coming in the next phase" screen** (short description of what the module will do, no example numbers); nav keeps them with a "Soon" tag; the journey counts only the steps that are available ("You're N of 5 steps in"), showing steps 6–7 as "Coming soon". Remove `ExampleDataNote` where it no longer applies.
+- [ ] My journey: "Top career fit" uses real data.
+- [ ] Build + lint; walk Resume → Skills → Skill gaps → Careers → Learning plan against the live backend.
+
+**Check:** the whole Phase 1 flow runs on real results; no example data left on Careers; Portfolio/Job market clearly marked as next phase.
+
+### Phase E6 — Motion and micro-interactions across the app
+
+- [ ] Page transitions (short fade/slide between pages), cards that rise slightly on hover, button press feedback, skill chips and gap rows animating in, journey bars filling, number count-ups on My journey and Skill gaps.
+- [ ] One shared set of durations/easings (tokens in `index.css` or a small `utils/motion.ts`); everything off under `prefers-reduced-motion`.
+- [ ] Each module keeps its own visual moment within the same design system (team document §8): resume = agents, skill gap = match + category chart, careers = ranked cards with factor bars.
+- [ ] No layout shift, no animation longer than ~400 ms except the resume agents; check performance on a phone width.
+
+**Check:** build + lint; the user reviews the feel in the browser (Claude records what it could not check).
+
+### Phase E7 — Testing and hand-off for the internal evaluation
+
+- [ ] **Edge-case resume set** (`tests/fixtures/edge_resumes/`, generated by script, expected results written **before** running): two-column layout, skills in a table, unusual headings ("Toolbox"), no headings, very short, 6+ pages, image-only, misspellings ("Pyhton", "ReactJS"), negations, everyday words that are skill names (Go, R, Swift, Spring), non-tech resume, mixed English/Urdu. Report pass/fail per case in `HANDOFF.md`; turn real failures into fixes or documented limitations.
+- [ ] Full backend suite + frontend build/lint; whole-flow walk-through.
+- [ ] Short **demo script** for the internal evaluation (`SkillForge AI/DEMO.md`): which sample resume, which pasted job post, what to show on each page, and honest answers to "where does the job data come from?" and "where is the AI?".
+- [ ] README, HANDOFF (sample-data disclosure, limitations), SETUP_GUIDE if setup changed, CLAUDE.md.
+
+**Check:** all tests pass; a teammate can follow DEMO.md start to finish.
+
+---
 
 ## Progress log
 
@@ -417,3 +541,7 @@ Add one line per finished phase: `YYYY-MM-DD — Phase N done — notes (Python 
 - 2026-12-01 — **Phase U3 done (landing page rebuild)** except the Canva hero image — sections: hero (pill "Free career guidance for students", headline, Get started → app as guest, See how it works → scrolls, three ticks; right: `HeroPreview` = example resume score + skill match + learning plan, labelled "Example"), "Why you need SkillForge" (4 problem → answer cards, no invented statistics), "Four steps to a clear plan", "How it works" (4 alternating rows: resume check, skill gaps, learning plan, careers/job market, each with an HTML preview from `Components/Landing/Previews.tsx` and "Try it"), FAQ (7 questions, native `<details>` accordion), photo call-to-action (ridges), disclaimer. Previews follow the theme and are `role="img"` with text labels. Full backend suite after U2: **120 passed** (4 min 17 s). Build + lint OK. **Not verified by Claude:** the look in a browser — user to check.
 - 2026-12-01 — Hero illustration generated in Canva (second attempt; the first, using the user's landing-page wording as the prompt, came out as a whole page mock-up). `LandingPage` now loads `public/hero-illustration.png` with `HeroPreview` as fallback; full-size file still to be downloaded by the user.
 - 2026-12-02 — **Phase U3 finished** — hero illustration saved to `public/hero-illustration.webp` (Canva export, 1600×1205, WebP 23 KB) and shown on the landing page; build + lint OK. **Not verified by Claude:** the look in a browser (light + dark) — user to check.
+- 2026-12-02 — Test run after U3: backend 120 passed; live API flow (guest → resume → skills → gaps + learning path for all 5 roles → sign-up → login → delete) OK; frontend modules compile, tsc OK. Issues found: `localhost` adds up to ~2 s per request (IPv6 tried first; backend IPv4 only) — to fix. User feedback: hero pill "Free career guidance for students" looked AI-made → removed; theme to be reworked later (user: the most important part).
+- 2026-12-02 — Team fix board reviewed (most items done; open list + LLM decision in "Review of the team's fix board").
+- 2026-12-02 — **Internal evaluation round planned** (team document + user scope): phases E0–E7 (open fixes, resume negation + real-stage agent animation, sample job-post data for the skill gap, paste-a-job-description + visual gap report, Career Recommendation backend with 10 roles, Careers frontend + 'Coming in the next phase' for Portfolio/Job market, app-wide motion, edge-case testing + demo script). Not started.
+- 2026-12-02 — **Phase E0 done (open fixes)** — API URL is now `http://127.0.0.1:8001/api` (frontend `.env`, `.env.example`, `client.ts` default, frontend + backend README, SETUP_GUIDE.pdf rebuilt; frontend README also still said port 8000). Measured with fresh connections (curl): localhost 0.21 s per request (first PowerShell call 3.0 s), 127.0.0.1 0.007-0.010 s; CORS preflight from http://localhost:5173 to 127.0.0.1 OK (already allowed by `CORS_ORIGIN_REGEX`). Long dashes removed from visible text: My journey stats show "Not yet" (smaller, muted), SkillGapTable priority for matched skills "Not needed", Skills page dates "2022 to 2024" / "to present", mock data (project title, "2 or 3", "Q1 2025 to Q1 2026"); backend dashes are only parsing regexes (kept); seed JSON has none. Build + lint OK. **Open:** "swap positions" on the landing page waits for the user to name the two sections. **Not verified by Claude:** the look in a browser.

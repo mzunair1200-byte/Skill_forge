@@ -111,7 +111,7 @@ def build() -> None:
         p("Setup and test guide for a Windows laptop: from nothing installed to a working app in about 45 minutes "
           "(most of it is downloads).", "subtitle"),
         note("<b>What you will have at the end:</b> the SkillForge website running on your laptop at "
-             "<b>http://localhost:5173</b>, talking to the SkillForge AI server at <b>http://localhost:8001</b>. "
+             "<b>http://localhost:5173</b>, talking to the SkillForge AI server at <b>http://127.0.0.1:8001</b>. "
              "You can upload a resume, get an ATS score, review the skills found, see your skill gaps for a career "
              "and get a learning plan with free resources."),
         p("Contents", "h2"),
@@ -212,7 +212,7 @@ def build() -> None:
                   "The server answers after a few seconds (<b>Application startup complete</b>). The AI models then "
                   "load in the background for about <b>1 minute</b>; until then resume analysis, skill gaps and the "
                   "learning plan say <b>still starting up</b>.",
-                  "Check it in a browser: <b>http://localhost:8001/api/health</b> shows <b>models_status: loading</b>, "
+                  "Check it in a browser: <b>http://127.0.0.1:8001/api/health</b> shows <b>models_status: loading</b>, "
                   "then <b>ready</b> with <b>models_loaded: true</b>.",
               ])]
 
@@ -308,7 +308,7 @@ def build() -> None:
                   ["Problem", "What to do"],
                   ["The website says <b>Could not reach the SkillForge server</b>",
                    "The backend is not running or not ready. Check window 1 and open "
-                   "http://localhost:8001/api/health. Then refresh the page (Ctrl+F5)."],
+                   "http://127.0.0.1:8001/api/health. Then refresh the page (Ctrl+F5)."],
                   ["<b>The resume analyzer is still starting up</b>",
                    "The models are loading. Wait a minute and try again."],
                   ["The pages show sample data and uploads do nothing",

@@ -37,7 +37,7 @@ npm run lint       # oxlint
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8000/api` | Base URL of the FastAPI backend |
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8001/api` | Base URL of the FastAPI backend (use 127.0.0.1, not localhost: on Windows localhost tries IPv6 first and adds up to ~2 s per request) |
 | `VITE_USE_MOCK` | `true` | Start in mock mode (built-in sample data, no backend needed) |
 | `VITE_APP_NAME` / `VITE_APP_VERSION` | | Display values |
 
