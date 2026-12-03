@@ -1,6 +1,7 @@
 import React from 'react';
 import { JOURNEY_STEPS } from '../../utils/journey';
 import { cx } from '../../utils/ui';
+import { prefersReducedMotion, useMounted } from '../../utils/motion';
 import type { PageId } from '../Layout/AppShell';
 
 interface JourneyStepsProps {
@@ -12,7 +13,10 @@ interface JourneyStepsProps {
 }
 
 /** The progress tracker: a bar per step, filled when the step is done; next-phase steps get a dashed line. */
-export const JourneySteps: React.FC<JourneyStepsProps> = ({ done, current, onNavigate, notes = {} }) => (
+export const JourneySteps: React.FC<JourneyStepsProps> = ({ done, current, onNavigate, notes = {} }) => {
+  const mounted = useMounted();
+  const reduced = prefersReducedMotion();
+  return (
   <ol aria-label="Your progress" className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-4 lg:grid-cols-7">
     {JOURNEY_STEPS.map((step) => {
       const isDone = done.has(step.number);
@@ -29,10 +33,18 @@ export const JourneySteps: React.FC<JourneyStepsProps> = ({ done, current, onNav
             <span
               aria-hidden="true"
               className={cx(
-                'h-1 w-full rounded-full transition-colors',
-                step.soon ? 'border-t border-dashed border-line-strong bg-transparent' : isDone ? 'bg-accent' : isCurrent ? 'bg-fg-subtle' : 'bg-line'
+                'relative h-1 w-full overflow-hidden rounded-full',
+                step.soon ? 'border-t border-dashed border-line-strong bg-transparent' : isCurrent && !isDone ? 'bg-fg-subtle' : 'bg-line'
               )}
-            />
+            >
+              {/* Done steps fill from the left, one after another (Phase E6). */}
+              {isDone && (
+                <span
+                  className="absolute inset-0 origin-left rounded-full bg-accent motion-safe:transition-transform motion-safe:duration-[600ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{ transform: `scaleX(${mounted || reduced ? 1 : 0})`, transitionDelay: `${(step.number - 1) * 90}ms` }}
+                />
+              )}
+            </span>
             <span className="flex w-full items-baseline gap-2">
               <span className="text-[13px] tabular-nums text-fg-subtle">0{step.number}</span>
               <span className={cx('text-[15px] font-medium group-hover:underline group-hover:underline-offset-4', step.soon ? 'text-fg-subtle' : !isDone && !isCurrent && 'text-fg-muted')}>
@@ -48,6 +60,7 @@ export const JourneySteps: React.FC<JourneyStepsProps> = ({ done, current, onNav
       );
     })}
   </ol>
-);
+  );
+};
 
 export default JourneySteps;

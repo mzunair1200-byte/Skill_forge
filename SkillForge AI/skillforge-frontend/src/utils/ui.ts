@@ -27,8 +27,10 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
 
 export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', extra = ''): string {
   return cx(
-    'inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors',
-    'disabled:cursor-not-allowed disabled:opacity-50',
+    'inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap',
+    // Press feedback (Phase E6): a small squeeze, off under reduced motion.
+    'transition-[color,background-color,border-color,opacity,transform] duration-150 ease-out motion-safe:active:scale-[0.97]',
+    'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
     BUTTON_VARIANTS[variant],
     BUTTON_SIZES[size],
     extra

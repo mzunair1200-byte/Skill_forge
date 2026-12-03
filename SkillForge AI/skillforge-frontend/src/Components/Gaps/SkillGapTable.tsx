@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { SkillGapItem, SkillGapStatus } from '../../API_Client/types';
 import { Badge, Card, SectionTitle } from '../UI/primitives';
 import { cx } from '../../utils/ui';
+import { staggerStyle } from '../../utils/motion';
 import { GAP_STATUS, PRIORITY, pct } from '../../utils/labels';
 
 interface SkillGapTableProps {
@@ -95,9 +96,9 @@ export const SkillGapTable: React.FC<SkillGapTableProps> = ({ items, sampleData 
               <th scope="col" className="px-5 py-3 text-right font-medium sm:px-6">Priority</th>
             </tr>
           </thead>
-          <tbody>
-            {rows.map((item) => (
-              <tr key={item.item_id} className="border-b border-line last:border-b-0">
+          <tbody key={filter} className="sf-stagger">
+            {rows.map((item, i) => (
+              <tr key={item.item_id} style={staggerStyle(i)} className="border-b border-line last:border-b-0">
                 <th scope="row" className="px-5 py-3.5 align-top sm:px-6">
                   <span className="block font-semibold">{item.skill_name}</span>
                   <span className="mt-0.5 block text-[13px] font-normal text-fg-subtle">{whyLine(item, fromJobPost, sampleData)}</span>

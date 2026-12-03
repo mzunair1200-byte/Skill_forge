@@ -5,7 +5,7 @@ import SkillGapTable from '../Components/Gaps/SkillGapTable';
 import MarketInsightsPanel from '../Components/Gaps/MarketInsightsPanel';
 import GapCategoryChart from '../Components/Gaps/GapCategoryChart';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
-import LoadingSpinner from '../Components/Common/LoadingSpinner';
+import AgentLoader from '../Components/Common/AgentLoader';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import NeedsResume from '../Components/Common/NeedsResume';
 import StepFooter from '../Components/Journey/StepFooter';
@@ -116,7 +116,7 @@ const ReportView: React.FC<{ report: SkillGapReport }> = ({ report }) => {
 };
 
 export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
-  const { profile, hasSkillData, roles, selectedRoleId, setSelectedRoleId, skillGapReport, loadSkillGap, loading, error } = useProfile();
+  const { profile, hasSkillData, roles, selectedRoleId, selectedRole, setSelectedRoleId, skillGapReport, loadSkillGap, loading, error } = useProfile();
   const needsResume = !!profile && !hasSkillData;
   const [mode, setMode] = useState<Mode>('career');
 
@@ -250,9 +250,9 @@ export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
       {!needsResume && mode === 'job' && jobError && <ErrorAlert title="We couldn’t check this job post" message={jobError} />}
 
       {needsResume ? null : mode === 'career' && loading && !skillGapReport ? (
-        <LoadingSpinner message="Comparing your skills with this career…" />
+        <AgentLoader message={`Comparing your skills with ${selectedRole?.title ?? 'this career'}`} agents={['Comparing skills', 'Ranking gaps', 'Reading job posts']} />
       ) : mode === 'job' && jobLoading ? (
-        <LoadingSpinner message="Reading the job post and comparing your skills…" />
+        <AgentLoader message="Reading the job post and comparing your skills" agents={['Reading the post', 'Spotting skills', 'Comparing skills']} />
       ) : (
         report && (
           <>

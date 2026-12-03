@@ -3,6 +3,7 @@ import { AlertTriangle, Check, Pencil, Plus, X } from 'lucide-react';
 import { ProfileSkill } from '../../API_Client/types';
 import { Button, Card, SectionTitle } from '../UI/primitives';
 import { inputClass } from '../../utils/ui';
+import { staggerStyle } from '../../utils/motion';
 import { SKILL_CATEGORIES, SKILL_SOURCE, categoryLabel } from '../../utils/labels';
 
 interface SkillReviewListProps {
@@ -86,9 +87,9 @@ export const SkillReviewList: React.FC<SkillReviewListProps> = ({
             <AlertTriangle size={16} aria-hidden="true" />
             {toReview.length === 1 ? '1 skill needs your review' : `${toReview.length} skills need your review`}
           </p>
-          <ul className="flex flex-col gap-2">
-            {toReview.map((s) => (
-              <li key={s.profile_skill_id} className="rounded-xl border border-line bg-surface p-3">
+          <ul className="sf-stagger flex flex-col gap-2">
+            {toReview.map((s, i) => (
+              <li key={s.profile_skill_id} style={staggerStyle(i)} className="rounded-xl border border-line bg-surface p-3">
                 {editingId === s.profile_skill_id ? (
                   <form onSubmit={saveEdit} className="flex flex-col gap-2 sm:flex-row">
                     <label className="sr-only" htmlFor={`edit-${s.profile_skill_id}`}>Skill name</label>
@@ -128,8 +129,8 @@ export const SkillReviewList: React.FC<SkillReviewListProps> = ({
       )}
 
       {confirmed.length > 0 ? (
-        <ul className="flex flex-wrap gap-2" aria-label="Confirmed skills">
-          {confirmed.map((s) =>
+        <ul className="sf-stagger flex flex-wrap gap-2" aria-label="Confirmed skills">
+          {confirmed.map((s, i) =>
             editingId === s.profile_skill_id ? (
               <li key={s.profile_skill_id} className="w-full">
                 <form onSubmit={saveEdit} className="flex flex-col gap-2 rounded-xl border border-line p-3 sm:flex-row">
@@ -146,7 +147,7 @@ export const SkillReviewList: React.FC<SkillReviewListProps> = ({
             ) : (
               <li
                 key={s.profile_skill_id}
-                className="group flex items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1"
+                style={staggerStyle(i)}
                 title={`${categoryLabel(s.category)} · ${SKILL_SOURCE[s.source]}`}
               >
                 <span className="text-sm font-medium">{s.skill_name}</span>

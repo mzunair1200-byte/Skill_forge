@@ -53,7 +53,7 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
   const required = r.required_skills ?? [];
 
   return (
-    <Card className={cx(isTarget && 'border-2 border-accent', className)}>
+    <Card className={cx('motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)]', isTarget && 'border-2 border-accent', className)}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle text-sm font-semibold">

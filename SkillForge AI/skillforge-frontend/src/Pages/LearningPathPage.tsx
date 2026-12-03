@@ -3,7 +3,7 @@ import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import LearningStepCard from '../Components/LearningPath/LearningStepCard';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
-import LoadingSpinner from '../Components/Common/LoadingSpinner';
+import AgentLoader from '../Components/Common/AgentLoader';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import NeedsResume from '../Components/Common/NeedsResume';
 import StepFooter from '../Components/Journey/StepFooter';
@@ -51,7 +51,7 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ onNavigate }
       {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadLearningPath(selectedRoleId)} />}
 
       {needsResume ? null : loading && !learningPath ? (
-        <LoadingSpinner message="Building your learning plan…" />
+        <AgentLoader message="Building your learning plan" agents={['Ordering skills', 'Adding basics', 'Picking resources']} />
       ) : (
         learningPath && (
           <>

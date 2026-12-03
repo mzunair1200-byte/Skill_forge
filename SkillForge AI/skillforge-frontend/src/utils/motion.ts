@@ -1,10 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
-/** Shared motion settings (plan Phases E3/E6). Every animation is skipped when the user prefers reduced motion. */
+/**
+ * Shared motion settings (plan Phases E3/E6), the same numbers as the CSS tokens in index.css
+ * (--sf-dur-fast 150 ms, --sf-dur 320 ms, --sf-dur-slow 600 ms, --sf-ease-out). Every animation is skipped when
+ * the user prefers reduced motion. Nothing but the resume agents runs longer than ~600 ms.
+ */
 export const MOTION = {
+  fastMs: 150,
+  baseMs: 320,
   countUpMs: 700,
   barMs: 600,
 };
+
+/** Style for an item of an `.sf-stagger` list: items rise in one after another (35 ms apart, capped). */
+export function staggerStyle(index: number): CSSProperties {
+  return { ['--sf-i' as string]: index } as CSSProperties;
+}
 
 const QUERY = '(prefers-reduced-motion: reduce)';
 

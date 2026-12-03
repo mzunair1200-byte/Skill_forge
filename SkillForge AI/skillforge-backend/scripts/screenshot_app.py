@@ -124,12 +124,14 @@ class Page:
         print("saved", path)
 
 
-async def run(out: Path, pages: list[str], token: str):
+async def run(out: Path, pages: list[str], token: str, reduced: bool = False):
     with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json") as res:
         target = next(t for t in json.loads(res.read()) if t["type"] == "page")
     async with websockets.connect(target["webSocketDebuggerUrl"], max_size=50_000_000) as ws:
         page = Page(ws)
         await page.send("Page.enable")
+        if reduced:  # check that everything still shows when the user turns animations off
+            await page.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
         await page.goto(APP + "/#landing", wait=3)
         # Warm-up: in dev mode the first chart load (Plotly, ~4 MB) takes a while; load it once before shooting.
         await page.js("import('/node_modules/.vite/deps/plotly__js-dist-min.js').catch(() => null).then(() => true)")
@@ -178,6 +180,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--pages", default="gaps")
+    parser.add_argument("--reduced", action="store_true", help="emulate prefers-reduced-motion: reduce")
     parser.add_argument("--about", action="store_true", help="also fill in interests, experience level and industry")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -188,7 +191,7 @@ def main() -> int:
                              "--no-first-run", "--disable-extensions", "--window-size=1366,900", "about:blank"])
     try:
         time.sleep(3)
-        asyncio.run(run(args.out, args.pages.split(","), token))
+        asyncio.run(run(args.out, args.pages.split(","), token, args.reduced))
     finally:
         edge.terminate()
         edge.wait(timeout=10)

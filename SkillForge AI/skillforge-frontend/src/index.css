@@ -141,7 +141,107 @@
   }
 }
 
-/* Motion (Phase E1+): used only through motion-safe: classes, so prefers-reduced-motion turns it off. */
+/*
+ * Motion (Phases E1, E3, E6). One set of durations and easings for the whole app (utils/motion.ts has the same
+ * numbers for JavaScript). Everything is off under prefers-reduced-motion: the keyframes are only used through
+ * motion-safe: classes or inside the media query below.
+ */
+:root {
+  --sf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sf-dur-fast: 150ms;
+  --sf-dur: 320ms;
+  --sf-dur-slow: 600ms;
+}
+
+@keyframes sf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The selection box an agent draws around something it is working on (inspired by saai.pro's cursor agents). */
+@keyframes sf-draw-box {
+  from {
+    clip-path: inset(0 100% 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes sf-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Agent loader (Components/Common/AgentLoader): boxes drawn in a loop, cursors moving between them. */
+@keyframes sf-draw-loop {
+  0% {
+    clip-path: inset(0 100% 100% 0);
+    opacity: 1;
+  }
+  25%,
+  75% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+@keyframes sf-agent-1 {
+  0%, 100% { left: 6%; top: 10%; }
+  30% { left: 58%; top: 12%; }
+  55% { left: 60%; top: 30%; }
+  80% { left: 10%; top: 34%; }
+}
+
+@keyframes sf-agent-2 {
+  0%, 100% { left: 70%; top: 48%; }
+  35% { left: 20%; top: 52%; }
+  60% { left: 24%; top: 78%; }
+  85% { left: 66%; top: 80%; }
+}
+
+@keyframes sf-agent-3 {
+  0%, 100% { left: 78%; top: 20%; }
+  40% { left: 74%; top: 70%; }
+  70% { left: 52%; top: 62%; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sf-agent-box {
+    animation: sf-draw-loop 2.4s var(--sf-ease-out) infinite both;
+  }
+  .sf-agent-1 { animation: sf-agent-1 4.8s ease-in-out infinite; }
+  .sf-agent-2 { animation: sf-agent-2 5.6s ease-in-out infinite; }
+  .sf-agent-3 { animation: sf-agent-3 6.4s ease-in-out infinite; }
+
+  /* Page transition: the page's sections rise in one after another (AppShell wraps every page in .sf-page). */
+  .sf-page > * > * {
+    animation: sf-rise var(--sf-dur) var(--sf-ease-out) both;
+  }
+  .sf-page > * > :nth-child(2) { animation-delay: 50ms; }
+  .sf-page > * > :nth-child(3) { animation-delay: 100ms; }
+  .sf-page > * > :nth-child(4) { animation-delay: 150ms; }
+  .sf-page > * > :nth-child(5) { animation-delay: 200ms; }
+  .sf-page > * > :nth-child(n + 6) { animation-delay: 250ms; }
+
+  /* Lists whose items come in one by one: give each item --sf-i (its index). */
+  .sf-stagger > * {
+    animation: sf-rise var(--sf-dur) var(--sf-ease-out) both;
+    animation-delay: calc(min(var(--sf-i, 0), 12) * 35ms);
+  }
+}
+
 @keyframes sf-fade-in {
   from {
     opacity: 0;

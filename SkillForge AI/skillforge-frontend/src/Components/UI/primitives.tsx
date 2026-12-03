@@ -1,5 +1,6 @@
 import React from 'react';
 import { cx, buttonClass, ButtonVariant, ButtonSize } from '../../utils/ui';
+import { prefersReducedMotion, useCountUp, useMounted } from '../../utils/motion';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -67,19 +68,37 @@ export const SectionTitle: React.FC<{ title: string; description?: string; actio
   </div>
 );
 
-/** Horizontal 0–100 bar. */
-export const ProgressBar: React.FC<{ value: number; label: string; className?: string }> = ({ value, label, className = '' }) => (
-  <div
-    role="progressbar"
-    aria-label={label}
-    aria-valuenow={Math.round(value)}
-    aria-valuemin={0}
-    aria-valuemax={100}
-    className={cx('h-2 w-full overflow-hidden rounded-full bg-subtle', className)}
-  >
-    <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
-  </div>
-);
+/** A number that counts up from 0 when it appears (Phase E6). Screen readers get the final number only. */
+export const CountUp: React.FC<{ value: number; suffix?: string; className?: string }> = ({ value, suffix = '', className = '' }) => {
+  const shown = useCountUp(value);
+  return (
+    <span className={className}>
+      <span aria-hidden="true">{Math.round(shown)}{suffix}</span>
+      <span className="sr-only">{Math.round(value)}{suffix}</span>
+    </span>
+  );
+};
+
+/** Horizontal 0–100 bar. Grows from 0 when it first appears and slides to new values (Phase E6). */
+export const ProgressBar: React.FC<{ value: number; label: string; className?: string }> = ({ value, label, className = '' }) => {
+  const mounted = useMounted();
+  const width = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={Math.round(value)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className={cx('h-2 w-full overflow-hidden rounded-full bg-subtle', className)}
+    >
+      <div
+        className="h-full origin-left rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-[600ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ width: `${mounted || prefersReducedMotion() ? width : 0}%` }}
+      />
+    </div>
+  );
+};
 
 export const SelectField: React.FC<
   React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; hideLabel?: boolean }

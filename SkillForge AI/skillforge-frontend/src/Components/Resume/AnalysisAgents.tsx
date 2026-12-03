@@ -132,7 +132,17 @@ export const AnalysisAgents: React.FC<AnalysisAgentsProps> = ({ stages, waitingT
               </div>
 
               <div className={cx('min-w-0 pt-1.5', isLast ? 'pb-0' : 'pb-5')}>
-                <div className="flex flex-wrap items-baseline gap-x-2">
+                <div className="relative flex flex-wrap items-baseline gap-x-2">
+                  {/* During playback the active agent "selects" its step, like a design-tool selection box (Phase E6). */}
+                  {state === 'working' && stages && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -inset-x-2 -inset-y-1 hidden rounded-md border border-accent motion-safe:block motion-safe:animate-[sf-draw-box_300ms_cubic-bezier(0.22,1,0.36,1)_both]"
+                    >
+                      <span className="absolute -left-1 -top-1 h-1.5 w-1.5 rounded-[1px] border border-accent bg-surface" />
+                      <span className="absolute -bottom-1 -right-1 h-1.5 w-1.5 rounded-[1px] border border-accent bg-surface" />
+                    </span>
+                  )}
                   <p className={cx('text-[15px] font-medium', state === 'waiting' && 'text-fg-subtle')}>
                     {stage?.label ?? agent.label}
                   </p>

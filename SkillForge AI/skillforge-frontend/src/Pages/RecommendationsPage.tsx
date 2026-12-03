@@ -5,7 +5,7 @@ import { PageId } from '../Components/Layout/AppShell';
 import RoleRecommendationCard from '../Components/Recommendations/RoleRecommendationCard';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
 import { DEFAULT_WEIGHTS, FACTORS, FactorWeights, leftOutFactors, pointsWith } from '../utils/recommendations';
-import LoadingSpinner from '../Components/Common/LoadingSpinner';
+import AgentLoader from '../Components/Common/AgentLoader';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import EmptyState from '../Components/Common/EmptyState';
 import NeedsResume from '../Components/Common/NeedsResume';
@@ -129,7 +129,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
       {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadRecommendations()} />}
 
       {needsResume ? null : loading && recommendations.length === 0 ? (
-        <LoadingSpinner message="Finding careers that fit you…" />
+        <AgentLoader message="Scoring 10 careers against your skills and profile" agents={['Scoring careers', 'Comparing skills', 'Writing reasons']} />
       ) : visible.length === 0 && !error ? (
         <EmptyState
           title="No career matches yet"

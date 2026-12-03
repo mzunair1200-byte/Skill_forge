@@ -258,7 +258,10 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
               onRetry={() => window.location.reload()}
             />
           )}
-          {children}
+          {/* New key per page: its sections rise in again on every page change (index.css .sf-page). */}
+          <div key={activePage} className="sf-page">
+            {children}
+          </div>
         </main>
 
         <footer className="border-t border-line">

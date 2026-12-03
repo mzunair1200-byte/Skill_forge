@@ -54,7 +54,7 @@ export const LearningStepCard: React.FC<LearningStepCardProps> = ({ step, isLast
           ) : (
             <ul className="flex flex-col gap-2">
               {step.resources.map((res) => (
-                <li key={res.resource_id} className="rounded-xl border border-line p-3.5">
+                <li key={res.resource_id} className="rounded-xl border border-line p-3.5 transition-colors duration-150 hover:border-line-strong hover:bg-soft">
                   <div className="flex flex-wrap items-center gap-2">
                     <a
                       href={res.url}

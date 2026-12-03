@@ -8,7 +8,7 @@ import JourneySteps from '../Components/Journey/JourneySteps';
 import RoleRecommendationCard from '../Components/Recommendations/RoleRecommendationCard';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
-import { Badge, Card, SectionTitle } from '../Components/UI/primitives';
+import { Badge, Card, CountUp, SectionTitle } from '../Components/UI/primitives';
 import { buttonClass } from '../utils/ui';
 import { completedSteps, nextStep, TOTAL_STEPS } from '../utils/journey';
 import { GAP_STATUS, PRIORITY } from '../utils/labels';
@@ -60,10 +60,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     .slice(0, 4);
 
   const stats = [
-    { label: 'Resume score', value: atsResult ? `${atsResult.total_score} / 100` : null, link: atsResult ? 'See how to improve' : 'Upload resume', page: 'resume' as PageId },
-    { label: 'Role match', value: summary ? `${Math.round(summary.match_percentage)}%` : null, link: 'See skill gaps', page: 'gaps' as PageId },
-    { label: 'Top career fit', value: recommendations[0] ? `${Math.round(recommendations[0].final_score)}%` : null, link: 'Compare careers', page: 'recommendations' as PageId },
-    { label: 'Learning plan', value: learningPath ? `${learningPath.total_estimated_weeks} weeks` : null, link: learningPath ? 'View plan' : 'Create plan', page: 'learning' as PageId },
+    { label: 'Resume score', value: atsResult ? atsResult.total_score : null, suffix: ' / 100', link: atsResult ? 'See how to improve' : 'Upload resume', page: 'resume' as PageId },
+    { label: 'Role match', value: summary ? summary.match_percentage : null, suffix: '%', link: 'See skill gaps', page: 'gaps' as PageId },
+    { label: 'Top career fit', value: recommendations[0] ? recommendations[0].final_score : null, suffix: '%', link: 'Compare careers', page: 'recommendations' as PageId },
+    { label: 'Learning plan', value: learningPath ? learningPath.total_estimated_weeks : null, suffix: ' weeks', link: learningPath ? 'View plan' : 'Create plan', page: 'learning' as PageId },
   ];
 
   return (
@@ -116,8 +116,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         {stats.map((s) => (
           <div key={s.label} className="flex flex-col gap-2 border-t border-line pt-4">
             <span className="text-[13px] text-fg-muted">{s.label}</span>
-            {s.value ? (
-              <span className="text-3xl font-medium tracking-tight sm:text-4xl">{s.value}</span>
+            {s.value !== null ? (
+              <CountUp className="text-3xl font-medium tracking-tight tabular-nums sm:text-4xl" value={s.value} suffix={s.suffix} />
             ) : (
               <span className="flex min-h-9 items-end text-lg text-fg-subtle sm:min-h-10">Not yet</span>
             )}
