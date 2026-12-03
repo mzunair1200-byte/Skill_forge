@@ -2,14 +2,14 @@
 
 ## `sample_job_posts.json`: SYNTHETIC sample data
 
-**These are not real job adverts.** The 974 posts were written by a script for testing SkillForge
+**These are not real job adverts.** The 984 posts were written by a script for testing SkillForge
 (`scripts/make_sample_job_posts.py`, fixed random seed, so it gives the same file every time). The companies are
 made up. The numbers they produce (how often a skill is asked for, trends) are **not evidence about the real job
 market**. The app, the README and the report must always call them **sample job data**.
 
 How the posts were made:
 
-- 10 role families (the 5 current SkillForge roles and the 5 planned in plan Phase E4), 92 posts each, plus
+- 10 role families (the 5 current SkillForge roles and the 5 planned in plan Phase E4), 65 to 125 posts each (different on purpose so job demand differs between careers; the numbers are invented, not real market shares), plus
   35 posts for titles SkillForge doesn't cover (they stay unmapped) and 19 re-posted duplicates (the loader removes them).
 - Each role family has a list of skills with the chance that a post mentions it; some chances change over the
   12 months (for example Model Context Protocol and Retrieval-Augmented Generation rise, jQuery and Hadoop fall),

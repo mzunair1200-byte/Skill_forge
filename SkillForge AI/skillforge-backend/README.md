@@ -43,7 +43,7 @@ On macOS/Linux use `python3 -m venv .venv` and `.venv/bin/python` instead of `.\
 .\.venv\Scripts\python.exe scripts\seed_db.py
 ```
 
-Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 156 skills with 495 aliases, 10 career roles (137 role skills), 113 prerequisite links and 181 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
+Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 171 skills with 477 aliases, 10 career roles (137 role skills), 113 prerequisite links and 181 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
 
 **Before any demo, a person must work through `data/seed/REVIEW.md`** (every resource link and a few data decisions).
 
@@ -55,7 +55,7 @@ There are no database migrations yet: after changing a table definition, delete 
 .\.venv\Scripts\python.exe scripts\load_job_posts.py
 ```
 
-Loads `data/jobs/sample_job_posts.json` (974 **synthetic** posts written for testing, not real adverts; see `data/jobs/README.md`), maps titles to roles, finds skills with the resume extractor and builds the per-role statistics the Skill Gap Analyzer uses (`posting_frequency`, market insights). Takes about 2 minutes (it loads the NLP models) and prints a data-quality summary. Safe to run again. The server does not need a restart. Without this step the skill gap still works on role requirements only (`market_data_used: false`).
+Loads `data/jobs/sample_job_posts.json` (984 **synthetic** posts written for testing, not real adverts; see `data/jobs/README.md`), maps titles to roles, finds skills with the resume extractor and builds the per-role statistics the Skill Gap Analyzer uses (`posting_frequency`, market insights). Takes about 2 minutes (it loads the NLP models) and prints a data-quality summary. Safe to run again. The server does not need a restart. Without this step the skill gap still works on role requirements only (`market_data_used: false`).
 
 ## 4. Run
 
@@ -93,6 +93,8 @@ Resume, Skills, Skill gaps and Learning plan use the server. Careers, Portfolio 
 97 tests. They use a temporary database and upload folder (deleted afterwards) and load the real AI models once per run, so a full run takes about 3 minutes.
 
 The sample resumes in `tests/fixtures/resumes/` are fictional people (NFR-S14). To regenerate them: `.\.venv\Scripts\python.exe scripts\make_sample_resumes.py`.
+
+**Edge-case resumes** (Phase E7): `tests/fixtures/edge_resumes/` holds 13 made-up resumes (two columns, skills in a table, unusual or no headings, very short, six pages, image only, misspellings, negations, everyday words such as go / swift / spring, non-technical, mixed English and Urdu, tools that used to be grouped) with `expected.json`, written before the first run. `tests/test_edge_resumes.py` checks them in pytest; `scripts\check_edge_resumes.py` checks them against a running backend and prints the Markdown table used in `HANDOFF.md`. Regenerate with `scripts\make_edge_resumes.py`.
 
 ## 7. Configuration
 
@@ -191,6 +193,6 @@ app/
     learning_path/     sequencer, relevance_scorer, service
 data/seed/           skills, roles, prerequisites, resources (+ REVIEW.md)
 data/jobs/           sample_job_posts.json (SYNTHETIC), role_title_rules.json, README.md
-scripts/             check_models.py, seed_db.py, load_job_posts.py, make_sample_job_posts.py, make_sample_resumes.py, screenshot_app.py
+scripts/             check_models.py, seed_db.py, load_job_posts.py, make_sample_job_posts.py, make_sample_resumes.py, make_edge_resumes.py, check_edge_resumes.py, screenshot_app.py
 tests/               pytest suite + fixtures/resumes (fictional)
 ```

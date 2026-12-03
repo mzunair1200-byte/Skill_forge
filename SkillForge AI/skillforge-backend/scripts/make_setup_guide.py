@@ -200,13 +200,13 @@ def build() -> None:
               code(".\\.venv\\Scripts\\python.exe scripts\\seed_db.py"),
               p("Expected output (it creates <b>skillforge.db</b> with the skill dictionary, careers and learning "
                 "resources):", "small"),
-              code("Seeded 156 skills, 495 aliases, 113 prerequisite links, 10 roles (137 role skills),\n"
+              code("Seeded 171 skills, 477 aliases, 113 prerequisite links, 10 roles (137 role skills),\n"
                    "181 resources (217 resource-skill links)."),
               p("3.5 Load the sample job posts", "h2"),
               code(".\\.venv\\Scripts\\python.exe scripts\\load_job_posts.py"),
               p("Takes about 2 minutes. These are <b>sample (synthetic) job posts made for testing</b>, not real "
                 "adverts. The skill gap uses them to rank your missing skills. It ends with a summary like "
-                "<b>stored: 955</b>, <b>mapped to a role: 920</b> and the note that this is sample data.", "small")]
+                "<b>stored: 965</b>, <b>mapped to a role: 930</b> and the note that this is sample data.", "small")]
 
     # 4. Start backend
     story += [p("4. Start the backend", "h1"),

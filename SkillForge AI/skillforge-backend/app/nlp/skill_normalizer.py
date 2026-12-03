@@ -8,6 +8,8 @@ For each extracted term:
        T_FLAG_MIN .. T_SKILL_MATCH                   -> flagged for the user to review (FR-15, UC-04),
                                                         stored as the suggested skill with the resume wording kept
        below T_FLAG_MIN                              -> dropped
+     (Phase E7) a term one typo away from a name/alias ("Pyhton") is flagged as that skill ("Did you mean
+     Python?") unless the embedding already confirms the same skill.
   4. one result per skill: highest confidence wins (confirmed before flagged, Skills section first).
 """
 
@@ -98,8 +100,15 @@ def normalize_candidates(
 
     if unknown:
         vectors = embeddings.encode([term for _, term in unknown])
-        for (cand, _term), vector in zip(unknown, vectors, strict=True):
+        for (cand, term), vector in zip(unknown, vectors, strict=True):
             match = dictionary.best_term_match(vector)
+            # Phase E7: a typo ("Pyhton", "Javascipt") can sit closer in meaning to another skill (Java). If the term
+            # is one typo away from a skill's name or alias, suggest that skill for review instead.
+            typo = dictionary.closest_spelling(term)
+            if typo is not None and not (match and match[0].skill_id == typo.skill_id and match[1] >= config.T_SKILL_MATCH):
+                reason = f'Your resume says "{cand.text}". Did you mean {typo.name}?'
+                results.append(_result(typo, cand, round((config.T_FLAG_MIN + config.T_SKILL_MATCH) / 2, 3), False, reason))
+                continue
             if match is None:
                 continue
             skill, sim = match

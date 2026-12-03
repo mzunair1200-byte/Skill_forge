@@ -1,0 +1,170 @@
+[
+  {
+    "file": "two_column.pdf",
+    "tests": "Two-column layout: skills on the left, experience on the right (lines side by side in the PDF)",
+    "status": 200,
+    "must_have": [
+      "Python",
+      "Docker",
+      "PostgreSQL",
+      "Git",
+      "FastAPI"
+    ],
+    "must_not_have": []
+  },
+  {
+    "file": "skills_table.docx",
+    "tests": "Skills written in a three-column Word table",
+    "status": 200,
+    "must_have": [
+      "Django",
+      "Flask",
+      "PostgreSQL",
+      "Redis",
+      "Git",
+      "Linux"
+    ],
+    "must_not_have": []
+  },
+  {
+    "file": "unusual_headings.pdf",
+    "tests": "Unusual headings: Toolbox, Where I've worked, Things I built",
+    "status": 200,
+    "must_have": [
+      "Kubernetes",
+      "Terraform",
+      "AWS",
+      "Ansible"
+    ],
+    "must_not_have": []
+  },
+  {
+    "file": "no_headings.pdf",
+    "tests": "No headings at all, only paragraphs",
+    "status": 200,
+    "must_have": [
+      "React",
+      "Node.js",
+      "MongoDB",
+      "TypeScript"
+    ],
+    "must_not_have": []
+  },
+  {
+    "file": "very_short.pdf",
+    "tests": "Very short: one line with a name and a job title",
+    "status": 422,
+    "must_have": [],
+    "must_not_have": []
+  },
+  {
+    "file": "six_pages.pdf",
+    "tests": "Six pages long; skills on the first, fourth and last page; must finish within 30 s (NFR-P03)",
+    "status": 200,
+    "must_have": [
+      "Python",
+      "Kotlin",
+      "Rust"
+    ],
+    "must_not_have": [],
+    "max_seconds": 30
+  },
+  {
+    "file": "image_only.pdf",
+    "tests": "Image only: shapes, no text layer (like a scan)",
+    "status": 422,
+    "must_have": [],
+    "must_not_have": []
+  },
+  {
+    "file": "misspellings.pdf",
+    "tests": "Misspelled skills: Pyhton, ReactJS, Javascipt, Postgress, Dokcer",
+    "status": 200,
+    "must_have": [
+      "React"
+    ],
+    "must_not_have": [],
+    "found_or_flagged": [
+      "Python",
+      "JavaScript",
+      "PostgreSQL",
+      "Docker"
+    ],
+    "max_skills": 5
+  },
+  {
+    "file": "negations.pdf",
+    "tests": "Negations: no experience with Java, currently learning Docker, would like to learn Kubernetes",
+    "status": 200,
+    "must_have": [
+      "Python",
+      "Git",
+      "SQL"
+    ],
+    "must_not_have": [
+      "Java",
+      "Docker",
+      "Kubernetes"
+    ]
+  },
+  {
+    "file": "everyday_words.pdf",
+    "tests": "Everyday words that are also skill names: go, R&D, swift, spring, rest",
+    "status": 200,
+    "must_have": [
+      "Excel",
+      "Communication"
+    ],
+    "must_not_have": [
+      "Go",
+      "R",
+      "Swift",
+      "Spring Boot",
+      "REST APIs"
+    ]
+  },
+  {
+    "file": "non_tech.pdf",
+    "tests": "Non-technical resume (accountant)",
+    "status": 200,
+    "must_have": [
+      "Excel",
+      "Communication"
+    ],
+    "must_not_have": [
+      "Python",
+      "SQL",
+      "Java",
+      "JavaScript",
+      "Machine Learning"
+    ]
+  },
+  {
+    "file": "mixed_urdu.docx",
+    "tests": "Mixed English and Urdu text",
+    "status": 200,
+    "must_have": [
+      "Python",
+      "SQL",
+      "Django"
+    ],
+    "must_not_have": []
+  },
+  {
+    "file": "grouped_tools.pdf",
+    "tests": "Tools that used to be grouped under another tool: Vite, Keras, Cypress, Grafana",
+    "status": 200,
+    "must_have": [
+      "Vite",
+      "Keras",
+      "Cypress",
+      "Grafana"
+    ],
+    "must_not_have": [
+      "Webpack",
+      "TensorFlow",
+      "Playwright",
+      "Prometheus"
+    ]
+  }
+]

@@ -190,7 +190,12 @@ def main() -> int:
     edge = subprocess.Popen([EDGE, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={profile_dir}",
                              "--no-first-run", "--disable-extensions", "--window-size=1366,900", "about:blank"])
     try:
-        time.sleep(3)
+        for _ in range(40):  # Edge can take a while to open its DevTools port on a busy machine
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json", timeout=2).close()
+                break
+            except OSError:
+                time.sleep(0.5)
         asyncio.run(run(args.out, args.pages.split(","), token, args.reduced))
     finally:
         edge.terminate()

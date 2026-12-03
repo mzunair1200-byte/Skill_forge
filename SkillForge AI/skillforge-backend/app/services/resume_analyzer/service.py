@@ -228,8 +228,19 @@ class ResumeAnalyzerService:
         - A skill the user removed earlier is not added again.
         - A skill the user renamed earlier is not added again under its old resume wording.
         - A skill the user already has: source becomes "both" (if it was "user"); a flagged one keeps its state.
-        - Earlier resume skills that this resume doesn't mention are kept (the user may rely on them).
+        - The newest resume replaces the older one (Phase E7): skills that came only from an earlier resume and that
+          this resume doesn't mention are removed, so the profile never shows a skill the current resume lacks.
+          Skills the user added or renamed stay ("both" becomes "user" again).
         """
+        found_ids = {item.skill_id for item in found}
+        for row in list(profile.skills):
+            if row.removed_by_user or row.skill_id in found_ids:
+                continue
+            if row.source == "resume" and not row.user_edited:
+                profile.skills.remove(row)
+                db.delete(row)
+            elif row.source == "both":
+                row.source = "user"
         rows = list(profile.skills)
         by_skill = {r.skill_id: r for r in rows if r.skill_id and not r.removed_by_user}
         removed_ids = {r.skill_id for r in rows if r.removed_by_user and r.skill_id}

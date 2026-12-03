@@ -198,6 +198,21 @@ def test_merge_respects_user_choices(live_client, db, profile_id):
     assert db.query(ProfileSkill).filter_by(profile_id=profile_id, skill_name="Docker").one().removed_by_user
 
 
+def test_new_resume_replaces_old_resume_skills(live_client, profile_id):
+    """Phase E7: skills that came only from the previous resume go; skills the user added stay."""
+    client = live_client
+    _upload(client, profile_id, "strong.pdf")
+    skills = _analyse(client, profile_id).json()["extracted_skills"]
+    assert {"Docker", "FastAPI", "Python"} <= {s["skill_name"] for s in skills}
+    client.put(f"/api/profiles/{profile_id}/skills", json={"skills": skills + [{"skill_name": "Kotlin"}]}, headers=auth())
+
+    _upload(client, profile_id, "weak.pdf")  # mentions python, html, team player only
+    after = {s["skill_name"]: s for s in _analyse(client, profile_id).json()["extracted_skills"]}
+    assert "Docker" not in after and "FastAPI" not in after  # only in the old resume
+    assert "Kotlin" in after and after["Kotlin"]["source"] == "user"  # the user's own skill stays
+    assert "Python" in after and "HTML" in after
+
+
 def test_new_upload_replaces_unanalysed_one(live_client, db, profile_id):
     _upload(live_client, profile_id, "weak.pdf")
     _upload(live_client, profile_id, "strong.pdf")

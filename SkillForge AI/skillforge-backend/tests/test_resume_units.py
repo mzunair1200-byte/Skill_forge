@@ -142,6 +142,25 @@ def test_normalizer_flags_borderline_and_drops_unrelated(skill_dictionary, embed
     assert flagged.flagged_reason.startswith('Your resume says "Cloud deployment". We think this might be')
 
 
+@pytest.mark.parametrize("word, expected", [
+    ("pyhton", "sk_python"), ("javascipt", "sk_javascript"), ("dokcer", "sk_docker"), ("kuberentes", "sk_kubernetes"),
+    ("reach", None), ("flash", None), ("report", None), ("design", None), ("swfit", None),
+])
+def test_closest_spelling(word, expected, seed_data):
+    """Phase E7: one typo away from a name/alias; short and case-sensitive names are never matched by spelling."""
+    from app.nlp.skill_dictionary import SkillDictionary
+
+    found = SkillDictionary.from_seed(seed_data).closest_spelling(word)
+    assert (found.skill_id if found else None) == expected
+
+
+def test_normalizer_flags_typos_as_the_right_skill(skill_dictionary, embedding_service):
+    """'Javascipt' used to be suggested as Java (closer in meaning); now it is 'Did you mean JavaScript?'."""
+    [result] = normalize_candidates([Candidate("Javascipt", "skills")], skill_dictionary, embedding_service, SCORING)
+    assert result.skill_id == "sk_javascript" and result.confirmed is False
+    assert result.flagged_reason == 'Your resume says "Javascipt". Did you mean JavaScript?'
+
+
 def test_clean_term():
     assert clean_term("  Python 3.11 ") == "python"
     assert clean_term("(Docker)") == "docker"

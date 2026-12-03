@@ -30,6 +30,24 @@ class DictSkill:
         return f"{self.name}: {self.description}" if self.description else self.name
 
 
+def _typo_distance(a: str, b: str, limit: int) -> int:
+    """Edit distance counting a swap of two neighbouring letters as one typo (optimal string alignment).
+    Stops early once every path is over `limit`."""
+    prev2: list[int] | None = None
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if prev2 is not None and i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        if min(cur) > limit and min(prev) > limit:  # a later swap can only build on these two rows
+            return limit + 1
+        prev2, prev = prev, cur
+    return prev[-1]
+
+
 @dataclass(frozen=True)
 class SkillTerm:
     """One matchable surface form (a skill name or alias) for the resume extractor."""
@@ -119,6 +137,26 @@ class SkillDictionary:
 
     def terms(self) -> list[SkillTerm]:
         return list(self._terms)
+
+    def closest_spelling(self, term: str) -> DictSkill | None:
+        """Phase E7: the skill whose name or alias is one typo away from `term` ("pyhton" -> Python,
+        "javascipt" -> JavaScript; two typos allowed for words of 9+ letters). Short words (< 6 letters: reach/React, flash/Flask) and
+        case-sensitive names (Go, R, Swift…) are never matched this way: too many everyday words are that close."""
+        word = normalize_text(term)
+        if len(word) < 6:
+            return None
+        limit = 2 if len(word) >= 9 else 1
+        best: tuple[int, int, DictSkill] | None = None
+        for t in self._terms:
+            if t.case_sensitive or self.skills[t.skill_id].case_sensitive:
+                continue
+            other = normalize_text(t.text)
+            if len(other) < 6 or abs(len(other) - len(word)) > limit:
+                continue
+            d = _typo_distance(word, other, limit)
+            if d <= limit and (best is None or (d, len(other)) < best[:2]):
+                best = (d, len(other), self.skills[t.skill_id])
+        return best[2] if best else None
 
     def vector(self, skill_id: str) -> np.ndarray | None:
         if self.embeddings is None or skill_id not in self._row:

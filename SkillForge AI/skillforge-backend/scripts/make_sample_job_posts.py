@@ -4,7 +4,8 @@ These are not real job adverts and not market evidence. Companies are made up. T
 source-neutral format a real dataset would be converted to, so it can be replaced later by changing data only.
 
 How the posts are made (deterministic: the same file every run, random seed below):
-- 10 role families (the 5 current roles + the 5 planned in Phase E4), ~92 posts each, plus some posts for
+- 10 role families (the 5 current roles + the 5 planned in Phase E4), 65 to 125 posts each (POSTS_PER_ROLE,
+  different on purpose so job demand differs between careers), plus some posts for
   titles SkillForge doesn't cover (they stay unmapped) and ~2% re-posted duplicates (the loader removes them).
 - Every role family has a list of skills with the chance (0-1) that a post mentions it, and for some a trend
   (posts later in the 12 months mention it more or less often), so frequencies and trends are not all flat.
@@ -27,7 +28,21 @@ SEED = 20261202
 OUT = ROOT / "data" / "jobs" / "sample_job_posts.json"
 START = date(2025, 12, 1)
 END = date(2026, 11, 30)
-POSTS_PER_ROLE = 92
+# Posts per role family. They differ on purpose so the job-demand factor in career recommendations
+# (role posts / most role posts) can be seen working. The numbers are invented, not real market shares.
+# (Until 2026-12-03 every role had 92 posts, so demand added the same points to every career.)
+POSTS_PER_ROLE = {
+    "role_fullstack_ai": 105,
+    "role_ml_engineer": 90,
+    "role_cloud_devops": 115,
+    "role_data_scientist": 80,
+    "role_frontend_architect": 100,
+    "role_backend_engineer": 125,
+    "role_mobile_developer": 70,
+    "role_data_analyst": 95,
+    "role_cybersecurity_analyst": 65,
+    "role_data_engineer": 85,
+}
 
 # skill name -> (chance a post mentions it, trend). trend t: chance at the start of the year x (1 - t/2),
 # at the end x (1 + t/2). Positive = asked for more often lately.
@@ -389,8 +404,10 @@ def main() -> None:
 
     companies = sorted({f"{p} {s}" for p in PREFIXES for s in rng.sample(SUFFIXES, 2)})
     posts = []
+    if set(POSTS_PER_ROLE) != set(ROLES):
+        raise SystemExit("POSTS_PER_ROLE must list exactly the roles in ROLES")
     for role_id, spec in ROLES.items():
-        for _ in range(POSTS_PER_ROLE):
+        for _ in range(POSTS_PER_ROLE[role_id]):
             posts.append(_post(rng, rng.choice(spec["titles"]), spec["skills"], spec["duties"], spec["team"],
                                aliases, companies, len(posts) + 1))
     for _ in range(OTHER_COUNT):

@@ -148,6 +148,7 @@ export const SkillReviewList: React.FC<SkillReviewListProps> = ({
               <li
                 key={s.profile_skill_id}
                 style={staggerStyle(i)}
+                className="group flex items-center gap-1 rounded-full border border-line bg-surface py-1 pl-3 pr-1"
                 title={`${categoryLabel(s.category)} · ${SKILL_SOURCE[s.source]}`}
               >
                 <span className="text-sm font-medium">{s.skill_name}</span>

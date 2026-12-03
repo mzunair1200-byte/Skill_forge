@@ -108,6 +108,9 @@ def test_sample_dataset_is_synthetic_and_covers_ten_roles():
         role = map_title(p["title"], rules, ALL_RULE_ROLES)[0]
         per_role[role] = per_role.get(role, 0) + 1
     assert all(per_role.get(r, 0) >= 60 for r in ALL_RULE_ROLES), per_role
+    # Roles must not all have the same number of posts, or the job-demand factor in career
+    # recommendations adds the same points to every career and can't change the order.
+    assert len({per_role[r] for r in ALL_RULE_ROLES}) >= 5, per_role
     assert len(ALL_RULE_ROLES) == 10
     months = {p["posted_at"][:7] for p in posts}
     assert len(months) == 12

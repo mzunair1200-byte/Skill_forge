@@ -407,3 +407,39 @@ New prerequisite links: Penetration Testing needs Computer Networking + Linux; N
 #### Web Application Security (`sk_web_security`)
 - [ ] [OWASP Top 10](https://owasp.org/projects/top-ten) — documentation, OWASP, ~4 h
 - [ ] [PortSwigger Web Security Academy](https://portswigger.net/web-security) — course, PortSwigger, ~40 h (also: Penetration Testing)
+
+## Phase E7 changes (2026-12-03)
+
+Rule from now on: an alias is another spelling of the skill (reactjs, k8s) or a member of a family the skill names
+(pinecone → Vector Databases, jira → Project Management). A **different tool** must not be an alias of another tool:
+the app showed "Webpack" for a resume that said "Vite". Found by the edge-case resume set (HANDOFF.md section 6).
+
+### New skills (were aliases of another tool)
+
+- [ ] **Vite** (frontend), was under Webpack
+- [ ] **Vitest** (frontend), was under Jest
+- [ ] **Cypress** (frontend), was under Playwright
+- [ ] **Selenium** (frontend), was under Playwright
+- [ ] **Keras** (ai_ml), was under TensorFlow
+- [ ] **Seaborn** (data), was under Matplotlib
+- [ ] **NLTK** (ai_ml), was under spaCy
+- [ ] **LlamaIndex** (ai_ml), was under LangChain
+- [ ] **Grafana** (devops), was under Prometheus
+- [ ] **RabbitMQ** (backend), was under Celery
+- [ ] **Netlify** (cloud), was under Vercel
+- [ ] **Heroku** (cloud), was under Vercel
+- [ ] **MariaDB** (data), was under MySQL
+- [ ] **Adobe XD** (other), was under Figma
+- [ ] **LightGBM** (ai_ml), was under XGBoost
+
+None of them is a role skill, so careers don't ask for them; a user who has one gets "partly there" for the close
+role skill through embedding similarity (Vite → Webpack 0.68, Cypress → Playwright 0.66, Keras → PyTorch 0.66).
+
+### Aliases dropped (no own skill; the term is now matched by meaning or left out)
+
+- [ ] rollup (Webpack); react testing library, testing library (Jest); catboost (XGBoost); weights & biases, wandb
+  (MLflow); datadog, opentelemetry (Prometheus); apache http server (Nginx); pulumi, cloudformation (Terraform);
+  nosql (MongoDB); state management (Redux)
+
+Totals after Phase E7: 171 skills, 477 aliases.
+
