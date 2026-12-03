@@ -31,8 +31,11 @@ const EXPERIENCE_TYPE: Record<string, string> = {
 };
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
-  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill } =
+  const { profile, roles, skills, education, experience, projects, updateProfileInfo, setSelectedRoleId, addSkill, confirmSkill, editSkill, discardSkill } =
     useProfile();
+  // A goal typed before the list existed stays selectable until the user picks a career from the list.
+  const savedGoal = profile?.career_goal.trim() ?? '';
+  const ownGoal = savedGoal && !roles.some((r) => r.title.toLowerCase() === savedGoal.toLowerCase()) ? savedGoal : '';
 
   const [careerGoal, setCareerGoal] = useState(profile?.career_goal || '');
   const [background, setBackground] = useState(profile?.academic_background || '');
@@ -48,18 +51,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
   useEffect(() => {
     if (!profile) return;
     // eslint-disable-next-line react/set-state-in-effect -- one-time sync when the profile arrives
-    setCareerGoal(profile.career_goal || '');
+    setCareerGoal(roles.find((r) => r.title.toLowerCase() === profile.career_goal.trim().toLowerCase())?.title ?? profile.career_goal.trim());
     setBackground(profile.academic_background || '');
     setInterests(profile.interests || []);
     setExperienceLevel(profile.experience_level || '');
     setIndustry(profile.preferred_industry || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile?.profile_id]);
+  }, [profile?.profile_id, roles.length]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile) return;
     try {
+      // The career goal is also the target career for Skill gaps and the Learning plan.
+      const goalRole = roles.find((r) => r.title === careerGoal);
       await updateProfileInfo({
         career_goal: careerGoal.trim(),
         academic_background: background.trim(),
@@ -67,6 +72,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
         experience_level: experienceLevel,
         preferred_industry: industry.trim(),
       });
+      if (goalRole) setSelectedRoleId(goalRole.role_id);
       setSaveError(null);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -99,16 +105,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
         <SectionTitle title="About you" description="Used to suggest careers that fit what you want." />
         <form onSubmit={handleSave} className="flex flex-col gap-5">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="career-goal" className="text-sm font-medium">Career goal</label>
-              <input
-                id="career-goal"
-                value={careerGoal}
-                onChange={(e) => setCareerGoal(e.target.value)}
-                placeholder="e.g. Machine Learning Engineer"
-                className={inputClass}
-              />
-            </div>
+            <SelectField
+              label="Career goal"
+              id="career-goal"
+              value={careerGoal}
+              onChange={(e) => setCareerGoal(e.target.value)}
+            >
+              <option value="">Not sure yet</option>
+              {roles.map((r) => (
+                <option key={r.role_id} value={r.title}>{r.title}</option>
+              ))}
+              {ownGoal && <option value={ownGoal}>{ownGoal} (your own words)</option>}
+            </SelectField>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="background" className="text-sm font-medium">Education background</label>
               <input

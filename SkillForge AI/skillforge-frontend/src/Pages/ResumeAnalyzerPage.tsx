@@ -4,6 +4,7 @@ import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import AtsScoreCard from '../Components/Resume/AtsScoreCard';
 import SkillReviewList from '../Components/Resume/SkillReviewList';
+import CareerGoalCard from '../Components/Resume/CareerGoalCard';
 import AnalysisAgents from '../Components/Resume/AnalysisAgents';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import StepFooter from '../Components/Journey/StepFooter';
@@ -209,6 +210,7 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
       {atsResult && !analyzing && (
         <>
           <AtsScoreCard result={atsResult} />
+          <CareerGoalCard onNavigate={onNavigate} />
           <SkillReviewList
             skills={skills}
             onConfirm={confirmSkill}
@@ -217,7 +219,7 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
             onAddSkill={addSkill}
           />
           <StepFooter
-            text={flagged > 0 ? `Next, check the ${flagged} skills we weren’t sure about and add your career goal.` : 'Next, check your skills and add your career goal.'}
+            text={flagged > 0 ? `Next, check the ${flagged} skills we weren’t sure about and tell us a bit about you.` : 'Next, check your skills and tell us a bit about you.'}
             actionLabel="Review your skills"
             target="profile"
             onNavigate={onNavigate}

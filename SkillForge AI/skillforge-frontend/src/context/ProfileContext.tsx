@@ -81,6 +81,10 @@ interface ProfileContextType {
   setSelectedRoleId: (roleId: string) => void;
   /** The user picks this career as their target on the Careers page. */
   chooseCareer: (roleId: string) => void;
+  /** Saves the career the user is aiming for ('' = not sure yet) and makes it the target career. */
+  saveCareerGoal: (roleId: string) => Promise<void>;
+  /** role_id whose title equals the saved career goal, or '' (free text from before, or not set). */
+  careerGoalRoleId: string;
   markMarketVisited: () => void;
   updateProfileInfo: (updates: Partial<Profile>) => Promise<void>;
   addSkill: (name: string, category?: string) => void;
@@ -341,6 +345,20 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
     setJourneyFlag('career_chosen');
     setRoleChosen(true);
     setSelectedRoleId(roleId);
+    // The chosen career becomes the career goal too. Saved without clearing the recommendations the user is
+    // looking at (they change a little with a new goal; the next visit gets fresh ones).
+    const title = roles.find((r) => r.role_id === roleId)?.title;
+    if (profile && title && profile.career_goal !== title) {
+      api.updateProfile(profile.profile_id, { career_goal: title }).then(setProfile).catch(() => undefined);
+    }
+  };
+
+  // The career the user says they are aiming for (Resume page after an analysis, Skills page): saved as the
+  // career goal and made the target career for Skill gaps and the Learning plan. '' = not sure yet.
+  const saveCareerGoal = async (roleId: string) => {
+    const title = roles.find((r) => r.role_id === roleId)?.title ?? '';
+    await updateProfileInfo({ career_goal: title });
+    if (roleId) setSelectedRoleId(roleId);
   };
 
   const markMarketVisited = () => {
@@ -360,6 +378,8 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
   };
 
   const selectedRole = roles.find((r) => r.role_id === selectedRoleId) || (roles.length > 0 ? roles[0] : null);
+  const goalText = profile?.career_goal.trim().toLowerCase() ?? '';
+  const careerGoalRoleId = (goalText && roles.find((r) => r.title.toLowerCase() === goalText)?.role_id) || '';
 
   const reloadProfileDetails = async () => {
     if (!profile) return;
@@ -555,6 +575,8 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
         roleChosen,
         marketVisited,
         chooseCareer,
+        saveCareerGoal,
+        careerGoalRoleId,
         markMarketVisited,
         skillGapReport,
         recommendations,

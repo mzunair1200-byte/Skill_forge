@@ -143,6 +143,15 @@ async def run(out: Path, pages: list[str], token: str):
             for name in pages:
                 await page.goto(f"{APP}/#{name}", wait=7)
                 await page.shot(out / f"{name}_{theme}.png", 1366)
+                if name == "resume" and theme == "light":
+                    # answer "Which career are you aiming for?" with Data Scientist (later pages follow it)
+                    await page.js(
+                        "(() => { const s = document.querySelector('#resume-career-goal');"
+                        " const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;"
+                        " set.call(s, 'role_data_scientist'); s.dispatchEvent(new Event('change', {bubbles: true})); return true; })()"
+                    )
+                    await asyncio.sleep(2)
+                    await page.shot(out / "resume_goal_light.png", 1366)
                 if name == "gaps" and theme == "light":
                     # paste a job post and check it
                     await page.js("[...document.querySelectorAll('button')].find(b => b.textContent.includes('Paste a job post')).click(); true")

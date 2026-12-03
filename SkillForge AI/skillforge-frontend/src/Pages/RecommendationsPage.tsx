@@ -18,7 +18,7 @@ interface RecommendationsPageProps {
 }
 
 export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavigate }) => {
-  const { profile, hasSkillData, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, setSelectedRoleId, chooseCareer } = useProfile();
+  const { profile, hasSkillData, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, careerGoalRoleId, setSelectedRoleId, chooseCareer } = useProfile();
   const needsResume = !!profile && !hasSkillData;
   const [category, setCategory] = useState('all');
   const [showTuning, setShowTuning] = useState(false);
@@ -155,7 +155,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
               key={r.recommendation_id}
               defaultOpen={i === 0}
               recommendation={r}
-              isTarget={roleChosen && r.role_id === selectedRoleId}
+              isTarget={r.role_id === selectedRoleId && (roleChosen || r.role_id === careerGoalRoleId)}
               onSelectRole={choose}
               onViewGaps={viewGaps}
             />
