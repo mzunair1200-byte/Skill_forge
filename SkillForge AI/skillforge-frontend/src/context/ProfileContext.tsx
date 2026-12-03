@@ -379,6 +379,9 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
     try {
       const updated = await api.updateProfile(profile.profile_id, updates);
       setProfile(updated);
+      // Career goal, interests, industry and experience level feed the career recommendations (Phase E5).
+      recsRequestRef.current += 1;
+      setRecommendations([]);
     } catch (err) {
       setError(errorMessage(err, 'Profile could not be updated.'));
       throw err;

@@ -54,7 +54,20 @@ def api(method, path, token=None, body=None, raw=None, ctype="application/json")
         return json.loads(res.read() or b"null")
 
 
-def make_guest() -> tuple[str, str]:
+def wait_for_models(limit: float = 240) -> None:
+    started = time.time()
+    while time.time() - started < limit:
+        try:
+            if api("GET", "/health").get("models_status") == "ready":
+                return
+        except OSError:
+            pass
+        time.sleep(3)
+    raise SystemExit("The backend's AI models are not ready; start the backend first.")
+
+
+def make_guest(about: bool = False) -> tuple[str, str]:
+    wait_for_models()
     g = api("POST", "/auth/guest", body={"remember_me": True})
     token, pid = g["token"], g["profile_id"]
     boundary = uuid.uuid4().hex
@@ -63,6 +76,10 @@ def make_guest() -> tuple[str, str]:
             "Content-Type: application/pdf\r\n\r\n").encode() + pdf + f"\r\n--{boundary}--\r\n".encode()
     api("POST", f"/profiles/{pid}/resume", token, raw=body, ctype=f"multipart/form-data; boundary={boundary}")
     api("POST", f"/profiles/{pid}/resume/analysis", token)
+    if about:  # fill in "About you" so the interest factor is used
+        api("PUT", f"/profiles/{pid}", token, body={
+            "interests": ["AI products", "web apps"], "experience_level": "student",
+            "preferred_industry": "education technology"})
     return token, pid
 
 
@@ -152,11 +169,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--pages", default="gaps")
+    parser.add_argument("--about", action="store_true", help="also fill in interests, experience level and industry")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     profile_dir = args.out.parent / (args.out.name + "_edge_profile")
 
-    token, _ = make_guest()
+    token, _ = make_guest(args.about)
     edge = subprocess.Popen([EDGE, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={profile_dir}",
                              "--no-first-run", "--disable-extensions", "--window-size=1366,900", "about:blank"])
     try:

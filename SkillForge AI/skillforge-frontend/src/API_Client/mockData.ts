@@ -515,73 +515,70 @@ export const MOCK_RECOMMENDATION_RUN: RecommendationRun = {
   rebalanced_note: 'All 4 factors active with baseline weights.',
 };
 
-export const MOCK_RECOMMENDATIONS: CareerRecommendation[] = [
-  {
-    recommendation_id: 'rec_1',
-    run_id: 'rec_run_01',
-    role_id: 'role_fullstack_ai',
-    role_title: 'Full-Stack AI Engineer',
-    category: 'Software Engineering',
-    rank: 1,
-    final_score: 87.5,
-    skill_match_score: 82.0,
-    semantic_score: 91.0,
-    demand_score: 94.0,
-    interest_score: 95.0,
-    explanation: 'Exceptional alignment with your stated career goal and project history combining React frontends with FastAPI and NLP backends.',
-    top_matching_skills: ['Python', 'React.js', 'FastAPI', 'NLP', 'Docker'],
-    key_missing_skills: ['Vector Databases', 'LangChain Advanced', 'Kubernetes'],
-  },
-  {
-    recommendation_id: 'rec_2',
-    run_id: 'rec_run_01',
-    role_id: 'role_ml_engineer',
-    role_title: 'Machine Learning Engineer',
-    category: 'Artificial Intelligence',
-    rank: 2,
-    final_score: 78.4,
-    skill_match_score: 71.0,
-    semantic_score: 84.0,
-    demand_score: 88.0,
-    interest_score: 85.0,
-    explanation: 'Strong foundational score in NLP and Python. Bridging deep learning frameworks like PyTorch will elevate readiness.',
-    top_matching_skills: ['Python', 'NLP', 'PostgreSQL', 'Docker'],
-    key_missing_skills: ['PyTorch / TensorFlow', 'MLflow / MLOps', 'Data Drift Monitoring'],
-  },
-  {
-    recommendation_id: 'rec_3',
-    run_id: 'rec_run_01',
-    role_id: 'role_frontend_architect',
-    role_title: 'Frontend Systems Architect',
-    category: 'Frontend Engineering',
-    rank: 3,
-    final_score: 72.8,
-    skill_match_score: 76.0,
-    semantic_score: 70.0,
-    demand_score: 81.0,
-    interest_score: 65.0,
-    explanation: 'High match on React and TypeScript capabilities. Lower interest factor score reflects your stated preference for AI/backend integration.',
-    top_matching_skills: ['React.js', 'TypeScript', 'Responsive Design', 'Vite'],
-    key_missing_skills: ['Design Systems', 'Micro-frontends', 'Advanced Web Performance (CWV)'],
-  },
-  {
-    recommendation_id: 'rec_4',
-    run_id: 'rec_run_01',
-    role_id: 'role_cloud_devops',
-    role_title: 'Cloud DevOps / Platform Engineer',
-    category: 'Cloud & Infrastructure',
-    rank: 4,
-    final_score: 64.2,
-    skill_match_score: 55.0,
-    semantic_score: 68.0,
-    demand_score: 85.0,
-    interest_score: 60.0,
-    explanation: 'Basic familiarity with Docker and Linux; requires focused mastery of Terraform, Kubernetes, and cloud provider IAM.',
-    top_matching_skills: ['Docker', 'Linux CLI', 'PostgreSQL'],
-    key_missing_skills: ['Kubernetes', 'Terraform', 'AWS / GCP Cloud Architecture'],
-  },
-];
+// Example recommendations in the same shape as the server's (Phase E5): the final score is the sum of the
+// factor points, using the default weights 40 / 30 / 20 / 10.
+const exampleRecommendation = (
+  n: number,
+  role: { role_id: string; role_title: string; category: string; required_skills: string[] },
+  scores: { skill_match: number; semantic: number; market_demand: number; interest: number },
+  have: string[],
+  learn: string[],
+  postCount: number
+): CareerRecommendation => {
+  const w = MOCK_RECOMMENDATION_RUN.weights_used;
+  const contributions = {
+    skill_match: Math.round(w.skill_match * scores.skill_match * 10) / 10,
+    semantic: Math.round(w.semantic * scores.semantic * 10) / 10,
+    market_demand: Math.round(w.market_demand * scores.market_demand * 10) / 10,
+    interest: Math.round(w.interest * scores.interest * 10) / 10,
+  };
+  const final = Math.round((contributions.skill_match + contributions.semantic + contributions.market_demand + contributions.interest) * 10) / 10;
+  return {
+    recommendation_id: `rec_${n}`,
+    run_id: MOCK_RECOMMENDATION_RUN.run_id,
+    role_id: role.role_id,
+    role_title: role.role_title,
+    category: role.category,
+    rank: n,
+    final_score: final,
+    skill_match_score: scores.skill_match,
+    semantic_score: scores.semantic,
+    demand_score: scores.market_demand,
+    interest_score: scores.interest,
+    explanation:
+      `You already have ${have.length} of the skills ${role.role_title} asks for, including ${have.slice(0, 3).join(', ')}. ` +
+      `The main skills to learn are ${learn.join(', ')}. It appears in ${postCount} sample job posts.`,
+    top_matching_skills: have,
+    key_missing_skills: learn,
+    contributions,
+    required_skills: role.required_skills,
+    post_count: postCount,
+    sample_data: true,
+  };
+};
 
+export const MOCK_RECOMMENDATIONS: CareerRecommendation[] = [
+  exampleRecommendation(1,
+    { role_id: 'role_fullstack_ai', role_title: 'Full-Stack AI Engineer', category: 'Software Engineering',
+      required_skills: ['FastAPI', 'Large Language Models', 'Python', 'React', 'REST APIs', 'TypeScript'] },
+    { skill_match: 82, semantic: 91, market_demand: 94, interest: 95 },
+    ['Python', 'React', 'FastAPI', 'NLP', 'Docker'], ['Vector Databases', 'LangChain', 'Kubernetes'], 92),
+  exampleRecommendation(2,
+    { role_id: 'role_ml_engineer', role_title: 'Machine Learning Engineer', category: 'Artificial Intelligence',
+      required_skills: ['Deep Learning', 'Machine Learning', 'Python', 'PyTorch', 'SQL'] },
+    { skill_match: 71, semantic: 84, market_demand: 88, interest: 85 },
+    ['Python', 'NLP', 'PostgreSQL', 'Docker'], ['PyTorch', 'MLOps', 'Model Monitoring'], 92),
+  exampleRecommendation(3,
+    { role_id: 'role_frontend_architect', role_title: 'Frontend Systems Architect', category: 'Frontend Engineering',
+      required_skills: ['CSS', 'JavaScript', 'React', 'TypeScript', 'Web Performance'] },
+    { skill_match: 76, semantic: 70, market_demand: 81, interest: 65 },
+    ['React', 'TypeScript', 'Responsive Design', 'Webpack'], ['Design Systems', 'Micro-frontends', 'Web Performance'], 92),
+  exampleRecommendation(4,
+    { role_id: 'role_cloud_devops', role_title: 'Cloud DevOps / Platform Engineer', category: 'Cloud & Infrastructure',
+      required_skills: ['AWS', 'CI/CD', 'Docker', 'Kubernetes', 'Linux', 'Terraform'] },
+    { skill_match: 55, semantic: 68, market_demand: 85, interest: 60 },
+    ['Docker', 'Linux', 'PostgreSQL'], ['Kubernetes', 'Terraform', 'AWS'], 92),
+];
 export const MOCK_LEARNING_PATH: LearningPath = {
   path_id: 'lp_01',
   profile_id: 'prof_demo_01',

@@ -2,6 +2,14 @@
 
 from pydantic import BaseModel
 
+FACTOR_KEYS = ("skill_match", "semantic", "market_demand", "interest")
+SCORE_FIELD = {
+    "skill_match": "skill_match_score",
+    "semantic": "semantic_score",
+    "market_demand": "demand_score",
+    "interest": "interest_score",
+}
+
 
 class CareerRecommendationOut(BaseModel):
     recommendation_id: str
@@ -18,9 +26,25 @@ class CareerRecommendationOut(BaseModel):
     explanation: str
     top_matching_skills: list[str]
     key_missing_skills: list[str]
+    # Phase E5 (shown on the Careers page): points each factor added to final_score (null = not used),
+    # the career's required skills, and the job posts behind the demand factor.
+    contributions: dict[str, float | None]
+    required_skills: list[str]
+    post_count: int | None = None
+    sample_data: bool = False
 
     @classmethod
-    def from_row(cls, rec) -> "CareerRecommendationOut":
+    def from_row(cls, rec, market: dict[str, tuple[int, bool]] | None = None) -> "CareerRecommendationOut":
+        weights = rec.run.weights_used or {}
+        contributions: dict[str, float | None] = {}
+        for f in FACTOR_KEYS:
+            score = getattr(rec, SCORE_FIELD[f])
+            contributions[f] = None if score is None or f not in (rec.run.factors_used or []) \
+                else round(weights.get(f, 0.0) * score, 1)
+        required = sorted(
+            (rs.skill.name for rs in rec.role.skills if rs.importance_level == "required"), key=str.lower
+        )
+        posts, sample = (market or {}).get(rec.role_id, (None, False))
         return cls(
             recommendation_id=rec.recommendation_id,
             run_id=rec.run_id,
@@ -36,4 +60,8 @@ class CareerRecommendationOut(BaseModel):
             explanation=rec.explanation,
             top_matching_skills=list(rec.top_matching_skills or []),
             key_missing_skills=list(rec.key_missing_skills or []),
+            contributions=contributions,
+            required_skills=required,
+            post_count=posts if rec.demand_score is not None else None,
+            sample_data=sample,
         )

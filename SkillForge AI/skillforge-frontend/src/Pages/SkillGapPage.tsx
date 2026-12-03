@@ -259,11 +259,7 @@ export const SkillGapPage: React.FC<SkillGapPageProps> = ({ onNavigate }) => {
             <ReportView key={report.report_id} report={report} />
             {mode === 'career' && (
               <StepFooter
-                text={
-                  report.summary.missing_count + report.summary.partial_count > 0
-                    ? 'Get a step-by-step plan to learn these skills, starting with the basics.'
-                    : 'You already have every required skill. Your learning plan can help you go deeper.'
-                }
+                text="Next, see which careers fit your skills best and choose the one to aim for."
                 actionLabel="Compare careers"
                 target="recommendations"
                 onNavigate={onNavigate}

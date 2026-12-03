@@ -4,7 +4,7 @@ import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import RoleRecommendationCard from '../Components/Recommendations/RoleRecommendationCard';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
-import ExampleDataNote from '../Components/Common/ExampleDataNote';
+import { DEFAULT_WEIGHTS, FACTORS, FactorWeights, leftOutFactors, pointsWith } from '../utils/recommendations';
 import LoadingSpinner from '../Components/Common/LoadingSpinner';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import EmptyState from '../Components/Common/EmptyState';
@@ -17,23 +17,12 @@ interface RecommendationsPageProps {
   onNavigate: (page: PageId) => void;
 }
 
-type FactorKey = 'skills' | 'background' | 'demand' | 'interests';
-
-const FACTOR_LABELS: Record<FactorKey, string> = {
-  skills: 'Skills you have',
-  background: 'Similar background',
-  demand: 'Job demand',
-  interests: 'Your interests',
-};
-
-const DEFAULT_WEIGHTS: Record<FactorKey, number> = { skills: 0.4, background: 0.3, demand: 0.2, interests: 0.1 };
-
 export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavigate }) => {
   const { profile, hasSkillData, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, setSelectedRoleId, chooseCareer } = useProfile();
   const needsResume = !!profile && !hasSkillData;
   const [category, setCategory] = useState('all');
   const [showTuning, setShowTuning] = useState(false);
-  const [weights, setWeights] = useState(DEFAULT_WEIGHTS);
+  const [weights, setWeights] = useState<FactorWeights>(DEFAULT_WEIGHTS);
 
   // Runs once the profile is available (also when the page is opened directly by URL).
   useEffect(() => {
@@ -44,22 +33,17 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
   const tuned = JSON.stringify(weights) !== JSON.stringify(DEFAULT_WEIGHTS);
 
   // Optional re-ordering by what matters most to the user. A factor without data is left out
-  // and the remaining weights are rescaled so they add up to 1.
+  // and the remaining weights are rescaled so they add up to 1 (same maths as the server).
   const ranked = recommendations
     .map((r) => {
-      const parts: Array<[number, number | null]> = [
-        [weights.skills, r.skill_match_score],
-        [weights.background, r.semantic_score],
-        [weights.demand, r.demand_score],
-        [weights.interests, r.interest_score],
-      ];
-      const used = parts.filter(([, v]) => v !== null) as Array<[number, number]>;
-      const total = used.reduce((sum, [w]) => sum + w, 0);
-      const score = tuned && total > 0 ? used.reduce((sum, [w, v]) => sum + (w / total) * v, 0) : r.final_score;
-      return { ...r, final_score: Math.round(score * 10) / 10 };
+      if (!tuned) return r;
+      const contributions = pointsWith(r, weights);
+      const score = Object.values(contributions).reduce<number>((sum, p) => sum + (p ?? 0), 0);
+      return { ...r, contributions, final_score: Math.round(score * 10) / 10 };
     })
-    .sort((a, b) => b.final_score - a.final_score)
+    .sort((a, b) => b.final_score - a.final_score || b.skill_match_score - a.skill_match_score)
     .map((r, i) => ({ ...r, rank: i + 1 }));
+  const leftOut = leftOutFactors(recommendations);
 
   const categories = ['all', ...Array.from(new Set(recommendations.map((r) => r.category)))];
   const visible = category === 'all' ? ranked : ranked.filter((r) => r.category === category);
@@ -89,18 +73,16 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
         }
       />
 
-      <ExampleDataNote module="recommendations" />
-
       {showTuning && (
         <Card>
           <p className="mb-4 text-sm text-fg-muted">
             Move the sliders to change how much each factor counts. This only changes the order on this page.
           </p>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {(Object.keys(FACTOR_LABELS) as FactorKey[]).map((key) => (
+            {FACTORS.map(({ key, label }) => (
               <div key={key} className="flex flex-col gap-2">
                 <div className="flex justify-between text-sm">
-                  <label htmlFor={`w-${key}`} className="font-medium">{FACTOR_LABELS[key]}</label>
+                  <label htmlFor={`w-${key}`} className="font-medium">{label}</label>
                   <span className="text-fg-muted">{Math.round(weights[key] * 100)}</span>
                 </div>
                 <input
@@ -111,7 +93,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
                   step={0.05}
                   value={weights[key]}
                   onChange={(e) => setWeights({ ...weights, [key]: parseFloat(e.target.value) })}
-                  className="w-full"
+                  className="w-full accent-accent"
                 />
               </div>
             ))}
@@ -157,9 +139,21 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {visible.map((r) => (
+          {(leftOut.length > 0 || tuned) && (
+            <p className="text-sm text-fg-muted">
+              {leftOut.length > 0 && `Left out for now: ${leftOut.join(' and ')}. The other factors count a bit more, so each score still adds up to 100. `}
+              {tuned && 'Scores and order use your slider settings. '}
+              {leftOut.includes('your interests') && (
+                <button type="button" onClick={() => onNavigate('profile')} className="font-semibold text-fg underline-offset-2 hover:underline">
+                  Add your interests
+                </button>
+              )}
+            </p>
+          )}
+          {visible.map((r, i) => (
             <RoleRecommendationCard
               key={r.recommendation_id}
+              defaultOpen={i === 0}
               recommendation={r}
               isTarget={roleChosen && r.role_id === selectedRoleId}
               onSelectRole={choose}

@@ -41,7 +41,7 @@ All in `skillforge-backend/app/config.py` (`ScoringConfig`). The SRDS (p. 81) le
 
 ## 4. Modules not built yet
 
-Career Recommendation Engine, AI Portfolio Advisor, Job Market Analytics. (The job-post data for the skill gap exists since Phase E2 as **sample data**: see below.) Their pages already exist in the frontend with example data. To switch a module to the server when its backend exists, add it to `VITE_LIVE_MODULES` in the frontend `.env`.
+AI Portfolio Advisor and Job Market Analytics (next project phase). The Career Recommendation Engine is live since Phase E4/E5. (The job-post data for the skill gap and the career demand factor exists since Phase E2 as **sample data**: see below.) In the app, Portfolio and Job market show a "Coming in the next phase" screen and a "Soon" tag in the sidebar, and the journey counts 5 steps. Their old example-data pages are still in the code (`PortfolioAdvisorPage`, `MarketAnalyticsPage`): when a module is built, remove `soon: true` from its step in `src/utils/journey.ts` and add it to `VITE_LIVE_MODULES` in the frontend `.env`.
 
 ## 5. Known limitations
 

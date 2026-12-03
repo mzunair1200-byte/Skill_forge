@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   Target,
+  UserRound,
   X,
 } from 'lucide-react';
 import { LogoMark } from '../UI/Photo';
@@ -19,6 +20,7 @@ import Switch from './Switch';
 import { buttonClass, cx } from '../../utils/ui';
 import { useTheme } from '../../utils/theme';
 import { isUnbuiltModule, ModuleId } from '../../API_Client/client';
+import { isNextPhase } from '../../utils/journey';
 
 export type PageId =
   | 'landing'
@@ -30,6 +32,7 @@ export type PageId =
   | 'learning'
   | 'portfolio'
   | 'market'
+  | 'account'
   | 'login'
   | 'signup';
 
@@ -40,7 +43,8 @@ interface AppShellProps {
 }
 
 // Order follows the system flow: Resume → Skills → Skill gaps → Career → Learning → Portfolio → Job market.
-// `module` = the backend module behind the page; pages whose module isn't built yet get an "Example" tag.
+// `module` = the backend module behind the page; pages whose module isn't built yet get an "Example" tag,
+// pages of next-phase modules (journey `soon`) a "Soon" tag.
 const NAV_ITEMS: Array<{ id: PageId; label: string; icon: React.ElementType; module?: ModuleId }> = [
   { id: 'dashboard', label: 'My journey', icon: Compass },
   { id: 'resume', label: 'Resume', icon: FileText },
@@ -107,7 +111,9 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
                   {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" aria-hidden="true" />}
                   <Icon size={17} className={active ? 'text-accent-text' : 'text-fg-subtle'} aria-hidden="true" />
                   <span className="flex-1">{item.label}</span>
-                  {item.module && isUnbuiltModule(item.module) && (
+                  {isNextPhase(item.id) ? (
+                    <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-medium text-fg-subtle">Soon</span>
+                  ) : item.module && isUnbuiltModule(item.module) && (
                     <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-medium text-fg-subtle">Example</span>
                   )}
                 </button>
@@ -140,13 +146,24 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
               <button type="button" onClick={() => go('login')} className={buttonClass('ghost', 'sm', 'w-full')}>
                 I already have an account
               </button>
+              <button
+                type="button"
+                onClick={() => go('account')}
+                aria-current={activePage === 'account' ? 'page' : undefined}
+                className="flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] text-fg-muted hover:bg-subtle hover:text-fg aria-[current=page]:bg-subtle aria-[current=page]:text-fg"
+              >
+                <UserRound size={16} aria-hidden="true" />
+                Account
+              </button>
             </div>
           ) : (
             <div className="flex flex-col gap-1">
               <button
                 type="button"
-                onClick={() => go('profile')}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-subtle"
+                onClick={() => go('account')}
+                aria-current={activePage === 'account' ? 'page' : undefined}
+                aria-label={`Your account: ${account.name}`}
+                className="flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-subtle aria-[current=page]:bg-subtle"
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-strong text-[13px] font-medium text-accent-fg" aria-hidden="true">
                   {account.name.charAt(0).toUpperCase()}

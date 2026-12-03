@@ -80,9 +80,9 @@ export const LearningPathPage: React.FC<LearningPathPageProps> = ({ onNavigate }
             )}
 
             <StepFooter
-              text="Next, learn how to show your skills and projects to employers."
-              actionLabel="Get portfolio tips"
-              target="portfolio"
+              text="That’s every step available now. Check your progress and come back to update your skills as you learn."
+              actionLabel="Back to my journey"
+              target="dashboard"
               onNavigate={onNavigate}
             />
           </>

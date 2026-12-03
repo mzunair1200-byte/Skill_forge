@@ -24,6 +24,6 @@ Without the backend, switch on **Example data** in the app's header to explore e
 | Resume Analyzer | Live (backend) |
 | Skill Gap Analyzer | Live (backend) |
 | Personalized Learning Path Generator | Live (backend) |
-| Career Recommendation Engine | Frontend with example data; backend to do |
-| AI Portfolio Advisor | Frontend with example data; backend to do |
-| Job Market Analytics Dashboard | Frontend with example data; backend to do |
+| Career Recommendation Engine | Live (backend); job demand uses sample (synthetic) job posts |
+| AI Portfolio Advisor | Next phase: the app shows a "Coming in the next phase" screen |
+| Job Market Analytics Dashboard | Next phase: the app shows a "Coming in the next phase" screen |

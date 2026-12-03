@@ -79,6 +79,11 @@ def test_response_ranking_scores_and_explanation(live_client, profile_id):
     assert top["key_missing_skills"] and top["key_missing_skills"][0] in top["explanation"]
     assert "Job demand isn't used yet" in top["explanation"] and "Add your interests" in top["explanation"]
     assert {"role_title", "category", "run_id", "recommendation_id"} <= set(top)
+    # Phase E5: points per factor add up to the final score; unused factors are null
+    c = top["contributions"]
+    assert c["market_demand"] is None and c["interest"] is None
+    assert c["skill_match"] + c["semantic"] == pytest.approx(top["final_score"], abs=0.2)
+    assert "Python" in top["required_skills"] and top["post_count"] is None and top["sample_data"] is False
 
 
 def test_interests_add_a_factor_and_change_scores(live_client, profile_id):
@@ -115,6 +120,9 @@ def test_job_data_adds_demand(tmp_path, live_client, db, profile_id, skill_extra
     assert recs["role_cloud_devops"]["demand_score"] == 75.0  # 30 / 40 posts
     assert recs["role_ml_engineer"]["demand_score"] == 0.0  # no posts for that role
     assert "40 sample job posts" in recs["role_data_scientist"]["explanation"]
+    ds = recs["role_data_scientist"]
+    assert ds["post_count"] == 40 and ds["sample_data"] is True and ds["contributions"]["market_demand"] > 0
+    assert recs["role_ml_engineer"]["post_count"] is None
 
 
 def test_needs_skills_and_ownership(live_client, profile_id):

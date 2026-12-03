@@ -5,13 +5,23 @@ import { PageId } from '../Components/Layout/AppShell';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import SkillReviewList from '../Components/Resume/SkillReviewList';
 import StepFooter from '../Components/Journey/StepFooter';
-import { Badge, Button, Card, PageHeader, SectionTitle } from '../Components/UI/primitives';
+import { Badge, Button, Card, PageHeader, SectionTitle, SelectField } from '../Components/UI/primitives';
+import type { ExperienceLevel } from '../API_Client/types';
 import { inputClass } from '../utils/ui';
 import { stepLabel } from '../utils/journey';
 
 interface ProfilePageProps {
   onNavigate: (page: PageId) => void;
 }
+
+// Phase E4/E5: used by the career recommendations (a hint in the explanation).
+const EXPERIENCE_LEVELS: Array<[ExperienceLevel, string]> = [
+  ['', 'Prefer not to say'],
+  ['student', 'Student'],
+  ['fresh_graduate', 'Fresh graduate'],
+  ['1_3_years', '1 to 3 years of work'],
+  ['3_plus_years', 'More than 3 years of work'],
+];
 
 const EXPERIENCE_TYPE: Record<string, string> = {
   job: 'Job',
@@ -21,30 +31,17 @@ const EXPERIENCE_TYPE: Record<string, string> = {
 };
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
-  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill, resetAll, account, isGuest, deleteAccount } =
+  const { profile, skills, education, experience, projects, updateProfileInfo, addSkill, confirmSkill, editSkill, discardSkill } =
     useProfile();
 
   const [careerGoal, setCareerGoal] = useState(profile?.career_goal || '');
   const [background, setBackground] = useState(profile?.academic_background || '');
   const [interests, setInterests] = useState<string[]>(profile?.interests || []);
   const [interestInput, setInterestInput] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>(profile?.experience_level || '');
+  const [industry, setIndustry] = useState(profile?.preferred_industry || '');
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
-  const [accountDeleteError, setAccountDeleteError] = useState<string | null>(null);
-
-  const handleDeleteAccount = async () => {
-    setDeletingAccount(true);
-    setAccountDeleteError(null);
-    try {
-      await deleteAccount(); // goes to the landing page when done
-    } catch (err) {
-      setAccountDeleteError(err instanceof Error ? err.message : 'Your account could not be deleted. Please try again.');
-      setDeletingAccount(false);
-    }
-  };
 
   // Fill the form once the profile has loaded (e.g. when this page is opened directly by URL),
   // so saving never overwrites the stored profile with empty fields.
@@ -54,6 +51,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
     setCareerGoal(profile.career_goal || '');
     setBackground(profile.academic_background || '');
     setInterests(profile.interests || []);
+    setExperienceLevel(profile.experience_level || '');
+    setIndustry(profile.preferred_industry || '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.profile_id]);
 
@@ -61,7 +60,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
     e.preventDefault();
     if (!profile) return;
     try {
-      await updateProfileInfo({ career_goal: careerGoal.trim(), academic_background: background.trim(), interests });
+      await updateProfileInfo({
+        career_goal: careerGoal.trim(),
+        academic_background: background.trim(),
+        interests,
+        experience_level: experienceLevel,
+        preferred_industry: industry.trim(),
+      });
       setSaveError(null);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -85,7 +90,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
       <PageHeader
         eyebrow={stepLabel('profile')}
         title="Your profile and skills"
-        description="Everything here is optional, but the more we know, the better your career matches and learning plan will be."
+        description="What we learned from your resume, plus what you tell us. Everything here is optional, but the more we know, the better your career matches and learning plan will be."
       />
 
       <SkillReviewList skills={skills} onConfirm={confirmSkill} onEdit={editSkill} onDiscard={discardSkill} onAddSkill={addSkill} />
@@ -111,6 +116,27 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                 value={background}
                 onChange={(e) => setBackground(e.target.value)}
                 placeholder="e.g. BS Computer Science, 3rd year"
+                className={inputClass}
+              />
+            </div>
+            <SelectField
+              label="Experience level"
+              id="experience-level"
+              value={experienceLevel}
+              onChange={(e) => setExperienceLevel(e.target.value as ExperienceLevel)}
+            >
+              {EXPERIENCE_LEVELS.map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </SelectField>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="industry" className="text-sm font-medium">Preferred industry</label>
+              <input
+                id="industry"
+                value={industry}
+                onChange={(e) => setIndustry(e.target.value)}
+                placeholder="e.g. Healthcare, banking, games"
+                maxLength={100}
                 className={inputClass}
               />
             </div>
@@ -237,61 +263,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
         target="gaps"
         onNavigate={onNavigate}
       />
-
-      <Card className="border-danger/30">
-        <SectionTitle
-          title="Your account"
-          description={
-            isGuest
-              ? 'You’re using SkillForge as a guest. Sign up to keep your progress and come back from any device.'
-              : account
-                ? `Logged in as ${account.name} (${account.email}).`
-                : undefined
-          }
-          action={isGuest ? <Button size="sm" onClick={() => onNavigate('signup')}>Sign up to save your progress</Button> : undefined}
-        />
-        <div className="flex flex-col divide-y divide-line">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
-            <div className="max-w-lg">
-              <p className="text-sm font-semibold">Delete my data</p>
-              <p className="text-[13px] text-fg-muted">
-                Removes your resume, skills and all results, and keeps your account so you can start again. This can’t be undone.
-              </p>
-            </div>
-            {confirmDelete ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium">Delete your data?</span>
-                <Button variant="danger" onClick={() => resetAll()}>Yes, delete my data</Button>
-                <Button variant="ghost" onClick={() => setConfirmDelete(false)}>Cancel</Button>
-              </div>
-            ) : (
-              <Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete my data</Button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-5">
-            <div className="max-w-lg">
-              <p className="text-sm font-semibold">Delete my account</p>
-              <p className="text-[13px] text-fg-muted">
-                {isGuest
-                  ? 'Deletes this guest account and everything in it. This can’t be undone.'
-                  : 'Deletes your account and everything in it, and logs you out. This can’t be undone.'}
-              </p>
-            </div>
-            {confirmAccountDelete ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-medium">Delete your account for good?</span>
-                <Button variant="danger" disabled={deletingAccount} onClick={handleDeleteAccount}>
-                  {deletingAccount ? 'Deleting…' : 'Yes, delete my account'}
-                </Button>
-                <Button variant="ghost" disabled={deletingAccount} onClick={() => setConfirmAccountDelete(false)}>Cancel</Button>
-              </div>
-            ) : (
-              <Button variant="danger" onClick={() => setConfirmAccountDelete(true)}>Delete my account</Button>
-            )}
-          </div>
-        </div>
-        {accountDeleteError && <ErrorAlert className="mt-4" message={accountDeleteError} />}
-      </Card>
     </div>
   );
 };

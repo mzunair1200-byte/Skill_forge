@@ -13,6 +13,9 @@ import RecommendationsPage from './Pages/RecommendationsPage';
 import LearningPathPage from './Pages/LearningPathPage';
 import PortfolioAdvisorPage from './Pages/PortfolioAdvisorPage';
 import MarketAnalyticsPage from './Pages/MarketAnalyticsPage';
+import ComingSoonPage from './Pages/ComingSoonPage';
+import AccountPage from './Pages/AccountPage';
+import { isNextPhase } from './utils/journey';
 import LoginPage from './Pages/LoginPage';
 import SignupPage from './Pages/SignupPage';
 import LoadingSpinner from './Components/Common/LoadingSpinner';
@@ -28,6 +31,7 @@ const PAGE_TITLES: Record<PageId, string> = {
   learning: 'Learning plan | SkillForge',
   portfolio: 'Portfolio | SkillForge',
   market: 'Job market | SkillForge',
+  account: 'Account | SkillForge',
   login: 'Log in | SkillForge',
   signup: 'Sign up | SkillForge',
 };
@@ -51,6 +55,7 @@ function AppContent() {
       'learning',
       'portfolio',
       'market',
+      'account',
       'login',
       'signup',
     ];
@@ -124,9 +129,11 @@ function AppContent() {
       case 'learning':
         return <LearningPathPage onNavigate={handleNavigate} />;
       case 'portfolio':
-        return <PortfolioAdvisorPage onNavigate={handleNavigate} />;
+        return isNextPhase('portfolio') ? <ComingSoonPage page="portfolio" onNavigate={handleNavigate} /> : <PortfolioAdvisorPage onNavigate={handleNavigate} />;
       case 'market':
-        return <MarketAnalyticsPage onNavigate={handleNavigate} />;
+        return isNextPhase('market') ? <ComingSoonPage page="market" onNavigate={handleNavigate} /> : <MarketAnalyticsPage onNavigate={handleNavigate} />;
+      case 'account':
+        return <AccountPage onNavigate={handleNavigate} />;
       default:
         return <LandingPage onNavigate={handleNavigate} />;
     }

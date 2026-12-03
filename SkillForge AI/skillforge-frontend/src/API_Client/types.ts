@@ -291,7 +291,17 @@ export interface CareerRecommendation {
   explanation: string;
   top_matching_skills: string[];
   key_missing_skills: string[];
+  /** Phase E5: points each factor added to final_score (null = factor not used). */
+  contributions?: Record<RecommendationFactor, number | null>;
+  /** Skills the career lists as required. */
+  required_skills?: string[];
+  /** Job posts for this career behind the demand factor (null when demand isn't used). */
+  post_count?: number | null;
+  /** true = the job posts are synthetic sample data (always say so in the UI). */
+  sample_data?: boolean;
 }
+
+export type RecommendationFactor = 'skill_match' | 'semantic' | 'market_demand' | 'interest';
 
 export interface LearningResource {
   resource_id: string;

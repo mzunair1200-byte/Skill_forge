@@ -1,8 +1,9 @@
-import React from 'react';
-import { ArrowRight, Check } from 'lucide-react';
-import { CareerRecommendation } from '../../API_Client/types';
+import React, { useId, useState } from 'react';
+import { ArrowRight, Check, ChevronDown } from 'lucide-react';
+import { CareerRecommendation, RecommendationFactor } from '../../API_Client/types';
 import { Badge, Button, Card, ProgressBar } from '../UI/primitives';
 import { cx } from '../../utils/ui';
+import { explanationText, FACTORS, factorPoints } from '../../utils/recommendations';
 
 interface RoleRecommendationCardProps {
   recommendation: CareerRecommendation;
@@ -13,15 +14,17 @@ interface RoleRecommendationCardProps {
   onViewGaps: (roleId: string) => void;
   /** Compact version for the journey page. */
   compact?: boolean;
+  /** Show the score breakdown and required skills from the start. */
+  defaultOpen?: boolean;
   className?: string;
 }
 
-const FACTORS: Array<{ key: keyof CareerRecommendation; label: string; help: string }> = [
-  { key: 'skill_match_score', label: 'Skills you have', help: 'How many of the role’s key skills you already have' },
-  { key: 'semantic_score', label: 'Similar background', help: 'How closely your experience matches the role description' },
-  { key: 'demand_score', label: 'Job demand', help: 'How many job posts there are for this role' },
-  { key: 'interest_score', label: 'Your interests', help: 'How well the role fits the interests you gave' },
-];
+const SCORE_OF: Record<RecommendationFactor, (r: CareerRecommendation) => number | null> = {
+  skill_match: (r) => r.skill_match_score,
+  semantic: (r) => r.semantic_score,
+  market_demand: (r) => r.demand_score,
+  interest: (r) => r.interest_score,
+};
 
 export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
   recommendation: r,
@@ -29,8 +32,11 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
   onSelectRole,
   onViewGaps,
   compact = false,
+  defaultOpen = false,
   className = '',
 }) => {
+  const [open, setOpen] = useState(defaultOpen);
+  const detailsId = useId();
   if (compact) {
     return (
       <div className={cx('flex flex-col gap-2 py-3', className)}>
@@ -42,6 +48,9 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
       </div>
     );
   }
+
+  const points = factorPoints(r);
+  const required = r.required_skills ?? [];
 
   return (
     <Card className={cx(isTarget && 'border-2 border-accent', className)}>
@@ -68,30 +77,19 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
         </div>
       </div>
 
-      <p className="mt-4 text-sm leading-relaxed text-fg-muted">{r.explanation}</p>
-
-      <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-        {FACTORS.map((f) => {
-          const value = r[f.key] as number | null;
-          return (
-            <div key={f.key} title={f.help}>
-              <div className="mb-1 flex justify-between text-[13px]">
-                <span className="font-medium">{f.label}</span>
-                <span className="text-fg-muted">{value === null ? 'Not used' : `${Math.round(value)}%`}</span>
-              </div>
-              <ProgressBar value={value ?? 0} label={f.label} className={value === null ? 'opacity-40' : ''} />
-            </div>
-          );
-        })}
-      </div>
+      <p className="mt-4 text-sm leading-relaxed text-fg-muted">{explanationText(r.explanation)}</p>
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <p className="mb-2 text-[13px] font-semibold">Skills you already have</p>
           <div className="flex flex-wrap gap-1.5">
-            {r.top_matching_skills.map((s) => (
-              <Badge key={s} tone="success">{s}</Badge>
-            ))}
+            {r.top_matching_skills.length ? (
+              r.top_matching_skills.map((s) => (
+                <Badge key={s} tone="success">{s}</Badge>
+              ))
+            ) : (
+              <span className="text-[13px] text-fg-muted">None of its skills yet.</span>
+            )}
           </div>
         </div>
         <div>
@@ -108,6 +106,59 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
         </div>
       </div>
 
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={detailsId}
+        className="mt-5 flex items-center gap-1.5 text-[13px] font-semibold underline-offset-2 hover:underline"
+      >
+        <ChevronDown size={15} aria-hidden="true" className={cx('motion-safe:transition-transform', open && 'rotate-180')} />
+        How the {Math.round(r.final_score)}% adds up
+      </button>
+
+      {open && (
+        <div id={detailsId} className="motion-safe:animate-[sf-fade-in_200ms_ease-out]">
+          <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+            {FACTORS.map((f) => {
+              const score = SCORE_OF[f.key](r);
+              const added = points[f.key];
+              return (
+                <li key={f.key}>
+                  <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="font-medium" title={f.help}>{f.label}</span>
+                    <span className={cx('tabular-nums', added === null ? 'text-fg-subtle' : 'text-fg')}>
+                      {added === null ? 'Not used' : `+${added.toFixed(1)} points`}
+                    </span>
+                  </div>
+                  <ProgressBar value={score ?? 0} label={`${f.label}: ${score === null ? 'not used' : `${Math.round(score)}%`}`} className={score === null ? 'opacity-40' : ''} />
+                  <p className="mt-1 text-[12px] text-fg-subtle">
+                    {score === null ? f.notUsed : f.key === 'market_demand' && r.post_count
+                      ? `${Math.round(score)}% · in ${r.post_count} ${r.sample_data ? 'sample ' : ''}job posts`
+                      : `${Math.round(score)}% · ${f.help}`}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          {r.sample_data && r.post_count ? (
+            <p className="mt-3 text-[12px] text-fg-subtle">
+              The job posts are sample data made for testing, not real adverts.
+            </p>
+          ) : null}
+
+          {required.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-[13px] font-semibold">Required skills for this career</p>
+              <div className="flex flex-wrap gap-1.5">
+                {required.map((s) => (
+                  <Badge key={s} tone="outline">{s}</Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
         <Button onClick={() => onSelectRole(r.role_id)} variant={isTarget ? 'secondary' : 'primary'}>
           {isTarget ? 'See my learning plan' : 'Choose this career'}
