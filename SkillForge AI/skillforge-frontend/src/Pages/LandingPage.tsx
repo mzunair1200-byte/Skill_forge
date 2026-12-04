@@ -1,37 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ArrowRight, ArrowUpRight, Check, Plus } from 'lucide-react';
 import { MotionConfig } from 'motion/react';
 import { PageId } from '../Components/Layout/AppShell';
 import Photo from '../Components/UI/Photo';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
-import { CareersPreview, GapsPreview, HeroPreview, PlanPreview, ResumePreview } from '../Components/Landing/Previews';
+import { CareersPreview, GapsPreview, PlanPreview, ResumePreview } from '../Components/Landing/Previews';
 import { buttonClass } from '../utils/ui';
 import { PHOTOS } from '../utils/photos';
 import { useProfile } from '../context/ProfileContext';
-import { HeroFloat, HeroHeadline, HeroPart, HeroText, Reveal, StaggerItem, StaggerList, ZoomOutBackground } from '../Components/Landing/Motion';
-
-// Hero illustration made in Canva (public/hero-illustration.webp, 1600x1205). Until that file exists, or if it fails to
-// load, the hero shows HeroPreview (an HTML preview of results) instead.
-const HERO_IMAGE = '/hero-illustration.webp';
-
-const HeroImage: React.FC = () => {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <HeroPreview />;
-  return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-white">
-      <img
-        src={HERO_IMAGE}
-        alt="A student with a laptop climbing steps towards a briefcase and a flag, passing a resume score, skills and a progress bar"
-        width={1600}
-        height={1205}
-        loading="eager"
-        decoding="async"
-        onError={() => setFailed(true)}
-        className="h-auto w-full"
-      />
-    </div>
-  );
-};
+import HeroRouteMap from '../Components/Landing/HeroRouteMap';
+import { HeroHeadline, HeroPart, HeroText, Reveal, StaggerItem, StaggerList, ZoomOutBackground } from '../Components/Landing/Motion';
 
 interface LandingPageProps {
   onNavigate: (page: PageId) => void;
@@ -170,9 +148,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </ul>
             </HeroPart>
           </HeroText>
-          <HeroFloat>
-            <HeroImage />
-          </HeroFloat>
+          <HeroRouteMap />
         </section>
 
         {/* Why you need SkillForge */}
