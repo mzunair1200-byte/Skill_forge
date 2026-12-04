@@ -443,3 +443,33 @@ role skill through embedding similarity (Vite → Webpack 0.68, Cypress → Play
 
 Totals after Phase E7: 171 skills, 477 aliases.
 
+
+## 2026-12-04: Urdu names and implied skills
+
+### Urdu names (a native speaker must check the spelling)
+
+36 Urdu aliases were added to `skills.json` so an Urdu resume line like "مہارتیں: پائتھن، ایکسل" finds Python and
+Excel. Tick each line once the spelling is checked; fix or remove any word people wouldn't actually write.
+
+- [ ] Python: پائتھن، پائیتھن، پائیتھون
+- [ ] Java: جاوا · JavaScript: جاوا اسکرپٹ، جاوااسکرپٹ، جاوا سکرپٹ
+- [ ] HTML: ایچ ٹی ایم ایل · CSS: سی ایس ایس · React: ری ایکٹ · SQL: ایس کیو ایل
+- [ ] Excel: ایکسل، مائیکروسافٹ ایکسل · Linux: لینکس · Docker: ڈوکر، ڈاکر · Git: گٹ ہب، گِٹ
+- [ ] Machine Learning: مشین لرننگ · Deep Learning: ڈیپ لرننگ · Statistics: شماریات
+- [ ] Communication: ابلاغ، مواصلات، مواصلاتی مہارتیں، بات چیت کی مہارت
+- [ ] Teamwork: ٹیم ورک، ٹیم میں کام · Leadership: قیادت
+- [ ] Problem Solving: مسائل حل کرنا، مسئلہ حل کرنا · Critical Thinking: تنقیدی سوچ
+- [ ] Time Management: وقت کا انتظام · Project Management: پراجیکٹ مینجمنٹ، منصوبہ بندی کا انتظام
+- [ ] Presentation Skills: پریزنٹیشن · Web Application Security: ویب سیکیورٹی
+- [ ] Urdu headings in `app/services/resume_analyzer/sections.py`: مہارتیں، تکنیکی مہارتیں، تجربہ، کام کا تجربہ،
+  پیشہ ورانہ تجربہ، تعلیم، تعلیمی قابلیت، منصوبے، پراجیکٹس، خلاصہ، تعارف، سرٹیفیکیٹس
+
+### Implied skills (`app/nlp/implied_skills.py`)
+
+25 phrase rules suggest a general skill from what the person did ("made sales charts" → Data Visualization, "led a
+team of 4" → Leadership). They are always shown as "needs your review", never added on their own, and never name a
+specific tool. Check that each rule only fires on phrases that really show the skill.
+
+- [ ] Rules reviewed by the team
+
+Totals after 2026-12-04: 171 skills, 513 aliases.

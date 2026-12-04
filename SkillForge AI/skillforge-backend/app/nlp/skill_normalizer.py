@@ -10,6 +10,8 @@ For each extracted term:
        below T_FLAG_MIN                              -> dropped
      (Phase E7) a term one typo away from a name/alias ("Pyhton") is flagged as that skill ("Did you mean
      Python?") unless the embedding already confirms the same skill.
+  (2026-12-04) a skill implied by a phrase ("built dashboards" -> Data Visualization, see app/nlp/implied_skills.py)
+     is always flagged for review, never confirmed on its own.
   4. one result per skill: highest confidence wins (confirmed before flagged, Skills section first).
 """
 
@@ -28,6 +30,8 @@ if TYPE_CHECKING:
     from app.nlp.skill_dictionary import SkillDictionary
     from app.nlp.skill_extractor import Candidate
 
+# Confidence given to a skill implied by a phrase: below every confirmed match, so a real mention always wins.
+IMPLIED_CONFIDENCE = 0.6
 _SPACES = re.compile(r"\s+")
 _VERSION = re.compile(r"(\s+v?\d+(\.\d+)*\+?|\s+v\d+)$", re.IGNORECASE)
 _EDGE_PUNCT = " .,:;()[]{}'\"*-–•"
@@ -93,7 +97,10 @@ def normalize_candidates(
 
     for cand in candidates:
         skill = dictionary.get(cand.skill_id) if cand.skill_id else dictionary.lookup(clean_term(cand.text))
-        if skill is not None:
+        if skill is not None and cand.implied:
+            reason = f'Your resume mentions "{cand.text}". That usually means {skill.name}.'
+            results.append(_result(skill, cand, IMPLIED_CONFIDENCE, False, reason))
+        elif skill is not None:
             results.append(_result(skill, cand, 1.0, True, None))
         elif clean_term(cand.text):
             unknown.append((cand, clean_term(cand.text)))

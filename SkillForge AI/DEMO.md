@@ -114,5 +114,5 @@ The sample data gives each career a different number of posts (65 to 125), so th
 careers with more posts (Backend Engineer has the most). These numbers were set by hand to show the feature working;
 they are not real market shares, and the page says the posts are sample data. A real dataset would replace them.
 
-**Known limits** (see HANDOFF.md section 5): heuristic section parsing, Urdu words aren't recognised as skills,
-5-letter typos aren't caught, the seed data still needs the team's review (REVIEW.md), no password reset yet.
+**Known limits** (see HANDOFF.md section 5): rule-based section parsing, only a short list of Urdu skill names,
+skills implied by phrases the rules don't cover aren't found, the seed data still needs the team's review (REVIEW.md), no password reset yet.

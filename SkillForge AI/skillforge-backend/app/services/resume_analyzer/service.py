@@ -150,7 +150,7 @@ class ResumeAnalyzerService:
             timer.done("sections", "Finding sections", f"{_plural(len(found_sections), 'section')} found")
 
             skipped: list = []
-            candidates = self.extractor.extract(sections.by_name, sections.header, skipped)
+            candidates = self.extractor.extract(sections.by_name, sections.header, skipped, implied=True)
             mentions = len({c.text.lower() for c in candidates})
             detail = f"{_plural(mentions, 'possible skill')} found"
             if skipped:

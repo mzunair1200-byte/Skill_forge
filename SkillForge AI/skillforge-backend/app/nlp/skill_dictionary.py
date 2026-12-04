@@ -48,6 +48,23 @@ def _typo_distance(a: str, b: str, limit: int) -> int:
     return prev[-1]
 
 
+# Everyday words of 4-5 letters that are one typo away from a skill name or alias. They are never read as a
+# misspelled skill ("reach" -> React, "flash" -> Flask, "rest" -> REST). Checked by tests/test_resume_units.py.
+_EVERYDAY_WORDS = frozenset({
+    "about", "above", "after", "again", "angel", "angle", "base", "below", "best", "case", "cash", "cast", "chart",
+    "class", "code", "cool", "could", "data", "date", "dust", "every", "expel", "fast", "fever", "flash", "game",
+    "games", "gate", "glass", "goal", "grass", "great", "heal", "held", "hell", "help", "home", "jade", "jets",
+    "just", "keys", "label", "large", "last", "lava", "lead", "leads", "learn", "level", "lever", "lines", "links",
+    "list", "lists", "load", "loads", "made", "mass", "mode", "must", "name", "names", "need", "nest", "nets",
+    "never", "next", "other", "page", "pages", "part", "parts", "pass", "past", "pilot", "plot", "plots", "pool",
+    "quite", "reach", "read", "ready", "real", "reals", "reds", "rest", "role", "roles", "rule", "rules", "same",
+    "seed", "seen", "shark", "shot", "slot", "small", "smart", "some", "sort", "spark", "spell", "spelt", "sqls",
+    "stark", "start", "suite", "team", "teams", "test", "text", "there", "these", "those", "three", "time",
+    "times", "tool", "tools", "trust", "unit", "units", "vast", "vest", "west", "where", "while", "white", "whole",
+    "word", "words", "work", "works", "world", "would", "write",
+})
+
+
 @dataclass(frozen=True)
 class SkillTerm:
     """One matchable surface form (a skill name or alias) for the resume extractor."""
@@ -140,18 +157,28 @@ class SkillDictionary:
 
     def closest_spelling(self, term: str) -> DictSkill | None:
         """Phase E7: the skill whose name or alias is one typo away from `term` ("pyhton" -> Python,
-        "javascipt" -> JavaScript; two typos allowed for words of 9+ letters). Short words (< 6 letters: reach/React, flash/Flask) and
-        case-sensitive names (Go, R, Swift…) are never matched this way: too many everyday words are that close."""
+        "javascipt" -> JavaScript; two typos allowed for words of 9+ letters). Case-sensitive names (Go, R, Swift…)
+        are never matched this way.
+
+        2026-12-04: short words (4-5 letters: "pyton", "djano", "flsk", "gitt") are checked too, with one typo, only
+        when the first letter is the same and the word is not an everyday English word ("reach" is not React,
+        "flash" is not Flask). Callers only pass terms from the resume's Skills section, and the result is always a
+        suggestion the user reviews ("Did you mean ...?"), never added on its own."""
         word = normalize_text(term)
-        if len(word) < 6:
+        if len(word) < 4 or (len(word) < 6 and (word in _EVERYDAY_WORDS or not word.isascii())):
             return None
         limit = 2 if len(word) >= 9 else 1
+        # 4-letter names sit too close to everyday words (aria/area, node/note, helm/help): short typos only match
+        # names of 5+ letters
+        min_other = 5 if len(word) < 6 else 6
         best: tuple[int, int, DictSkill] | None = None
         for t in self._terms:
             if t.case_sensitive or self.skills[t.skill_id].case_sensitive:
                 continue
             other = normalize_text(t.text)
-            if len(other) < 6 or abs(len(other) - len(word)) > limit:
+            if len(other) < min_other or abs(len(other) - len(word)) > limit:
+                continue
+            if len(word) < 6 and other[0] != word[0]:
                 continue
             d = _typo_distance(word, other, limit)
             if d <= limit and (best is None or (d, len(other)) < best[:2]):

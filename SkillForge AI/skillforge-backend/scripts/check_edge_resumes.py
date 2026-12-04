@@ -57,16 +57,23 @@ def check(case: dict) -> tuple[bool, str, str]:
         problems.append("not found: " + ", ".join(missing))
     if wrong:
         problems.append("should not be there: " + ", ".join(wrong))
+    # 2026-12-04: skills suggested from a phrase ("Wrote clear documentation" -> Technical Writing, to review) are a
+    # separate feature (tests/test_resume_limits.py). The typo and skill-count checks below judge only skills found
+    # by name, which is what those cases were written for; implied ones are still listed in the table.
+    implied = {s["skill_name"] for s in skills if (s.get("flagged_reason") or "").startswith("Your resume mentions")}
+    by_name = names - implied
     allowed = set(case["must_have"]) | set(case.get("found_or_flagged", []))
     if "found_or_flagged" in case:
-        extra = sorted(names - allowed)
+        extra = sorted(by_name - allowed)
         if extra:
             problems.append("turned into another skill: " + ", ".join(extra))
-    if "max_skills" in case and len(names) > case["max_skills"]:
-        problems.append(f"{len(names)} skills, expected at most {case['max_skills']}")
+    if "max_skills" in case and len(by_name) > case["max_skills"]:
+        problems.append(f"{len(by_name)} skills, expected at most {case['max_skills']}")
     if "max_seconds" in case and seconds > case["max_seconds"]:
         problems.append(f"took {seconds:.1f} s")
-    shown = ", ".join(sorted(n + (" (to review)" if n in flagged else "") for n in names)) or "none"
+    shown = ", ".join(sorted(
+        n + (" (suggested from a phrase)" if n in implied else " (to review)" if n in flagged else "") for n in names
+    )) or "none"
     return not problems, "; ".join(problems) or f"OK ({seconds:.1f} s)", shown
 
 

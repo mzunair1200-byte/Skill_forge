@@ -27,12 +27,16 @@ def test_edge_resume(case, live_client, profile_id):
     if res.status_code != 200:
         assert "Skills page" in res.json()["detail"]  # tells the user how to go on
         return
-    names = {s["skill_name"] for s in res.json()["extracted_skills"]}
+    skills = res.json()["extracted_skills"]
+    names = {s["skill_name"] for s in skills}
     assert set(case["must_have"]) <= names, names
     assert not set(case["must_not_have"]) & names, names
+    # 2026-12-04: skills suggested from a phrase ("Wrote clear documentation" -> Technical Writing, for review) are
+    # tested in test_resume_limits.py; the typo and count checks judge only skills found by name.
+    by_name = {s["skill_name"] for s in skills if not (s.get("flagged_reason") or "").startswith("Your resume mentions")}
     if "found_or_flagged" in case:
-        assert names <= set(case["must_have"]) | set(case["found_or_flagged"]), names
+        assert by_name <= set(case["must_have"]) | set(case["found_or_flagged"]), by_name
     if "max_skills" in case:
-        assert len(names) <= case["max_skills"], names
+        assert len(by_name) <= case["max_skills"], by_name
     if "max_seconds" in case:
         assert seconds < case["max_seconds"]

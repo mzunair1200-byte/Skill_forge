@@ -43,7 +43,7 @@ On macOS/Linux use `python3 -m venv .venv` and `.venv/bin/python` instead of `.\
 .\.venv\Scripts\python.exe scripts\seed_db.py
 ```
 
-Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 171 skills with 477 aliases, 10 career roles (137 role skills), 113 prerequisite links and 181 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
+Creates `skillforge.db` (SQLite) and loads `data/seed/*.json`: 171 skills with 513 aliases (36 of them Urdu), 10 career roles (137 role skills), 113 prerequisite links and 181 learning resources. Safe to run again (updates in place). It stops with a list of problems if the seed files are invalid (unknown skill ids, alias clashes, prerequisite cycles, wrong role ids).
 
 **Before any demo, a person must work through `data/seed/REVIEW.md`** (every resource link and a few data decisions).
 
