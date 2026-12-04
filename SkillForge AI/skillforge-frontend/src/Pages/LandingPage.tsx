@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, ArrowUpRight, Check, Plus } from 'lucide-react';
+import { MotionConfig } from 'motion/react';
 import { PageId } from '../Components/Layout/AppShell';
 import Photo from '../Components/UI/Photo';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
@@ -7,6 +8,7 @@ import { CareersPreview, GapsPreview, HeroPreview, PlanPreview, ResumePreview } 
 import { buttonClass } from '../utils/ui';
 import { PHOTOS } from '../utils/photos';
 import { useProfile } from '../context/ProfileContext';
+import { HeroFloat, HeroHeadline, HeroPart, HeroText, Reveal, StaggerItem, StaggerList, ZoomOutBackground } from '../Components/Landing/Motion';
 
 // Hero illustration made in Canva (public/hero-illustration.webp, 1600x1205). Until that file exists, or if it fails to
 // load, the hero shows HeroPreview (an HTML preview of results) instead.
@@ -133,151 +135,169 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const scrollToHow = () => document.getElementById('how-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div className="flex flex-col gap-24 sm:gap-32">
-      {/* Hero */}
-      <section className="grid grid-cols-1 items-center gap-12 pt-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-10">
-        <div>
-          <h1 className="text-[2.6rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.25rem]">
-            Find your way into the career you want.
-          </h1>
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-fg-muted sm:text-lg">
-            Check your resume, see the skills you have and the ones you’re missing, and get a clear plan to close the gap.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg')}>
-              {startLabel}
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-            <button type="button" onClick={scrollToHow} className={buttonClass('secondary', 'lg')}>
-              See how it works
-            </button>
-          </div>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-fg-muted">
-            {['No sign-up needed', 'Your resume file is deleted after reading', 'Free to use'].map((t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <Check size={15} className="text-accent-text" aria-hidden="true" />
-                {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <HeroImage />
-      </section>
-
-      {/* Why you need SkillForge */}
-      <section aria-labelledby="why-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
-        <div>
-          <h2 id="why-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Why you need SkillForge</h2>
-          <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Finding your first job is hard enough without guessing what employers want.</p>
-        </div>
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {REASONS.map((r) => (
-            <li key={r.problem} className="flex flex-col gap-4 rounded-2xl border border-line p-6">
-              <p className="text-lg leading-snug tracking-tight">{r.problem}</p>
-              <p className="mt-auto flex gap-2 text-sm text-fg-muted">
-                <ArrowRight size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
-                {r.answer}
+    // Phase M2: Motion (Framer Motion) animations; reducedMotion="user" turns movement off for people who ask for it.
+    <MotionConfig reducedMotion="user">
+      <div className="flex flex-col gap-24 sm:gap-32">
+        {/* Hero */}
+        <section className="grid grid-cols-1 items-center gap-12 pt-4 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-10">
+          <HeroText>
+            <HeroHeadline
+              text="Find your way into the career you want."
+              className="text-[2.6rem] font-normal leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.25rem]"
+            />
+            <HeroPart>
+              <p className="mt-6 max-w-lg text-base leading-relaxed text-fg-muted sm:text-lg">
+                Check your resume, see the skills you have and the ones you’re missing, and get a clear plan to close the gap.
               </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Steps */}
-      <section aria-labelledby="steps-heading">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-          <h2 id="steps-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Four steps to a clear plan</h2>
-          <button type="button" onClick={() => onNavigate('dashboard')} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
-            Start with step one <ArrowUpRight size={15} aria-hidden="true" />
-          </button>
-        </div>
-        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col gap-6 rounded-2xl bg-soft p-6">
-              <span className="text-sm tabular-nums text-accent-text">0{i + 1}</span>
-              <div>
-                <h3 className="text-lg font-medium tracking-tight">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-fg-muted">{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* How it works */}
-      <section aria-labelledby="how-heading" className="scroll-mt-24">
-        <h2 id="how-heading" className="mb-4 text-3xl font-medium tracking-tight sm:text-4xl">How it works</h2>
-        <p className="mb-14 max-w-xl text-[15px] text-fg-muted">Each tool uses what the one before it found, so your results build on each other.</p>
-        <div className="flex flex-col gap-20">
-          {FEATURES.map((f, i) => (
-            <article key={f.title} className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
-              <div className={i % 2 === 1 ? 'lg:order-2' : undefined}>
-                <h3 className="text-2xl font-medium tracking-tight sm:text-3xl">{f.title}</h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">{f.text}</p>
-                <ul className="mt-6 flex flex-col gap-2.5 text-sm">
-                  {f.points.map((p) => (
-                    <li key={p} className="flex items-start gap-2.5">
-                      <Check size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(f.page)}
-                  className="mt-7 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
-                >
-                  Try it <ArrowUpRight size={15} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="rounded-3xl bg-soft p-6 sm:p-10">{f.preview}</div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section aria-labelledby="faq-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
-        <div>
-          <h2 id="faq-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Questions</h2>
-          <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Short answers to what students ask us most.</p>
-        </div>
-        <div className="border-t border-line">
-          {FAQS.map((f) => (
-            <details key={f.q} className="group border-b border-line">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-[17px] font-medium tracking-tight [&::-webkit-details-marker]:hidden">
-                {f.q}
-                <Plus size={18} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-45" aria-hidden="true" />
-              </summary>
-              <p className="-mt-1 max-w-2xl pb-6 text-[15px] leading-relaxed text-fg-muted">{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {/* Closing call to action */}
-      <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900">
-        <Photo photo={PHOTOS.ridges} width={1800} decorative className="absolute inset-0 -z-10" />
-        <div className="absolute inset-0 -z-10 bg-zinc-950/55" aria-hidden="true" />
-        <div className="flex flex-col items-start gap-6 px-6 py-16 sm:px-12 sm:py-24">
-          <h2 className="max-w-xl text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">See the whole picture before you choose.</h2>
-          <p className="max-w-md text-base text-zinc-200">It takes about a minute to get your first results. No sign-up needed.</p>
-          <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg')}>
-              {startLabel}
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-            {!member && (
-              <button type="button" onClick={() => onNavigate('login')} className={buttonClass('onPhoto', 'lg')}>
-                Log in
+            </HeroPart>
+            <HeroPart className="mt-8 flex flex-wrap gap-3">
+              <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg', 'group')}>
+                {startLabel}
+                <ArrowRight size={18} aria-hidden="true" className="transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </button>
-            )}
-          </div>
-        </div>
-      </section>
+              <button type="button" onClick={scrollToHow} className={buttonClass('secondary', 'lg')}>
+                See how it works
+              </button>
+            </HeroPart>
+            <HeroPart>
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-fg-muted">
+                {['No sign-up needed', 'Your resume file is deleted after reading', 'Free to use'].map((t) => (
+                  <li key={t} className="flex items-center gap-1.5">
+                    <Check size={15} className="text-accent-text" aria-hidden="true" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </HeroPart>
+          </HeroText>
+          <HeroFloat>
+            <HeroImage />
+          </HeroFloat>
+        </section>
 
-      <DisclaimerBanner />
-    </div>
+        {/* Why you need SkillForge */}
+        <section aria-labelledby="why-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
+          <Reveal>
+            <h2 id="why-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Why you need SkillForge</h2>
+            <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Finding your first job is hard enough without guessing what employers want.</p>
+          </Reveal>
+          <StaggerList className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {REASONS.map((r) => (
+              <StaggerItem key={r.problem} lift className="flex flex-col gap-4 rounded-2xl border border-line bg-page p-6 transition-shadow hover:shadow-lg">
+                <p className="text-lg leading-snug tracking-tight">{r.problem}</p>
+                <p className="mt-auto flex gap-2 text-sm text-fg-muted">
+                  <ArrowRight size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
+                  {r.answer}
+                </p>
+              </StaggerItem>
+            ))}
+          </StaggerList>
+        </section>
+
+        {/* Steps */}
+        <section aria-labelledby="steps-heading">
+          <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <h2 id="steps-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Four steps to a clear plan</h2>
+            <button type="button" onClick={() => onNavigate('dashboard')} className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
+              Start with step one <ArrowUpRight size={15} aria-hidden="true" />
+            </button>
+          </Reveal>
+          <StaggerList as="ol" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map((s, i) => (
+              <StaggerItem key={s.title} lift className="flex flex-col gap-6 rounded-2xl bg-soft p-6">
+                <span className="text-sm tabular-nums text-accent-text">0{i + 1}</span>
+                <div>
+                  <h3 className="text-lg font-medium tracking-tight">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-fg-muted">{s.text}</p>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerList>
+        </section>
+
+        {/* How it works */}
+        <section aria-labelledby="how-heading" className="scroll-mt-24">
+          <Reveal>
+            <h2 id="how-heading" className="mb-4 text-3xl font-medium tracking-tight sm:text-4xl">How it works</h2>
+            <p className="mb-14 max-w-xl text-[15px] text-fg-muted">Each tool uses what the one before it found, so your results build on each other.</p>
+          </Reveal>
+          <div className="flex flex-col gap-20">
+            {FEATURES.map((f, i) => (
+              <article key={f.title} className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+                <Reveal x={i % 2 === 1 ? 48 : -48} className={i % 2 === 1 ? 'lg:order-2' : undefined}>
+                  <h3 className="text-2xl font-medium tracking-tight sm:text-3xl">{f.title}</h3>
+                  <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">{f.text}</p>
+                  <ul className="mt-6 flex flex-col gap-2.5 text-sm">
+                    {f.points.map((p) => (
+                      <li key={p} className="flex items-start gap-2.5">
+                        <Check size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(f.page)}
+                    className="mt-7 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+                  >
+                    Try it <ArrowUpRight size={15} aria-hidden="true" />
+                  </button>
+                </Reveal>
+                <Reveal x={i % 2 === 1 ? -48 : 48} delay={0.12} className="rounded-3xl bg-soft p-6 sm:p-10">
+                  {f.preview}
+                </Reveal>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section aria-labelledby="faq-heading" className="grid grid-cols-1 gap-10 lg:grid-cols-[1fr_2fr]">
+          <Reveal>
+            <h2 id="faq-heading" className="text-3xl font-medium tracking-tight sm:text-4xl">Questions</h2>
+            <p className="mt-3 max-w-xs text-[15px] text-fg-muted">Short answers to what students ask us most.</p>
+          </Reveal>
+          <StaggerList className="border-t border-line">
+            {FAQS.map((f) => (
+              <StaggerItem key={f.q}>
+                <details className="group border-b border-line">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-left text-[17px] font-medium tracking-tight [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <Plus size={18} className="shrink-0 text-fg-subtle transition-transform group-open:rotate-45" aria-hidden="true" />
+                  </summary>
+                  <p className="-mt-1 max-w-2xl pb-6 text-[15px] leading-relaxed text-fg-muted motion-safe:group-open:animate-[sf-rise_320ms_var(--sf-ease-out)_both]">{f.a}</p>
+                </details>
+              </StaggerItem>
+            ))}
+          </StaggerList>
+        </section>
+
+        {/* Closing call to action */}
+        <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900">
+          <ZoomOutBackground className="absolute inset-0 -z-10">
+            <Photo photo={PHOTOS.ridges} width={1800} decorative />
+          </ZoomOutBackground>
+          <div className="absolute inset-0 -z-10 bg-zinc-950/55" aria-hidden="true" />
+          <Reveal className="flex flex-col items-start gap-6 px-6 py-16 sm:px-12 sm:py-24">
+            <h2 className="max-w-xl text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">See the whole picture before you choose.</h2>
+            <p className="max-w-md text-base text-zinc-200">It takes about a minute to get your first results. No sign-up needed.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg')}>
+                {startLabel}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+              {!member && (
+                <button type="button" onClick={() => onNavigate('login')} className={buttonClass('onPhoto', 'lg')}>
+                  Log in
+                </button>
+              )}
+            </div>
+          </Reveal>
+        </section>
+
+        <DisclaimerBanner />
+      </div>
+    </MotionConfig>
   );
 };
 

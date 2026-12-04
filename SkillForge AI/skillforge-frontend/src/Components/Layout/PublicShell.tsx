@@ -1,10 +1,9 @@
 import React from 'react';
-import { Moon, Sun } from 'lucide-react';
 import { LogoMark } from '../UI/Photo';
 import { useProfile } from '../../context/ProfileContext';
 import { PageId } from './AppShell';
 import { buttonClass } from '../../utils/ui';
-import { useTheme } from '../../utils/theme';
+import ThemeButton from './ThemeButton';
 
 interface PublicShellProps {
   activePage: PageId;
@@ -18,7 +17,6 @@ interface PublicShellProps {
  */
 export const PublicShell: React.FC<PublicShellProps> = ({ activePage, onNavigate, children }) => {
   const { account, isGuest } = useProfile();
-  const { isDark, toggleTheme } = useTheme();
   const member = account && !isGuest;
 
   return (
@@ -37,14 +35,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({ activePage, onNavigate
             <span className="text-[17px] font-semibold tracking-tight">SkillForge</span>
           </button>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg"
-          >
-            {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-          </button>
+          <ThemeButton />
           {!member && activePage !== 'login' && (
             <button type="button" onClick={() => onNavigate('login')} className={buttonClass('ghost', 'sm')}>
               Log in

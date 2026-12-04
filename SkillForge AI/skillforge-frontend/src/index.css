@@ -44,6 +44,12 @@
   --sf-success-soft: #f0fdf4;
 
   /* Chart series, most prominent first */
+  /* Phase M1 "someone is building this page": the design-tool selection colour and the third cursor. Used only by
+     the build layer (Components/Layout/BuildStage), never for content. */
+  --sf-select: #2563eb;
+  --sf-select-fg: #ffffff;
+  --sf-agent-3: #7c3aed;
+
   --sf-chart-1: #ea580c;
   --sf-chart-2: #71717a;
   --sf-chart-3: #a1a1aa;
@@ -83,6 +89,10 @@
   --sf-success: #4ade80;
   --sf-success-soft: rgb(74 222 128 / 0.12);
 
+  --sf-select: #60a5fa;
+  --sf-select-fg: #09090b;
+  --sf-agent-3: #a78bfa;
+
   --sf-chart-1: #fb923c;
   --sf-chart-2: #a1a1aa;
   --sf-chart-3: #71717a;
@@ -115,6 +125,9 @@
   --color-accent-soft: var(--sf-accent-soft);
   --color-accent-text: var(--sf-accent-text);
   --color-warning-fill: var(--sf-warning-fill);
+  --color-select: var(--sf-select);
+  --color-select-fg: var(--sf-select-fg);
+  --color-agent-3: var(--sf-agent-3);
   --color-danger: var(--sf-danger);
   --color-danger-soft: var(--sf-danger-soft);
   --color-warning: var(--sf-warning);
@@ -225,20 +238,73 @@
   .sf-agent-2 { animation: sf-agent-2 5.6s ease-in-out infinite; }
   .sf-agent-3 { animation: sf-agent-3 6.4s ease-in-out infinite; }
 
-  /* Page transition: the page's sections rise in one after another (AppShell wraps every page in .sf-page). */
-  .sf-page > * > * {
-    animation: sf-rise var(--sf-dur) var(--sf-ease-out) both;
-  }
-  .sf-page > * > :nth-child(2) { animation-delay: 50ms; }
-  .sf-page > * > :nth-child(3) { animation-delay: 100ms; }
-  .sf-page > * > :nth-child(4) { animation-delay: 150ms; }
-  .sf-page > * > :nth-child(5) { animation-delay: 200ms; }
-  .sf-page > * > :nth-child(n + 6) { animation-delay: 250ms; }
-
   /* Lists whose items come in one by one: give each item --sf-i (its index). */
   .sf-stagger > * {
     animation: sf-rise var(--sf-dur) var(--sf-ease-out) both;
-    animation-delay: calc(min(var(--sf-i, 0), 12) * 35ms);
+    /* --sf-reveal-at: when the build layer shows the section around the list (0 otherwise). */
+    animation-delay: calc(var(--sf-reveal-at, 0ms) + min(var(--sf-i, 0), 12) * 35ms);
+  }
+
+  /* Phase M1 build layer: a section appears inside the selection box a cursor has just dragged out. */
+  .sf-build {
+    animation: sf-build-in 420ms var(--sf-ease-out) both;
+    animation-delay: var(--sf-build-delay, 0ms);
+  }
+  .sf-build-box {
+    animation: sf-select-box var(--sf-box-ms, 1300ms) linear both;
+  }
+  .sf-wire {
+    animation: sf-wire-out 280ms ease-out both;
+  }
+  .sf-build-cursor {
+    transition-property: transform, opacity;
+    transition-timing-function: var(--sf-ease-out);
+  }
+  .sf-caret {
+    animation: sf-blink 0.9s steps(1) infinite;
+  }
+}
+
+/* The dashed wireframe of a section, shown at once and faded out when the real content appears. */
+@keyframes sf-wire-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sf-build-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Selection box: dragged out from the top-left corner (first ~300 ms, same easing as the cursor), held while the
+   content appears, then let go. --sf-box-ms is set so the drag part always takes ~300 ms. */
+@keyframes sf-select-box {
+  0% {
+    clip-path: inset(0 100% 100% 0);
+    opacity: 1;
+    animation-timing-function: var(--sf-ease-out);
+  }
+  23% {
+    clip-path: inset(-12px -12px -40px -12px);
+    opacity: 1;
+  }
+  78% {
+    clip-path: inset(-12px -12px -40px -12px);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-12px -12px -40px -12px);
+    opacity: 0;
   }
 }
 

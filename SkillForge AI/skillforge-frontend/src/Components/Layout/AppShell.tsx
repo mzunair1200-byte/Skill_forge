@@ -17,8 +17,9 @@ import { LogoMark } from '../UI/Photo';
 import { useProfile } from '../../context/ProfileContext';
 import ErrorAlert from '../Common/ErrorAlert';
 import Switch from './Switch';
+import BuildStage from './BuildStage';
+import ThemeButton from './ThemeButton';
 import { buttonClass, cx } from '../../utils/ui';
-import { useTheme } from '../../utils/theme';
 import { isUnbuiltModule, ModuleId } from '../../API_Client/client';
 import { isNextPhase } from '../../utils/journey';
 
@@ -59,7 +60,6 @@ const NAV_ITEMS: Array<{ id: PageId; label: string; icon: React.ElementType; mod
 /** The app's layout: a left sidebar (top bar + slide-in menu on small screens) and the page. */
 export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, children }) => {
   const { account, isGuest, profile, loading, error, mockMode, toggleMockMode, logout } = useProfile();
-  const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -67,8 +67,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
 
   const go = (id: PageId) => {
     setMenuOpen(false);
-    onNavigate(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    onNavigate(id); // BuildStage scrolls the new page to the top
   };
 
   // Small screens: the menu closes on Escape and takes focus while open.
@@ -130,7 +129,6 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
           onChange={toggleMockMode}
           title="Use built-in example data instead of the live server"
         />
-        <Switch label="Dark theme" checked={isDark} onChange={toggleTheme} />
       </div>
 
       {account && (
@@ -210,13 +208,14 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
           <LogoMark className="h-5 w-5 text-accent" />
           <span className="text-[17px] font-semibold tracking-tight">SkillForge</span>
         </button>
+        <ThemeButton className="ml-auto" />
         <button
           ref={menuButtonRef}
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          className="ml-auto flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-subtle"
+          className="flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium hover:bg-subtle"
         >
           <Menu size={18} aria-hidden="true" />
           Menu
@@ -248,7 +247,11 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
       )}
 
       <div className="flex min-h-screen flex-col lg:pl-64">
-        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10">
+        {/* Large screens: the theme button sits at the top, as on the landing page */}
+        <div className="mx-auto hidden w-full max-w-6xl justify-end px-8 pt-4 lg:flex">
+          <ThemeButton />
+        </div>
+        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10 lg:pt-2">
           {/* The profile could not load (e.g. server unreachable): say so on every page. */}
           {!profile && !loading && error && (
             <ErrorAlert
@@ -258,10 +261,8 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
               onRetry={() => window.location.reload()}
             />
           )}
-          {/* New key per page: its sections rise in again on every page change (index.css .sf-page). */}
-          <div key={activePage} className="sf-page">
-            {children}
-          </div>
+          {/* Phase M1: every page builds itself (named cursors drag out each section); off under reduced motion. */}
+          <BuildStage pageKey={activePage}>{children}</BuildStage>
         </main>
 
         <footer className="border-t border-line">

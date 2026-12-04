@@ -54,3 +54,20 @@ export function useMounted(): boolean {
   }, []);
   return mounted;
 }
+
+/* ---- Phase M1: "someone is building this page" ---------------------------------------------------------------- */
+
+/** Fired by the "Replay" button: the page builds itself again (titles type in again). */
+export const BUILD_REPLAY_EVENT = 'skillforge:build-replay';
+
+/** True when pages should build themselves: always, unless the user's system asks for reduced motion. */
+export function useBuildMotion(): boolean {
+  const [on, setOn] = useState(() => !prefersReducedMotion());
+  useEffect(() => {
+    const media = window.matchMedia ? window.matchMedia(QUERY) : null;
+    const update = () => setOn(!prefersReducedMotion());
+    media?.addEventListener('change', update);
+    return () => media?.removeEventListener('change', update);
+  }, []);
+  return on;
+}
