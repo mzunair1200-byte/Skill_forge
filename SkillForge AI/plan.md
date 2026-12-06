@@ -568,10 +568,10 @@ Decisions from the notes:
 
 ### Phase F2: Skill gaps as a job board (the main idea)
 
-- [ ] A list of sample job posts like a job site: title, made-up company, city, experience needed, short requirements, "Sample post" label. Search and filter by career and city.
-- [ ] Click a job → gap report against that job (reuses the paste-a-job-post report): what you have, partly have, what's missing, and a short summary in plain words ("You have 6 of 9 required skills; the main gaps are Power BI and statistics").
-- [ ] Keep "Paste a job post" and "Choose a career" as other options.
-- [ ] Backend: GET job posts (paged, filters) and a gap report by job post id.
+- [x] A list of sample job posts like a job site: title, made-up company, city, experience needed, short requirements, "Sample post" label. Search and filter by career and city.
+- [x] Click a job → gap report against that job (reuses the paste-a-job-post report): what you have, partly have, what's missing, and a short summary in plain words ("You have 6 of 9 required skills; the main gaps are Power BI and statistics").
+- [x] Keep "Paste a job post" and "Choose a career" as other options.
+- [x] Backend: GET job posts (paged, filters) and a gap report by job post id.
 
 ### Phase F3: data (more and better, so results look believable)
 
@@ -645,3 +645,4 @@ Add one line per finished phase: `YYYY-MM-DD — Phase N done — notes (Python 
 - 2026-12-04 — Landing hero picture replaced (user: the Canva illustration looked generic): new `HeroRouteMap` (contour map, resume with skills marked, dotted trail past the skills to learn up to the career). Build + lint OK; checked in the browser on desktop and phone, light and dark.
 - 2026-12-04 — Resume-reading limits from HANDOFF §5 fixed (user request): short typos, skills implied by what the person did (suggestions only, never a tool), Urdu skill names and headings, sturdier headings + skill lists without a heading. 266 backend tests pass, 13/13 edge resumes live. Team to do: Urdu spellings and phrase rules in REVIEW.md.
 - 2026-12-06 — Team feedback round planned from the teammate's voice notes (F1 layout at 100% zoom, F2 job board for skill gaps, F3 data, F4 profile setup, F5 career explanations, F6 colours / accounts / admin). Not started.
+- 2026-12-06 — **Phase F2 done (Skill gaps as a job board)** — Backend: `GET /profiles/{id}/job-posts` (`services/market/job_board.py`; search over title, company, city, career and skill names; career + city filters; sort `match` = biggest share of skills you have, or `newest`; pages; per post `skills` with `have`, `have_count` / `skill_count`; `experience` read from the title and text because the sample posts have no experience field yet (F3 adds one): 290 Entry level, 290 Not stated, 69 Internship, the rest "N+ years" / Senior; posts with fewer than 3 known skills left off (931 of 965 listed); database only, so it works while the models load; 80 to 170 ms). `POST /skill-gap {job_post_id}` → report with `source: "job_post"` and `job_post` (full text); 404 unknown post, 400 too few skills; career reports are not replaced. 17 new tests. Frontend: Skill gaps opens on **Job posts** (tabs Job posts / A career / Paste a job post); `JobBoard` (search with a short pause, career, city, sort, cards with "Sample post", company · city · experience · date, "You have N of M skills" bar, skill chips with the missing ones first, Show more); a post opens its report with a header (Back to job posts keeps the filters), a plain sentence (`gapSummaryText`: "You have 4 of 5 required skills. The main gap is Statistics.", also on career and pasted reports) and the full post beside the table; example-data mode has 8 made-up posts. Checked in headless Edge (light, dark, phone, search, open, back, example data). Cold first load in the dev server takes 5 to 8 s before the first API call (the app's code loading), not the board.

@@ -231,6 +231,59 @@ export interface MarketDataInfo {
   period_end?: string;
 }
 
+// ---------- Job board (plan Phase F2) ----------
+
+export interface JobPostSkill {
+  skill_id: string;
+  name: string;
+  /** The user has this skill (confirmed): the same rule as "You have it" in the gap report. */
+  have: boolean;
+}
+
+export interface JobPost {
+  posting_id: string;
+  title: string;
+  /** Made up for sample posts. */
+  company: string;
+  location: string;
+  posted_at: string; // YYYY-MM-DD
+  /** The SkillForge career this title belongs to, if any. */
+  role_id?: string | null;
+  role_title?: string | null;
+  /** Plain words: "Entry level", "2+ years", "Not stated". */
+  experience: string;
+  /** Synthetic sample post (always say so). */
+  sample_data: boolean;
+  skills: JobPostSkill[];
+  have_count: number;
+  skill_count: number;
+}
+
+export interface JobPostDetail extends JobPost {
+  description: string;
+}
+
+export type JobPostSort = 'match' | 'newest';
+
+export interface JobPostQuery {
+  q?: string;
+  role_id?: string;
+  city?: string;
+  sort?: JobPostSort;
+  page?: number;
+  page_size?: number;
+}
+
+export interface JobPostList {
+  items: JobPost[];
+  total: number;
+  page: number;
+  page_size: number;
+  /** Every city in the data, for the filter ("Remote" last). */
+  cities: string[];
+  sample_data: boolean;
+}
+
 export interface SkillGapReport {
   report_id: string;
   profile_id: string;
@@ -238,9 +291,11 @@ export interface SkillGapReport {
   role_id?: string;
   /** The career's title, or the pasted job's title ("Pasted job post" without one). */
   role_title: string;
-  /** 'job_description' = the user pasted a job post (plan Phase E3). */
-  source?: 'role' | 'job_description';
+  /** 'job_description' = the user pasted a job post (plan Phase E3); 'job_post' = a post from the job board (Phase F2). */
+  source?: 'role' | 'job_description' | 'job_post';
   job_title?: string;
+  /** The job-board post this report is for (source 'job_post'). */
+  job_post?: JobPostDetail;
   created_at: string;
   market_data_used: boolean;
   config_version: string;

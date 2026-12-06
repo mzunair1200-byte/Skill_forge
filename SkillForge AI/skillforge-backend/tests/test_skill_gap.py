@@ -229,8 +229,8 @@ def test_gap_against_pasted_job_post(live_client, profile_id):
 
 
 @pytest.mark.parametrize("payload, message", [
-    ({}, "Choose a career or paste a job post (one of the two)."),
-    ({"role_id": "role_ml_engineer", "job_description": JOB_POST}, "Choose a career or paste a job post (one of the two)."),
+    ({}, "Choose a career, a job post, or paste a job post (one of them)."),
+    ({"role_id": "role_ml_engineer", "job_description": JOB_POST}, "Choose a career, a job post, or paste a job post (one of them)."),
     ({"job_description": "   Python dev   "}, "Paste the whole job post (at least 20 characters)."),
 ])
 def test_job_post_request_checks(live_client, profile_id, payload, message):

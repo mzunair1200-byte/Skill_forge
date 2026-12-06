@@ -8,6 +8,7 @@ import {
   AnalysisStage,
   CareerRole,
   SkillGapReport,
+  JobPostDetail,
   RecommendationRun,
   CareerRecommendation,
   LearningPath,
@@ -833,4 +834,70 @@ export const MOCK_LOCATION_DATA: MarketLocationData[] = [
   { location: 'North America (US/CA)', total_openings: 14200, top_roles: ['ML Engineer', 'Full-Stack AI', 'Cloud Architect'], top_skills: ['Python', 'AWS', 'Kubernetes'], sample_size: 14200 },
   { location: 'Europe (UK/DE/NL)', total_openings: 8900, top_roles: ['DevOps', 'Full-Stack AI', 'Data Scientist'], top_skills: ['TypeScript', 'Python', 'SQL'], sample_size: 8900 },
   { location: 'Asia Pacific (SG/IN/PK)', total_openings: 7370, top_roles: ['Full-Stack AI', 'Backend Engineer', 'MLOps'], top_skills: ['FastAPI', 'React', 'PostgreSQL'], sample_size: 7370 },
+];
+
+// ---------- Job board (plan Phase F2): made-up sample posts for example-data mode ----------
+// `have` is filled in by getJobPosts from the example profile's confirmed skills.
+
+export type MockPost = Omit<JobPostDetail, 'have_count' | 'skill_count' | 'skills'> & {
+  skills: Array<{ skill_id: string; name: string }>;
+  /** Skills under "Nice to have" (the gap report counts them as less important). */
+  nice_ids: string[];
+};
+
+const post = (
+  n: number,
+  title: string,
+  company: string,
+  location: string,
+  posted_at: string,
+  role: [string, string] | null,
+  experience: string,
+  skills: Array<[string, string]>,
+  nice: Array<[string, string]> = []
+): MockPost => ({
+  posting_id: `jp_example_${n}`,
+  title,
+  company,
+  location,
+  posted_at,
+  role_id: role?.[0] ?? null,
+  role_title: role?.[1] ?? null,
+  experience,
+  sample_data: true,
+  skills: [...skills, ...nice].map(([skill_id, name]) => ({ skill_id, name })),
+  nice_ids: nice.map(([id]) => id),
+  description:
+    `${company} is hiring a ${title}. ${location === 'Remote' ? 'This is a fully remote role.' : `The role is based in our ${location} office.`}\n\n` +
+    `What you will do:\n- Build and improve features with the team.\n- Review code and write short design notes.\n\n` +
+    `Requirements:\n${skills.map(([, name]) => `- Experience with ${name}`).join('\n')}\n` +
+    (nice.length ? `\nNice to have:\n${nice.map(([, name]) => `- ${name}`).join('\n')}\n` : '') +
+    `\nWe offer health insurance and paid time off.`,
+});
+
+const FULLSTACK: [string, string] = ['role_fullstack_ai', 'Full-Stack AI Application Engineer'];
+const BACKEND: [string, string] = ['role_backend_engineer', 'Backend Engineer'];
+const FRONTEND: [string, string] = ['role_frontend_architect', 'Frontend Architect'];
+const ML: [string, string] = ['role_ml_engineer', 'Machine Learning Engineer'];
+const DEVOPS: [string, string] = ['role_cloud_devops', 'Cloud & DevOps Engineer'];
+
+export const MOCK_JOB_POSTS: MockPost[] = [
+  post(1, 'AI Application Developer', 'Brightmoss Systems', 'Islamabad', '2026-11-28', FULLSTACK, '2+ years',
+    [['sk_python', 'Python'], ['sk_fastapi', 'FastAPI'], ['sk_react', 'React'], ['sk_llm_orch', 'LLM Orchestration']],
+    [['sk_vector_db', 'Vector Databases'], ['sk_docker', 'Docker']]),
+  post(2, 'Junior Backend Developer', 'Tealfield Systems', 'Lahore', '2026-11-25', BACKEND, 'Entry level',
+    [['sk_python', 'Python'], ['sk_postgres', 'PostgreSQL'], ['sk_docker', 'Docker']], [['sk_ci_cd', 'CI/CD']]),
+  post(3, 'React Developer', 'Copperleaf Digital', 'Karachi', '2026-11-20', FRONTEND, '2+ years',
+    [['sk_react', 'React'], ['sk_ts', 'TypeScript'], ['sk_testing', 'Playwright']], [['sk_graphql', 'GraphQL']]),
+  post(4, 'Machine Learning Engineer', 'Northwind Labs', 'Remote', '2026-11-18', ML, '3+ years',
+    [['sk_python', 'Python'], ['sk_nlp', 'Natural Language Processing'], ['sk_ml_ops', 'Model deployment']],
+    [['sk_k8s', 'Kubernetes']]),
+  post(5, 'Associate Software Engineer', 'Lakeview Software', 'Rawalpindi', '2026-11-12', FULLSTACK, 'Entry level',
+    [['sk_python', 'Python'], ['sk_react', 'React'], ['sk_postgres', 'PostgreSQL']]),
+  post(6, 'DevOps Engineer', 'Bluegate Cloud', 'Islamabad', '2026-11-05', DEVOPS, '2+ years',
+    [['sk_docker', 'Docker'], ['sk_k8s', 'Kubernetes'], ['sk_ci_cd', 'CI/CD'], ['sk_aws', 'AWS']]),
+  post(7, 'Python Backend Intern', 'Saltmarsh Tech', 'Lahore', '2026-10-30', BACKEND, 'Internship',
+    [['sk_python', 'Python'], ['sk_fastapi', 'FastAPI']], [['sk_postgres', 'PostgreSQL']]),
+  post(8, 'Senior Frontend Engineer', 'Oakridge Apps', 'Remote', '2026-10-22', FRONTEND, 'Senior, 4+ years',
+    [['sk_react', 'React'], ['sk_ts', 'TypeScript'], ['sk_graphql', 'GraphQL'], ['sk_testing', 'Playwright']]),
 ];

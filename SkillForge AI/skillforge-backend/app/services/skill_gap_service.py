@@ -271,15 +271,17 @@ class SkillGapService:
         return [RoleSkill(role_id="job_post", skill_id=s, importance_level=lvl) for s, lvl in levels.items()]
 
     def create_job_report(
-        self, db: Session, profile: Profile, description: str, job_title: str | None = None
+        self, db: Session, profile: Profile, description: str, job_title: str | None = None,
+        source: str = "job_description",
     ) -> SkillGapReport:
-        """Skill gap against a job post the user pasted (plan Phase E3). Role importance only: no posting data."""
+        """Skill gap against one job post: pasted (Phase E3) or from the job board (`source="job_post"`, Phase F2).
+        Role importance only: no posting data."""
         started = time.perf_counter()
         job_skills = self.job_post_skills(description)
         if len(job_skills) < self.config.MIN_JOB_POST_SKILLS:
             raise JobPostTooVague(len(job_skills))
         items = classify(job_skills, self.user_skills(profile), self.dictionary, self.config)
-        return self._save(db, profile, items, started, source="job_description", job_title=job_title)
+        return self._save(db, profile, items, started, source=source, job_title=job_title)
 
     def _save(
         self,

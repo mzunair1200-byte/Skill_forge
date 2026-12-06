@@ -43,10 +43,14 @@ Show the career goal list, experience level, preferred industry and interests. A
 
 ## 4. Skill Gap Analyzer (3 min)
 
-1. **Choose a career** (Full-Stack AI Engineer): match card (about 57%: have / partly there / missing), the line
+1. **Job posts** (opens first): a job board of sample posts (made-up companies, labelled "Sample post"). Each card says
+   "You have N of M skills" and shows the missing skills first. Search "power bi", filter by career or city, sort by
+   best match or newest. Click a post: one plain sentence ("You have 4 of 5 required skills. The main gap is
+   Statistics."), the skill table, and the full post beside it. "Back to job posts" keeps the filters.
+2. **A career** (Full-Stack AI Engineer): match card (about 57%: have / partly there / missing), the line
    "Priorities also use 105 sample job posts…", the table with a **why line** per skill ("Required · in 88% of sample
    job posts"), the skills-by-area chart, and "What employers are asking for".
-2. **Paste a job post**, title "Junior Data Analyst", text:
+3. **Paste a job post**, title "Junior Data Analyst", text:
 
    ```
    We are a retail company in Karachi looking for a junior analyst.

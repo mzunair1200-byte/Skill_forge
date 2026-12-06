@@ -9,6 +9,11 @@ import {
   AnalysisResult,
   CareerRole,
   SkillGapReport,
+  SkillGapItem,
+  JobPost,
+  JobPostDetail,
+  JobPostList,
+  JobPostQuery,
   CareerRecommendation,
   LearningPath,
   PortfolioGuidance,
@@ -29,6 +34,8 @@ import {
   MOCK_ANALYSIS_STAGES,
   MOCK_CAREER_ROLES,
   MOCK_SKILL_GAP_REPORT,
+  MOCK_JOB_POSTS,
+  MockPost,
   MOCK_RECOMMENDATIONS,
   MOCK_LEARNING_PATH,
   MOCK_PORTFOLIO_GUIDANCE,
@@ -319,6 +326,101 @@ export async function createJobPostSkillGapReport(
     job_description: jobDescription,
     job_title: jobTitle?.trim() || undefined,
   });
+  return res.data;
+}
+
+// ---------- Job board (plan Phase F2) ----------
+
+/** Example-data mode: a sample post with "have" filled in from the example profile's confirmed skills. */
+function exampleJobPost(p: MockPost): JobPostDetail {
+  const have = new Set(MOCK_SKILLS.filter((s) => s.confirmed_by_user).map((s) => s.skill_id));
+  const { nice_ids: _nice, ...rest } = p;
+  const skills = p.skills.map((s) => ({ ...s, have: have.has(s.skill_id) }));
+  return { ...rest, skills, have_count: skills.filter((s) => s.have).length, skill_count: skills.length };
+}
+
+/** One page of job posts for the Skill gaps job board, filtered and sorted ("match" = best fit first). */
+export async function getJobPosts(profileId: string, query: JobPostQuery = {}): Promise<JobPostList> {
+  if (!isModuleLive('gaps')) {
+    await delay(300);
+    const words = (query.q ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    let posts = MOCK_JOB_POSTS.map(exampleJobPost).filter(
+      (p) =>
+        (!query.role_id || p.role_id === query.role_id) &&
+        (!query.city || p.location === query.city) &&
+        words.every((w) => [p.title, p.company, p.location, p.role_title ?? '', ...p.skills.map((s) => s.name)].join(' ').toLowerCase().includes(w))
+    );
+    const share = (p: JobPost) => (p.skill_count ? p.have_count / p.skill_count : -1);
+    posts =
+      query.sort === 'newest'
+        ? posts.sort((x, y) => y.posted_at.localeCompare(x.posted_at))
+        : posts.sort((x, y) => share(y) - share(x) || y.have_count - x.have_count || y.posted_at.localeCompare(x.posted_at));
+    const page = query.page ?? 1;
+    const size = query.page_size ?? 20;
+    const cities = [...new Set(MOCK_JOB_POSTS.map((p) => p.location))].sort((x, y) => Number(x === 'Remote') - Number(y === 'Remote') || x.localeCompare(y));
+    const items: JobPost[] = posts.slice((page - 1) * size, page * size).map(({ description: _d, ...p }) => p);
+    return { items, total: posts.length, page, page_size: size, cities, sample_data: true };
+  }
+  const res = await apiClient.get<JobPostList>(`/profiles/${profileId}/job-posts`, {
+    params: {
+      q: query.q?.trim() || undefined,
+      role_id: query.role_id || undefined,
+      city: query.city || undefined,
+      sort: query.sort,
+      page: query.page,
+      page_size: query.page_size,
+    },
+  });
+  return res.data;
+}
+
+/** Skill gap against one job-board post (plan Phase F2). The report carries the post (`job_post`) with its full text. */
+export async function createBoardPostSkillGapReport(profileId: string, postingId: string): Promise<SkillGapReport> {
+  if (!isModuleLive('gaps')) {
+    await delay(1000);
+    const mock = MOCK_JOB_POSTS.find((p) => p.posting_id === postingId);
+    if (!mock) throw new ApiError('Job post not found. It may have been removed; please pick another.', 404);
+    const jobPost = exampleJobPost(mock);
+    const items: SkillGapItem[] = jobPost.skills
+      .map((s, n): SkillGapItem => {
+        const nice = mock.nice_ids.includes(s.skill_id);
+        const score = s.have ? 0 : nice ? 0.5 : 0.85 - n * 0.02;
+        return {
+          item_id: `item_example_${n}`,
+          report_id: 'rep_example_job',
+          skill_id: s.skill_id,
+          skill_name: s.name,
+          status: s.have ? 'matched' : 'missing',
+          similarity: s.have ? 1 : 0,
+          importance: nice ? 'preferred' : 'required',
+          priority_score: score,
+          priority: s.have ? 'low' : score > 0.6 ? 'high' : 'medium',
+        };
+      })
+      .sort((x, y) => Number(x.status === 'matched') - Number(y.status === 'matched') || y.priority_score - x.priority_score);
+    const matched = items.filter((i) => i.status === 'matched').length;
+    return {
+      ...MOCK_SKILL_GAP_REPORT,
+      report_id: 'rep_example_job',
+      role_id: undefined,
+      role_title: jobPost.title,
+      source: 'job_post',
+      job_title: jobPost.title,
+      job_post: jobPost,
+      market_data_used: false,
+      market_data: undefined,
+      market_insights: [],
+      summary: {
+        total_required: items.length,
+        matched_count: matched,
+        partial_count: 0,
+        missing_count: items.length - matched,
+        match_percentage: items.length ? Math.round((matched / items.length) * 1000) / 10 : 0,
+      },
+      items,
+    };
+  }
+  const res = await apiClient.post<SkillGapReport>(`/profiles/${profileId}/skill-gap`, { job_post_id: postingId });
   return res.data;
 }
 

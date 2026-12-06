@@ -40,7 +40,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     page: 'gaps',
     title: 'Skill gaps',
     action: 'See your skill gaps',
-    why: 'See which skills you have for your career goal and which ones you still need.',
+    why: 'Check your skills against sample job posts or your career goal, and see what you still need.',
   },
   {
     number: 4,

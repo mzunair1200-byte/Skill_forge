@@ -14,11 +14,12 @@ class SkillGapReport(Base):
 
     report_id: Mapped[str] = mapped_column(String(40), primary_key=True)
     profile_id: Mapped[str] = mapped_column(ForeignKey("profile.profile_id", ondelete="CASCADE"), index=True)
-    # A report is for a career (role_id) or for a job post the user pasted (role_id null, source job_description).
+    # A report is for a career (role_id) or for a job post (role_id null): pasted (source job_description) or
+    # picked from the job board (source job_post, job_title = the post's title; Phase F2).
     role_id: Mapped[str | None] = mapped_column(
         ForeignKey("career_role.role_id", ondelete="CASCADE"), index=True, nullable=True
     )
-    source: Mapped[str] = mapped_column(String(20), default="role")  # role | job_description
+    source: Mapped[str] = mapped_column(String(20), default="role")  # role | job_description | job_post
     job_title: Mapped[str | None] = mapped_column(String(150), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     market_data_used: Mapped[bool] = mapped_column(Boolean, default=False)

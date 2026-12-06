@@ -5,12 +5,15 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 from app.schemas.common import UtcDatetime
+from app.schemas.job_board import JobPostDetailOut
 
 
 class SkillGapRequest(BaseModel):
-    """Either a career (`role_id`) or a pasted job post (`job_description`, optional `job_title`). Plan Phase E3."""
+    """One of: a career (`role_id`), a pasted job post (`job_description`, optional `job_title`; Phase E3),
+    or a post from the job board (`job_post_id`; Phase F2)."""
 
     role_id: str | None = Field(default=None, min_length=1, max_length=60)
+    job_post_id: str | None = Field(default=None, min_length=1, max_length=40)
     job_description: str | None = Field(default=None, max_length=8000)
     job_title: str | None = Field(default=None, max_length=150)
 
@@ -22,8 +25,8 @@ class SkillGapRequest(BaseModel):
                 raise ValueError("Paste the whole job post (at least 20 characters).")
         if self.job_title is not None:
             self.job_title = self.job_title.strip() or None
-        if (self.role_id is None) == (self.job_description is None):
-            raise ValueError("Choose a career or paste a job post (one of the two).")
+        if sum(x is not None for x in (self.role_id, self.job_description, self.job_post_id)) != 1:
+            raise ValueError("Choose a career, a job post, or paste a job post (one of them).")
         return self
 
 
@@ -71,8 +74,8 @@ class SkillGapReportOut(BaseModel):
     report_id: str
     profile_id: str
     role_id: str | None = None  # left out for a pasted job post
-    role_title: str  # the career's title, or the pasted job's title ("Pasted job post" without one)
-    source: Literal["role", "job_description"] = "role"
+    role_title: str  # the career's title, or the job's title ("Pasted job post" without one)
+    source: Literal["role", "job_description", "job_post"] = "role"  # job_post = a post from the job board
     job_title: str | None = None
     created_at: UtcDatetime
     market_data_used: bool
@@ -81,9 +84,10 @@ class SkillGapReportOut(BaseModel):
     items: list[SkillGapItemOut]
     market_insights: list[MarketInsightOut] = []
     market_data: MarketDataOut | None = None
+    job_post: JobPostDetailOut | None = None  # the board post this report is for (source job_post)
 
     @classmethod
-    def from_report(cls, report, insights=(), market_data=None) -> "SkillGapReportOut":
+    def from_report(cls, report, insights=(), market_data=None, job_post=None) -> "SkillGapReportOut":
         return cls(
             report_id=report.report_id,
             profile_id=report.profile_id,
@@ -112,4 +116,5 @@ class SkillGapReportOut(BaseModel):
             ],
             market_insights=[MarketInsightOut(**vars(m)) for m in insights],
             market_data=MarketDataOut(**vars(market_data)) if market_data else None,
+            job_post=JobPostDetailOut.from_post(job_post) if job_post else None,
         )
