@@ -87,7 +87,7 @@ def test_relevance_keeps_good_resources_and_drops_irrelevant(skill_dictionary, e
 
 def test_skill_without_resources_gets_none(skill_dictionary, embedding_service, seed_resources):
     scorer = RelevanceScorer(seed_resources, skill_dictionary, embedding_service, SCORING)
-    assert scorer.best_for("sk_blockchain") == []
+    assert scorer.best_for("sk_ruby") == []  # no Ruby resource, none close enough
 
 
 # ---------- API ----------
@@ -164,12 +164,12 @@ def test_report_is_reused_until_skills_change(live_client, db, profile_id):
 
 
 def test_step_without_resources_is_flagged(live_client, db, profile_id):
-    db.add(CareerRole(role_id="role_test_chain", title="Chain Developer", category="Test", description="test"))
+    db.add(CareerRole(role_id="role_test_ruby", title="Ruby Developer", category="Test", description="test"))
     db.flush()
-    db.add(RoleSkill(role_id="role_test_chain", skill_id="sk_blockchain", importance_level="required"))
+    db.add(RoleSkill(role_id="role_test_ruby", skill_id="sk_ruby", importance_level="required"))
     db.commit()
-    [step] = _path(live_client, profile_id, "role_test_chain").json()["steps"]
-    assert step["skill_name"] == "Blockchain"
+    [step] = _path(live_client, profile_id, "role_test_ruby").json()["steps"]
+    assert step["skill_name"] == "Ruby"
     assert step["no_resources_found"] is True and step["resources"] == []
     assert step["estimated_duration_weeks"] == 2
 

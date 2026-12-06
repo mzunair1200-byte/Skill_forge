@@ -1,6 +1,6 @@
 """Career role tables (SRDS Table 5.7)."""
 
-from sqlalchemy import Float, ForeignKey, String, Text
+from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -13,6 +13,12 @@ class CareerRole(Base):
     title: Mapped[str] = mapped_column(String(150))
     category: Mapped[str] = mapped_column(String(100), default="")
     description: Mapped[str] = mapped_column(Text, default="")
+    # Phase F3b: what a student needs to know about the career beyond its skills
+    first_job_titles: Mapped[list[str]] = mapped_column(JSON, default=list)  # real first-job titles
+    months_min: Mapped[int | None] = mapped_column(Integer, nullable=True)  # typical months to job-ready (range)
+    months_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    related_roles: Mapped[list[str]] = mapped_column(JSON, default=list)  # role ids of easy switches
+    leads_to: Mapped[list[str]] = mapped_column(JSON, default=list)  # senior roles it grows into
 
     skills: Mapped[list["RoleSkill"]] = relationship(
         back_populates="role", cascade="all, delete-orphan", passive_deletes=True

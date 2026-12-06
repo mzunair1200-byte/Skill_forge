@@ -50,6 +50,16 @@ def test_similarity_scale_is_fixed_and_clipped():
      "role_ml_engineer"),
     (["Python", "SQL", "Apache Spark", "Apache Airflow", "ETL Pipelines", "Data Warehousing"], "role_data_engineer"),
     (["HTML", "CSS", "JavaScript", "TypeScript", "React", "Web Accessibility"], "role_frontend_architect"),
+    # Phase F3b careers
+    (["Manual Testing", "Selenium", "Postman", "API Testing", "SQL", "Agile and Scrum"], "role_qa_engineer"),
+    (["Figma", "User Research", "Wireframing and Prototyping", "Usability Testing", "Visual Design"], "role_ui_ux_designer"),
+    (["WordPress", "PHP", "HTML", "CSS", "WooCommerce", "SEO Basics"], "role_wordpress_developer"),
+    (["C", "Arduino", "Microcontroller Programming", "Electronics Basics", "Embedded Systems"], "role_embedded_engineer"),
+    (["Python", "Large Language Models", "Prompt Engineering", "Retrieval-Augmented Generation", "LangChain", "FastAPI"],
+     "role_ai_engineer"),
+    (["JavaScript", "React", "Node.js", "Express.js", "MongoDB", "REST APIs", "Git"], "role_fullstack_developer"),
+    (["Windows Server", "Active Directory", "IT Support and Troubleshooting", "Microsoft 365 Administration",
+      "Computer Networking"], "role_it_support"),
 ])
 def test_clear_profiles_rank_their_career_first(live_client, profile_id, skills, expected):
     _set_skills(live_client, profile_id, skills)
@@ -64,7 +74,7 @@ def test_response_ranking_scores_and_explanation(live_client, profile_id):
     assert time.perf_counter() - started < 10  # NFR-P05
     assert res.status_code == 200, res.text
     recs = res.json()
-    assert len(recs) == 10 and [r["rank"] for r in recs] == list(range(1, 11))
+    assert len(recs) == 29 and [r["rank"] for r in recs] == list(range(1, 30))
     finals = [r["final_score"] for r in recs]
     assert finals == sorted(finals, reverse=True) and all(0 <= f <= 100 for f in finals)
     top = recs[0]
@@ -96,7 +106,10 @@ def test_interests_add_a_factor_and_change_scores(live_client, profile_id):
     after = {r["role_id"]: r for r in _recommend(live_client, profile_id).json()}
     assert all(r["interest_score"] is not None for r in after.values())
     mobile = after["role_mobile_developer"]
-    assert mobile["interest_score"] == max(r["interest_score"] for r in after.values())
+    # Phase F3b: "mobile apps, Android" fits the Android Developer career at least as well as the general mobile one
+    top_interest = max(after.values(), key=lambda r: r["interest_score"])
+    assert top_interest["role_id"] in {"role_mobile_developer", "role_android_developer"}
+    assert mobile["interest_score"] >= sorted((r["interest_score"] for r in after.values()), reverse=True)[2]
     assert before["role_mobile_developer"]["interest_score"] is None
     assert "As a student" in mobile["explanation"]
 
@@ -150,5 +163,5 @@ def test_saved_run_records_weights(live_client, db, profile_id):
     assert run.factors_used == ["skill_match", "semantic"]
     assert run.weights_used["market_demand"] == 0.0 and sum(run.weights_used.values()) == pytest.approx(1.0, abs=1e-3)
     assert "Left out: job demand and interest match" in run.rebalanced_note
-    assert len(run.recommendations) == 10
+    assert len(run.recommendations) == 29
     json.dumps(run.weights_used)  # stored as plain JSON

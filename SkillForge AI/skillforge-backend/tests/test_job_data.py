@@ -56,7 +56,21 @@ def test_read_job_file_lists_every_problem(tmp_path):
     ("Senior Machine Learning Engineer", "role_ml_engineer"),
     ("Junior Data Scientist", "role_data_scientist"),
     ("Data Engineer", "role_data_engineer"),
-    ("Business Intelligence Analyst", "role_data_analyst"),
+    ("Business Intelligence Analyst", "role_bi_analyst"),
+    # Phase F3c: more specific careers win over broader ones
+    ("DevSecOps Engineer", "role_devsecops_engineer"), ("Application Security Engineer", "role_devsecops_engineer"),
+    ("Security Analyst", "role_cybersecurity_analyst"), ("MLOps Engineer", "role_mlops_engineer"),
+    ("Junior LLM Engineer", "role_ai_engineer"), ("Power BI Developer", "role_bi_analyst"),
+    ("Android Developer", "role_android_developer"), ("Senior iOS Developer", "role_ios_developer"),
+    ("Flutter Developer", "role_mobile_developer"), ("Cloud Engineer", "role_cloud_engineer"),
+    ("DevOps Engineer", "role_cloud_devops"), ("Network Engineer", "role_network_engineer"),
+    ("Help Desk Technician", "role_it_support"), ("Junior DBA", "role_database_administrator"),
+    ("SQA Engineer", "role_qa_engineer"), ("Unity Developer", "role_game_developer"),
+    ("Product Designer", "role_ui_ux_designer"), ("Associate Product Manager", "role_product_manager"),
+    ("Technical Writer", "role_technical_writer"), ("Solidity Developer", "role_blockchain_developer"),
+    ("Shopify Developer", "role_wordpress_developer"), ("Firmware Engineer", "role_embedded_engineer"),
+    ("MERN Stack Developer", "role_fullstack_developer"), ("Full Stack Developer", "role_fullstack_developer"),
+    ("Content Writer", None), ("Graphic Designer", None),
     ("Full Stack Developer (AI Products)", "role_fullstack_ai"),
     ("React Developer", "role_frontend_architect"),
     ("React Native Developer", "role_mobile_developer"),
@@ -98,10 +112,10 @@ def test_demand_and_trend_wording():
     assert trend_text(0.01) == "Steady over 6 months"
 
 
-def test_sample_dataset_is_synthetic_and_covers_ten_roles():
+def test_sample_dataset_is_synthetic_and_covers_every_career():
     source, posts = read_job_file(SAMPLE)
     assert source["type"] == "synthetic" and "Not real" in source["licence_note"]
-    assert 900 <= len(posts) <= 1100
+    assert 2200 <= len(posts) <= 2700
     rules = load_title_rules(RULES)
     per_role: dict[str, int] = {}
     for p in posts:
@@ -111,7 +125,13 @@ def test_sample_dataset_is_synthetic_and_covers_ten_roles():
     # Roles must not all have the same number of posts, or the job-demand factor in career
     # recommendations adds the same points to every career and can't change the order.
     assert len({per_role[r] for r in ALL_RULE_ROLES}) >= 5, per_role
-    assert len(ALL_RULE_ROLES) == 10
+    assert len(ALL_RULE_ROLES) == 29
+    # Phase F3c: every role post says what experience it asks for, and juniors are not asked for "N+ years"
+    role_posts = [p for p in posts if map_title(p["title"], rules, ALL_RULE_ROLES)[0]]
+    assert all(p.get("experience") for p in role_posts)
+    fresh = [p for p in role_posts if p["experience"] in ("Fresh graduates welcome", "Internship (3 to 6 months)")]
+    assert fresh and not any("+ years of experience with" in p["description"] for p in fresh)
+    assert all(p["description"].isascii() for p in posts)  # English adverts: no Urdu aliases
     months = {p["posted_at"][:7] for p in posts}
     assert len(months) == 12
     readme = (JOBS / "README.md").read_text(encoding="utf-8").lower()

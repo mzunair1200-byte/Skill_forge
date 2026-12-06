@@ -129,6 +129,8 @@ def read_job_file(path: Path) -> tuple[dict, list[dict]]:
             problems.append(f"post {n}: posted_at must be a date like 2026-03-14")
         if len(post["description"]) < 50:
             problems.append(f"post {n}: description is too short to read skills from")
+        if "experience" in post and (not isinstance(post["experience"], str) or len(post["experience"]) > 60):
+            problems.append(f"post {n}: experience must be short text such as \"1 to 3 years\"")
     if problems:
         raise JobDataError(problems)
     return source, posts
@@ -247,6 +249,7 @@ def load_job_posts(
             location=str(post.get("location", ""))[:120],
             posted_at=date.fromisoformat(post["posted_at"]),
             description=post["description"],
+            experience=str(post.get("experience", "")).strip()[:60],
             skill_ids=skills,
         ))
         summary.stored += 1

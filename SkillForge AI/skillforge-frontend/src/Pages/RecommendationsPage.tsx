@@ -18,7 +18,7 @@ interface RecommendationsPageProps {
 }
 
 export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavigate }) => {
-  const { profile, hasSkillData, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, careerGoalRoleId, setSelectedRoleId, chooseCareer } = useProfile();
+  const { profile, hasSkillData, roles, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, careerGoalRoleId, setSelectedRoleId, chooseCareer } = useProfile();
   const needsResume = !!profile && !hasSkillData;
   const [category, setCategory] = useState('all');
   const [showTuning, setShowTuning] = useState(false);
@@ -129,7 +129,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
       {!needsResume && error && <ErrorAlert message={error} onRetry={() => loadRecommendations()} />}
 
       {needsResume ? null : loading && recommendations.length === 0 ? (
-        <AgentLoader message="Scoring 10 careers against your skills and profile" agents={['Scoring careers', 'Comparing skills', 'Writing reasons']} />
+        <AgentLoader message={`Scoring ${roles.length || 'all'} careers against your skills and profile`} agents={['Scoring careers', 'Comparing skills', 'Writing reasons']} />
       ) : visible.length === 0 && !error ? (
         <EmptyState
           title="No career matches yet"

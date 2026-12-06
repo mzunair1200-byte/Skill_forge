@@ -96,7 +96,11 @@ class RecommendationService:
 
     @staticmethod
     def role_text(role: CareerRole, skill_names: list[str]) -> str:
-        return f"{role.title}. {role.category}. {role.description} Skills: {', '.join(skill_names)}."
+        # Title + skills only (Phase F3b). The prose description and category used to be part of this text, but with
+        # 29 close careers they decided rankings by noise: on 14 clear test profiles (no job data) they gave 12/14 right
+        # (Network Engineer beat Cybersecurity Analyst for a pen-testing profile, Full Stack beat Frontend for a
+        # frontend-only one); title + skills gave 14/14. The description is still shown to people, just not embedded.
+        return f"{role.title}. Skills: {', '.join(skill_names)}."
 
     @staticmethod
     def profile_text(profile: Profile, skill_names: list[str]) -> str:

@@ -42,3 +42,15 @@ export const SKILL_SOURCE: Record<'resume' | 'user' | 'both', string> = {
 export function pct(value: number): number {
   return Math.round(value * 100);
 }
+
+/** "Jun 2024 to Aug 2024", "Jan 2025 to present" (no end = still going), "until 2021", or '' when neither is known. */
+export function dateRange(start?: string | number | null, end?: string | number | null): string {
+  if (!start && !end) return '';
+  if (!start) return `until ${end}`;
+  return `${start} to ${end || 'present'}`;
+}
+
+/** Joins the parts that exist with " · ". */
+export function joinParts(...parts: Array<string | null | undefined>): string {
+  return parts.filter(Boolean).join(' · ');
+}

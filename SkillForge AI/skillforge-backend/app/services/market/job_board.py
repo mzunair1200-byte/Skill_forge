@@ -27,7 +27,7 @@ _SENIOR = re.compile(r"\b(?:senior|sr\.?|lead|principal|staff)\b", re.I)
 def experience_needed(title: str, description: str) -> str:
     """Plain words for the experience a post asks for, read from its title and text ("2+ years", "Entry level").
 
-    The sample posts have no separate experience field yet (Phase F3 adds one); this reads what the text says.
+    Used only for posts without an `experience` field (Phase F3c added it to the sample data).
     """
     # the highest number of years asked for anywhere; a range keeps its upper end ("1 to 3 years")
     found = [(int(m.group(1)), int(m.group(2)) if m.group(2) else None) for m in _YEARS.finditer(description)]
@@ -99,7 +99,8 @@ def _to_post(row: JobPosting, names: dict[str, str], roles: dict[str, str], have
         posted_at=row.posted_at,
         role_id=row.role_id,
         role_title=roles.get(row.role_id) if row.role_id else None,
-        experience=experience_needed(row.title, row.description),
+        # the post's own experience field (Phase F3c); older data without one: read it from the text
+        experience=row.experience or experience_needed(row.title, row.description),
         sample_data=row.source_id in synthetic,
         skills=[BoardSkill(sid, names[sid], sid in have) for sid in row.skill_ids or [] if sid in names],
         description=row.description if with_text else "",

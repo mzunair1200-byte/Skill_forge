@@ -25,6 +25,11 @@ def list_roles(db: Session = Depends(get_db)) -> list[CareerRoleOut]:
             category=r.category,
             description=r.description,
             required_skills_count=counts.get(r.role_id, 0),
+            first_job_titles=r.first_job_titles or [],
+            months_min=r.months_min,
+            months_max=r.months_max,
+            related_roles=r.related_roles or [],
+            leads_to=r.leads_to or [],
         )
         for r in roles
     ]

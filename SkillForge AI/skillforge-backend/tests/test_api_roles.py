@@ -29,4 +29,6 @@ def test_roles_include_skill_count(client, db):
         "category": "AI & Data",
         "description": "d",
         "required_skills_count": 2,
+        # Phase F3b career facts (empty for a role created without them)
+        "first_job_titles": [], "months_min": None, "months_max": None, "related_roles": [], "leads_to": [],
     }]

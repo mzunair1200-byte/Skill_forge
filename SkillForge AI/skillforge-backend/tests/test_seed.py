@@ -27,7 +27,7 @@ def test_seed_loads_twice_without_duplicates(db, seed_data):
              (Skill, SkillAlias, SkillPrerequisite, CareerRole, RoleSkill, LearningResource, ResourceSkill)}
     assert totals == again
     assert first.skills == second.skills == totals["Skill"] >= 150
-    assert totals["CareerRole"] == 10
+    assert totals["CareerRole"] == 29
     assert second.stale == {}
 
 
@@ -121,3 +121,30 @@ def test_skill_embeddings(db, seeded, embedding_service):
     query = embedding_service.encode(["Postgres relational database administration"])[0]
     best = [s.skill_id for s, _ in d.most_similar(query, top_k=3)]
     assert "sk_postgresql" in best
+
+
+def test_every_career_has_its_facts(client, seeded):
+    """Phase F3b: first-job titles, months to job-ready, related careers and where it leads, for all 29 careers."""
+    roles = {r["role_id"]: r for r in client.get("/api/roles").json()}
+    assert len(roles) == 29
+    for rid, r in roles.items():
+        assert r["first_job_titles"] and r["leads_to"], rid
+        assert 0 < r["months_min"] <= r["months_max"] <= 36, rid
+        assert r["related_roles"] and set(r["related_roles"]) <= set(roles) - {rid}, rid
+    assert roles["role_frontend_architect"]["title"] == "Frontend Developer"
+    assert roles["role_cloud_devops"]["title"] == "DevOps Engineer"
+    wp = roles["role_wordpress_developer"]
+    assert "WordPress Developer" in wp["first_job_titles"] and (wp["months_min"], wp["months_max"]) == (3, 6)
+
+
+def test_tools_are_their_own_skills_not_aliases(db, seeded):
+    """Phase F3b: tools that were aliases of a broader skill are skills of their own (rule from Phase E7)."""
+    from app.nlp.skill_dictionary import SkillDictionary
+
+    d = SkillDictionary.from_db(db)
+    for term, skill_id in [("unity", "sk_unity"), ("unreal engine", "sk_unreal"), ("solidity", "sk_solidity"),
+                           ("arduino", "sk_arduino"), ("raspberry pi", "sk_raspberry_pi"), ("jetpack compose", "sk_jetpack_compose"),
+                           ("swiftui", "sk_swiftui"), ("wireframing", "sk_wireframing"), ("firewalls", "sk_firewalls_vpn"),
+                           ("model deployment", "sk_model_serving"), ("wordpress", "sk_wordpress")]:
+        found = d.lookup(term)
+        assert found is not None and found.skill_id == skill_id, (term, found)

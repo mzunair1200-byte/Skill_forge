@@ -4,6 +4,8 @@ import { CareerRecommendation, RecommendationFactor } from '../../API_Client/typ
 import { Badge, Button, Card, ProgressBar } from '../UI/primitives';
 import { cx } from '../../utils/ui';
 import { explanationText, FACTORS, factorPoints } from '../../utils/recommendations';
+import { joinNames } from '../../utils/gaps';
+import { useProfile } from '../../context/ProfileContext';
 
 interface RoleRecommendationCardProps {
   recommendation: CareerRecommendation;
@@ -37,6 +39,7 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
 }) => {
   const [open, setOpen] = useState(defaultOpen);
   const detailsId = useId();
+  const { roles } = useProfile();
   if (compact) {
     return (
       <div className={cx('flex flex-col gap-2 py-3', className)}>
@@ -51,6 +54,19 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
 
   const points = factorPoints(r);
   const required = r.required_skills ?? [];
+  // Phase F3b: what the career is like as a first job (from the career list)
+  const role = roles.find((x) => x.role_id === r.role_id);
+  const related = (role?.related_roles ?? []).map((id) => roles.find((x) => x.role_id === id)?.title).filter(Boolean) as string[];
+  const facts = role?.first_job_titles?.length
+    ? [
+        { label: 'First jobs', value: joinNames(role.first_job_titles.slice(0, 3)) },
+        {
+          label: 'Ready for a first job in',
+          value: role.months_min && role.months_max ? `about ${role.months_min} to ${role.months_max} months of study` : 'Not known yet',
+        },
+        { label: 'Where it leads', value: joinNames(role.leads_to ?? []) },
+      ]
+    : [];
 
   return (
     <Card className={cx('motion-safe:transition-[transform,box-shadow] motion-safe:duration-300 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)]', isTarget && 'border-2 border-accent', className)}>
@@ -78,6 +94,17 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
       </div>
 
       <p className="mt-4 text-sm leading-relaxed text-fg-muted">{explanationText(r.explanation)}</p>
+
+      {facts.length > 0 && (
+        <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 rounded-xl bg-soft p-4 text-[13px] sm:grid-cols-3">
+          {facts.map((f) => (
+            <div key={f.label}>
+              <dt className="text-fg-subtle">{f.label}</dt>
+              <dd className="mt-0.5 font-medium leading-snug">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
@@ -146,6 +173,13 @@ export const RoleRecommendationCard: React.FC<RoleRecommendationCardProps> = ({
               The job posts are sample data made for testing, not real adverts.
             </p>
           ) : null}
+
+          {related.length > 0 && (
+            <p className="mt-5 text-[13px]">
+              <span className="font-semibold">Easy switches from here: </span>
+              <span className="text-fg-muted">{joinNames(related)}</span>
+            </p>
+          )}
 
           {required.length > 0 && (
             <div className="mt-5">

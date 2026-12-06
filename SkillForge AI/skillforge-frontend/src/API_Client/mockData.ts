@@ -224,78 +224,37 @@ export const MOCK_ATS_RESULT: AtsResult = {
   ],
 };
 
+// The 29 careers, generated from skillforge-backend/data/seed/roles.json (Phase F3b): keep them in step.
 export const MOCK_CAREER_ROLES: CareerRole[] = [
-  {
-    role_id: 'role_fullstack_ai',
-    title: 'Full-Stack AI Engineer',
-    category: 'Software Engineering',
-    description: 'Designs end-to-end applications bridging modern frontend interfaces with LLMs, vector search, and scalable backend microservices.',
-    required_skills_count: 12,
-  },
-  {
-    role_id: 'role_ml_engineer',
-    title: 'Machine Learning Engineer',
-    category: 'Artificial Intelligence',
-    description: 'Builds, trains, and deploys machine learning models and data pipelines into production environments using PyTorch and MLOps tools.',
-    required_skills_count: 14,
-  },
-  {
-    role_id: 'role_cloud_devops',
-    title: 'Cloud DevOps / Platform Engineer',
-    category: 'Cloud & Infrastructure',
-    description: 'Orchestrates containerized applications, automates CI/CD pipelines, and manages cloud infrastructure using Kubernetes and Terraform.',
-    required_skills_count: 11,
-  },
-  {
-    role_id: 'role_data_scientist',
-    title: 'Data Scientist',
-    category: 'Data & Analytics',
-    description: 'Extracts strategic insights from complex datasets using statistical modeling, machine learning, and interactive data visualization.',
-    required_skills_count: 13,
-  },
-  {
-    role_id: 'role_frontend_architect',
-    title: 'Frontend Systems Architect',
-    category: 'Frontend Engineering',
-    description: 'Architects enterprise web applications focusing on performance, accessibility, state management, and modern component design systems.',
-    required_skills_count: 10,
-  },
-  // Phase E4: the 5 roles added to the backend seed data (same ids, titles and descriptions).
-  {
-    role_id: 'role_backend_engineer',
-    title: 'Backend Engineer',
-    category: 'Software Engineering',
-    description: 'Designs and builds the server side of applications: APIs, databases, background jobs and the services they run on.',
-    required_skills_count: 14,
-  },
-  {
-    role_id: 'role_mobile_developer',
-    title: 'Mobile App Developer',
-    category: 'Mobile Development',
-    description: 'Builds apps for Android and iOS phones, from screens and navigation to APIs, offline storage and app store releases.',
-    required_skills_count: 12,
-  },
-  {
-    role_id: 'role_data_analyst',
-    title: 'Data Analyst',
-    category: 'Data & Analytics',
-    description: 'Turns business data into reports, dashboards and clear answers that help managers decide what to do next.',
-    required_skills_count: 12,
-  },
-  {
-    role_id: 'role_cybersecurity_analyst',
-    title: 'Cybersecurity Analyst',
-    category: 'Security',
-    description: 'Protects an organisation’s systems and data: watches for attacks, investigates incidents, and finds and fixes weaknesses.',
-    required_skills_count: 12,
-  },
-  {
-    role_id: 'role_data_engineer',
-    title: 'Data Engineer',
-    category: 'Data & Analytics',
-    description: 'Builds and runs the pipelines that collect, clean and store data so analysts and data scientists can use it.',
-    required_skills_count: 13,
-  },
+  {"role_id": "role_fullstack_ai", "title": "Full-Stack AI Engineer", "category": "Software Engineering", "description": "Designs end-to-end applications bridging modern frontend interfaces with LLMs, vector search, and scalable backend microservices.", "required_skills_count": 15, "first_job_titles": ["Junior AI Developer", "Associate Software Engineer (AI)", "Junior Full Stack Developer (AI products)"], "months_min": 9, "months_max": 15, "related_roles": ["role_ai_engineer", "role_fullstack_developer", "role_backend_engineer"], "leads_to": ["Senior Full-Stack Engineer", "AI Engineering Lead", "Solutions Architect"]},
+  {"role_id": "role_ml_engineer", "title": "Machine Learning Engineer", "category": "Artificial Intelligence", "description": "Builds, trains, and deploys machine learning models and data pipelines into production environments using PyTorch and MLOps tools.", "required_skills_count": 15, "first_job_titles": ["Junior Machine Learning Engineer", "Associate ML Engineer", "AI/ML Intern"], "months_min": 9, "months_max": 15, "related_roles": ["role_data_scientist", "role_mlops_engineer", "role_ai_engineer"], "leads_to": ["Senior ML Engineer", "ML Team Lead", "Applied Scientist"]},
+  {"role_id": "role_cloud_devops", "title": "DevOps Engineer", "category": "Cloud & Infrastructure", "description": "Automates how software is built, tested and released, and keeps it running: CI/CD pipelines, containers, infrastructure as code and monitoring.", "required_skills_count": 14, "first_job_titles": ["Junior DevOps Engineer", "Associate DevOps Engineer", "Build and Release Engineer"], "months_min": 6, "months_max": 12, "related_roles": ["role_cloud_engineer", "role_devsecops_engineer", "role_mlops_engineer"], "leads_to": ["Senior DevOps Engineer", "Site Reliability Engineer", "Platform Engineering Lead"]},
+  {"role_id": "role_data_scientist", "title": "Data Scientist", "category": "Data & Analytics", "description": "Extracts strategic insights from complex datasets using statistical modeling, machine learning, and interactive data visualization.", "required_skills_count": 15, "first_job_titles": ["Junior Data Scientist", "Associate Data Scientist", "Data Science Intern"], "months_min": 9, "months_max": 15, "related_roles": ["role_data_analyst", "role_ml_engineer", "role_bi_analyst"], "leads_to": ["Senior Data Scientist", "Lead Data Scientist", "Head of Data"]},
+  {"role_id": "role_frontend_architect", "title": "Frontend Developer", "category": "Frontend Engineering", "description": "Builds the parts of websites and web apps people see and use: pages, forms and interactive screens that work well on every device.", "required_skills_count": 15, "first_job_titles": ["Junior Frontend Developer", "React Developer", "Associate Software Engineer (Frontend)"], "months_min": 4, "months_max": 9, "related_roles": ["role_fullstack_developer", "role_ui_ux_designer", "role_wordpress_developer"], "leads_to": ["Senior Frontend Engineer", "Frontend Architect", "Engineering Manager"]},
+  {"role_id": "role_backend_engineer", "title": "Backend Engineer", "category": "Software Engineering", "description": "Designs and builds the server side of applications: APIs, databases, background jobs and the services they run on.", "required_skills_count": 14, "first_job_titles": ["Junior Backend Developer", "Associate Software Engineer", "Python Developer"], "months_min": 6, "months_max": 12, "related_roles": ["role_fullstack_developer", "role_cloud_devops", "role_database_administrator"], "leads_to": ["Senior Backend Engineer", "Software Architect", "Engineering Manager"]},
+  {"role_id": "role_mobile_developer", "title": "Mobile App Developer", "category": "Mobile Development", "description": "Builds apps for Android and iOS phones, from screens and navigation to APIs, offline storage and app store releases.", "required_skills_count": 12, "first_job_titles": ["Junior Flutter Developer", "Junior Mobile App Developer", "React Native Developer"], "months_min": 6, "months_max": 10, "related_roles": ["role_android_developer", "role_ios_developer", "role_frontend_architect"], "leads_to": ["Senior Mobile Engineer", "Mobile Team Lead", "Mobile Architect"]},
+  {"role_id": "role_data_analyst", "title": "Data Analyst", "category": "Data & Analytics", "description": "Turns business data into reports, dashboards and clear answers that help managers decide what to do next.", "required_skills_count": 12, "first_job_titles": ["Junior Data Analyst", "Reporting Analyst", "Data Analyst Intern"], "months_min": 4, "months_max": 8, "related_roles": ["role_bi_analyst", "role_data_scientist", "role_data_engineer"], "leads_to": ["Senior Data Analyst", "Analytics Manager", "Data Scientist"]},
+  {"role_id": "role_cybersecurity_analyst", "title": "Cybersecurity Analyst", "category": "Security", "description": "Protects an organisation's systems and data: watches networks for attacks, investigates security incidents, tests systems for weaknesses (penetration testing) and checks that data is encrypted and access is controlled.", "required_skills_count": 12, "first_job_titles": ["SOC Analyst (Tier 1)", "Junior Security Analyst", "Information Security Associate"], "months_min": 9, "months_max": 15, "related_roles": ["role_network_engineer", "role_devsecops_engineer", "role_it_support"], "leads_to": ["Senior Security Analyst", "Security Engineer", "Security Operations Manager"]},
+  {"role_id": "role_data_engineer", "title": "Data Engineer", "category": "Data & Analytics", "description": "Builds and runs the pipelines that collect, clean and store data so analysts and data scientists can use it.", "required_skills_count": 13, "first_job_titles": ["Junior Data Engineer", "ETL Developer", "Associate Data Engineer"], "months_min": 8, "months_max": 14, "related_roles": ["role_data_analyst", "role_database_administrator", "role_mlops_engineer"], "leads_to": ["Senior Data Engineer", "Data Architect", "Data Platform Lead"]},
+  {"role_id": "role_fullstack_developer", "title": "Full Stack Developer", "category": "Software Engineering", "description": "Builds complete web apps, from the screens people use to the server and database behind them.", "required_skills_count": 15, "first_job_titles": ["Junior Full Stack Developer", "MERN Stack Developer", "Associate Software Engineer"], "months_min": 6, "months_max": 12, "related_roles": ["role_frontend_architect", "role_backend_engineer", "role_fullstack_ai"], "leads_to": ["Senior Full Stack Engineer", "Tech Lead", "Engineering Manager"]},
+  {"role_id": "role_ai_engineer", "title": "AI Engineer", "category": "Artificial Intelligence", "description": "Builds products on large language models: chat assistants, document search (RAG) and AI agents that call tools, tested so their answers can be trusted.", "required_skills_count": 15, "first_job_titles": ["Junior AI Engineer", "LLM Application Developer", "AI Developer Intern"], "months_min": 6, "months_max": 12, "related_roles": ["role_fullstack_ai", "role_ml_engineer", "role_mlops_engineer"], "leads_to": ["Senior AI Engineer", "AI Architect", "Head of AI"]},
+  {"role_id": "role_mlops_engineer", "title": "MLOps Engineer", "category": "Artificial Intelligence", "description": "Takes machine learning models from a notebook to production and keeps them working: pipelines, deployment, monitoring and retraining.", "required_skills_count": 15, "first_job_titles": ["Junior MLOps Engineer", "Junior ML Platform Engineer", "Associate DevOps Engineer (ML)"], "months_min": 10, "months_max": 16, "related_roles": ["role_ml_engineer", "role_cloud_devops", "role_ai_engineer"], "leads_to": ["Senior MLOps Engineer", "ML Platform Lead", "ML Infrastructure Architect"]},
+  {"role_id": "role_bi_analyst", "title": "BI Analyst", "category": "Data & Analytics", "description": "Turns company data into the dashboards and reports managers use every week, and keeps the numbers consistent across teams.", "required_skills_count": 14, "first_job_titles": ["Junior BI Analyst", "Power BI Developer", "Reporting Analyst"], "months_min": 4, "months_max": 8, "related_roles": ["role_data_analyst", "role_data_engineer", "role_product_manager"], "leads_to": ["Senior BI Analyst", "BI Architect", "Analytics Manager"]},
+  {"role_id": "role_cloud_engineer", "title": "Cloud Engineer", "category": "Cloud & Infrastructure", "description": "Sets up and runs company systems on AWS or Azure: servers, networks, storage, access and costs, mostly written as code.", "required_skills_count": 15, "first_job_titles": ["Junior Cloud Engineer", "Cloud Support Associate", "Associate Cloud Administrator"], "months_min": 6, "months_max": 12, "related_roles": ["role_cloud_devops", "role_devsecops_engineer", "role_network_engineer"], "leads_to": ["Senior Cloud Engineer", "Cloud Architect", "Head of Infrastructure"]},
+  {"role_id": "role_devsecops_engineer", "title": "DevSecOps Engineer", "category": "Security", "description": "Builds security into the way software is built and shipped: code, containers and cloud settings are checked automatically before anything reaches users.", "required_skills_count": 15, "first_job_titles": ["Junior DevSecOps Engineer", "Application Security Associate", "Junior DevOps Engineer (Security)"], "months_min": 12, "months_max": 18, "related_roles": ["role_cloud_devops", "role_cybersecurity_analyst", "role_cloud_engineer"], "leads_to": ["Senior DevSecOps Engineer", "Security Architect", "Head of Application Security"]},
+  {"role_id": "role_network_engineer", "title": "Network Engineer", "category": "IT & Networking", "description": "Designs and looks after the networks offices and data centres run on: routers, switches, firewalls, Wi-Fi and VPNs.", "required_skills_count": 13, "first_job_titles": ["Junior Network Engineer", "Network Support Engineer", "NOC Engineer"], "months_min": 6, "months_max": 12, "related_roles": ["role_it_support", "role_cybersecurity_analyst", "role_cloud_engineer"], "leads_to": ["Senior Network Engineer", "Network Architect", "IT Infrastructure Manager"]},
+  {"role_id": "role_it_support", "title": "IT Support / System Administrator", "category": "IT & Networking", "description": "Keeps a company's computers, accounts and servers working: helps staff with problems, manages users and email, and looks after updates and backups.", "required_skills_count": 14, "first_job_titles": ["IT Support Officer", "Help Desk Technician", "Junior System Administrator"], "months_min": 3, "months_max": 6, "related_roles": ["role_network_engineer", "role_cloud_engineer", "role_cybersecurity_analyst"], "leads_to": ["System Administrator", "IT Manager", "Infrastructure Engineer"]},
+  {"role_id": "role_database_administrator", "title": "Database Administrator", "category": "Data & Analytics", "description": "Keeps databases fast, safe and backed up: installs and tunes them, controls who can see what, and restores data when something goes wrong.", "required_skills_count": 14, "first_job_titles": ["Junior Database Administrator", "Database Support Engineer", "SQL Developer"], "months_min": 6, "months_max": 12, "related_roles": ["role_data_engineer", "role_backend_engineer", "role_it_support"], "leads_to": ["Senior DBA", "Database Architect", "Data Platform Manager"]},
+  {"role_id": "role_qa_engineer", "title": "QA / SQA Engineer", "category": "Software Engineering", "description": "Finds problems before users do: writes test cases, tests apps by hand and automates the checks that run on every change.", "required_skills_count": 15, "first_job_titles": ["SQA Engineer", "Junior QA Engineer", "Associate Test Engineer"], "months_min": 3, "months_max": 8, "related_roles": ["role_fullstack_developer", "role_backend_engineer", "role_cloud_devops"], "leads_to": ["Senior QA Engineer", "QA Automation Lead", "QA Manager"]},
+  {"role_id": "role_android_developer", "title": "Android Developer", "category": "Mobile Development", "description": "Builds apps for Android phones in Kotlin: the screens, saving data on the phone and talking to servers.", "required_skills_count": 12, "first_job_titles": ["Junior Android Developer", "Associate Android Engineer", "Android Developer Intern"], "months_min": 6, "months_max": 10, "related_roles": ["role_mobile_developer", "role_ios_developer", "role_backend_engineer"], "leads_to": ["Senior Android Engineer", "Mobile Team Lead", "Mobile Architect"]},
+  {"role_id": "role_ios_developer", "title": "iOS Developer", "category": "Mobile Development", "description": "Builds apps for iPhone and iPad in Swift: the screens, saving data on the device and talking to servers.", "required_skills_count": 12, "first_job_titles": ["Junior iOS Developer", "Associate iOS Engineer", "iOS Developer Intern"], "months_min": 6, "months_max": 10, "related_roles": ["role_mobile_developer", "role_android_developer", "role_ui_ux_designer"], "leads_to": ["Senior iOS Engineer", "Mobile Team Lead", "Mobile Architect"]},
+  {"role_id": "role_game_developer", "title": "Game Developer", "category": "Games", "description": "Programs games: movement, physics, levels, menus and how the game feels, usually in Unity (C#) or Unreal Engine (C++).", "required_skills_count": 13, "first_job_titles": ["Junior Game Developer", "Unity Developer", "Junior Game Programmer"], "months_min": 8, "months_max": 14, "related_roles": ["role_mobile_developer", "role_ui_ux_designer", "role_fullstack_developer"], "leads_to": ["Senior Game Developer", "Lead Game Programmer", "Technical Director"]},
+  {"role_id": "role_ui_ux_designer", "title": "UI/UX Designer", "category": "Design", "description": "Plans and designs how apps and websites look and work: talks to users, sketches flows, builds clickable prototypes in Figma and tests them.", "required_skills_count": 14, "first_job_titles": ["Junior UI/UX Designer", "Junior Product Designer", "UX Design Intern"], "months_min": 4, "months_max": 9, "related_roles": ["role_frontend_architect", "role_product_manager", "role_technical_writer"], "leads_to": ["Senior Product Designer", "Design Lead", "Head of Design"]},
+  {"role_id": "role_product_manager", "title": "Product Manager", "category": "Product & Business", "description": "Decides what a software team builds next and why: talks to users, writes clear requirements, sets priorities and checks the results with data.", "required_skills_count": 15, "first_job_titles": ["Associate Product Manager", "Junior Product Owner", "Business Analyst"], "months_min": 6, "months_max": 12, "related_roles": ["role_ui_ux_designer", "role_bi_analyst", "role_qa_engineer"], "leads_to": ["Senior Product Manager", "Group Product Manager", "Head of Product"]},
+  {"role_id": "role_technical_writer", "title": "Technical Writer", "category": "Product & Business", "description": "Writes the guides, API references and help pages that explain software clearly, working closely with developers.", "required_skills_count": 13, "first_job_titles": ["Junior Technical Writer", "Documentation Specialist", "Software Content Developer"], "months_min": 3, "months_max": 6, "related_roles": ["role_ui_ux_designer", "role_product_manager", "role_qa_engineer"], "leads_to": ["Senior Technical Writer", "Documentation Lead", "Developer Advocate"]},
+  {"role_id": "role_blockchain_developer", "title": "Blockchain Developer", "category": "Software Engineering", "description": "Writes smart contracts and the apps around them on blockchains such as Ethereum, with a strong focus on security because mistakes are public and costly.", "required_skills_count": 14, "first_job_titles": ["Junior Blockchain Developer", "Junior Smart Contract Developer", "Web3 Developer"], "months_min": 9, "months_max": 15, "related_roles": ["role_fullstack_developer", "role_backend_engineer", "role_cybersecurity_analyst"], "leads_to": ["Senior Blockchain Engineer", "Smart Contract Auditor", "Blockchain Architect"]},
+  {"role_id": "role_wordpress_developer", "title": "WordPress / Shopify Developer", "category": "Web Development", "description": "Builds and customises websites and online shops on WordPress and Shopify for clients, a large freelance market in Pakistan.", "required_skills_count": 15, "first_job_titles": ["WordPress Developer", "Shopify Developer", "Junior Web Developer"], "months_min": 3, "months_max": 6, "related_roles": ["role_frontend_architect", "role_fullstack_developer", "role_ui_ux_designer"], "leads_to": ["Senior WordPress Developer", "E-commerce Consultant", "Web Agency Owner"]},
+  {"role_id": "role_embedded_engineer", "title": "Embedded / IoT Engineer", "category": "Hardware & IoT", "description": "Programs the small computers inside devices (microcontrollers) and connects them to the internet: sensors, motors, firmware and data sent to the cloud.", "required_skills_count": 15, "first_job_titles": ["Junior Embedded Engineer", "Junior Firmware Engineer", "IoT Developer"], "months_min": 9, "months_max": 15, "related_roles": ["role_network_engineer", "role_backend_engineer", "role_cloud_engineer"], "leads_to": ["Senior Embedded Engineer", "Embedded Systems Architect", "Hardware Engineering Lead"]},
 ];
 
 export const MOCK_SKILL_GAP_REPORT: SkillGapReport = {
@@ -570,12 +529,12 @@ export const MOCK_RECOMMENDATIONS: CareerRecommendation[] = [
     { skill_match: 71, semantic: 84, market_demand: 88, interest: 85 },
     ['Python', 'NLP', 'PostgreSQL', 'Docker'], ['PyTorch', 'MLOps', 'Model Monitoring'], 92),
   exampleRecommendation(3,
-    { role_id: 'role_frontend_architect', role_title: 'Frontend Systems Architect', category: 'Frontend Engineering',
+    { role_id: 'role_frontend_architect', role_title: 'Frontend Developer', category: 'Frontend Engineering',
       required_skills: ['CSS', 'JavaScript', 'React', 'TypeScript', 'Web Performance'] },
     { skill_match: 76, semantic: 70, market_demand: 81, interest: 65 },
     ['React', 'TypeScript', 'Responsive Design', 'Webpack'], ['Design Systems', 'Micro-frontends', 'Web Performance'], 92),
   exampleRecommendation(4,
-    { role_id: 'role_cloud_devops', role_title: 'Cloud DevOps / Platform Engineer', category: 'Cloud & Infrastructure',
+    { role_id: 'role_cloud_devops', role_title: 'DevOps Engineer', category: 'Cloud & Infrastructure',
       required_skills: ['AWS', 'CI/CD', 'Docker', 'Kubernetes', 'Linux', 'Terraform'] },
     { skill_match: 55, semantic: 68, market_demand: 85, interest: 60 },
     ['Docker', 'Linux', 'PostgreSQL'], ['Kubernetes', 'Terraform', 'AWS'], 92),
@@ -786,9 +745,9 @@ export const MOCK_MARKET_OVERVIEW: MarketOverviewData = {
   roles_demand: [
     { role_id: 'role_fullstack_ai', role_title: 'Full-Stack AI Engineer', openings: 4820, growth_rate: 34.2 },
     { role_id: 'role_ml_engineer', role_title: 'Machine Learning Engineer', openings: 5930, growth_rate: 28.5 },
-    { role_id: 'role_cloud_devops', role_title: 'Cloud DevOps / Platform', openings: 7120, growth_rate: 19.4 },
+    { role_id: 'role_cloud_devops', role_title: 'DevOps Engineer', openings: 7120, growth_rate: 19.4 },
     { role_id: 'role_data_scientist', role_title: 'Data Scientist', openings: 5410, growth_rate: 14.1 },
-    { role_id: 'role_frontend_architect', role_title: 'Frontend Systems Engineer', openings: 4320, growth_rate: 11.8 },
+    { role_id: 'role_frontend_architect', role_title: 'Frontend Developer', openings: 4320, growth_rate: 11.8 },
   ],
   top_skills: [
     { skill_name: 'Python', frequency: 78, category: 'backend' },
@@ -877,9 +836,9 @@ const post = (
 
 const FULLSTACK: [string, string] = ['role_fullstack_ai', 'Full-Stack AI Application Engineer'];
 const BACKEND: [string, string] = ['role_backend_engineer', 'Backend Engineer'];
-const FRONTEND: [string, string] = ['role_frontend_architect', 'Frontend Architect'];
+const FRONTEND: [string, string] = ['role_frontend_architect', 'Frontend Developer'];
 const ML: [string, string] = ['role_ml_engineer', 'Machine Learning Engineer'];
-const DEVOPS: [string, string] = ['role_cloud_devops', 'Cloud & DevOps Engineer'];
+const DEVOPS: [string, string] = ['role_cloud_devops', 'DevOps Engineer'];
 
 export const MOCK_JOB_POSTS: MockPost[] = [
   post(1, 'AI Application Developer', 'Brightmoss Systems', 'Islamabad', '2026-11-28', FULLSTACK, '2+ years',

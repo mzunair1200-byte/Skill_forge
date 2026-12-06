@@ -9,6 +9,7 @@ import { Badge, Button, Card, PageHeader, SectionTitle, SelectField } from '../C
 import type { ExperienceLevel } from '../API_Client/types';
 import { inputClass } from '../utils/ui';
 import { stepLabel } from '../utils/journey';
+import { dateRange, joinParts } from '../utils/labels';
 
 interface ProfilePageProps {
   onNavigate: (page: PageId) => void;
@@ -214,9 +215,10 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
                     <Badge>{EXPERIENCE_TYPE[x.type] ?? x.type}</Badge>
                   </div>
                   <p className="text-[13px] text-fg-muted">
-                    {x.organization} · {x.start_date} to {x.end_date || 'present'}
+                    {joinParts(x.organization, dateRange(x.start_date, x.end_date))}
                   </p>
-                  <p className="mt-1 text-sm text-fg-muted">{x.description}</p>
+                  {/* one bullet per line, as on the resume */}
+                  <p className="mt-1 whitespace-pre-line text-sm text-fg-muted">{x.description}</p>
                 </li>
               ))}
             </ul>
@@ -231,9 +233,11 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
             <ul className="flex flex-col gap-4">
               {education.map((ed) => (
                 <li key={ed.education_id}>
-                  <p className="text-sm font-semibold">{ed.degree} in {ed.field}</p>
+                  <p className="text-sm font-semibold">
+                    {ed.degree && ed.field ? `${ed.degree} in ${ed.field}` : ed.degree || ed.field || ed.institution}
+                  </p>
                   <p className="text-[13px] text-fg-muted">
-                    {ed.institution} · {ed.start_year} to {ed.end_year ?? 'present'}
+                    {joinParts(ed.institution, dateRange(ed.start_year, ed.end_year))}
                   </p>
                 </li>
               ))}
@@ -251,7 +255,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
             {projects.map((p) => (
               <li key={p.project_id} className="rounded-xl border border-line p-4">
                 <p className="text-sm font-semibold">{p.title}</p>
-                <p className="mt-1 text-sm text-fg-muted">{p.description}</p>
+                <p className="mt-1 whitespace-pre-line text-sm text-fg-muted">{p.description}</p>
                 {p.skills && p.skills.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {p.skills.map((s) => (

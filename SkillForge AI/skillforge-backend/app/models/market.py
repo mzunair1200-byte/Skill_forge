@@ -53,6 +53,8 @@ class JobPosting(Base):
     location: Mapped[str] = mapped_column(String(120), default="")
     posted_at: Mapped[date] = mapped_column(Date, index=True)
     description: Mapped[str] = mapped_column(Text)
+    # Phase F3c: what the post asks for in plain words ("1 to 3 years", "Fresh graduates welcome"); "" = not given
+    experience: Mapped[str] = mapped_column(String(60), default="")
     skill_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
 
     source: Mapped[DataSource] = relationship(back_populates="postings")

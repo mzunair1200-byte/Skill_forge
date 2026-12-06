@@ -180,6 +180,15 @@ export interface CareerRole {
   category: string;
   description: string;
   required_skills_count?: number;
+  /** Phase F3b career facts. Real first-job titles. */
+  first_job_titles?: string[];
+  /** Typical months of study to be ready for a first job, as a range. */
+  months_min?: number | null;
+  months_max?: number | null;
+  /** Role ids of careers that are easy switches from this one. */
+  related_roles?: string[];
+  /** Senior roles this career grows into. */
+  leads_to?: string[];
 }
 
 export interface RoleSkill {

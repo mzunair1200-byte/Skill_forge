@@ -24,6 +24,12 @@ FRONTEND_ROLE_IDS = {
     # Phase E4: 10 roles so career recommendations have a real choice (also used by data/jobs/role_title_rules.json)
     "role_backend_engineer", "role_mobile_developer", "role_data_analyst", "role_cybersecurity_analyst",
     "role_data_engineer",
+    # Phase F3b: 19 more first-job careers (29 in all)
+    "role_fullstack_developer", "role_ai_engineer", "role_mlops_engineer", "role_bi_analyst", "role_cloud_engineer",
+    "role_devsecops_engineer", "role_network_engineer", "role_it_support", "role_database_administrator",
+    "role_qa_engineer", "role_android_developer", "role_ios_developer", "role_game_developer", "role_ui_ux_designer",
+    "role_product_manager", "role_technical_writer", "role_blockchain_developer", "role_wordpress_developer",
+    "role_embedded_engineer",
 }
 
 
@@ -142,6 +148,18 @@ def validate(data: SeedData) -> list[str]:
                 errors.append(f"{rid}: bad importance_level for {rs['skill_id']}")
     if role_ids != FRONTEND_ROLE_IDS:
         errors.append(f"roles must be exactly the frontend's role ids; got {sorted(role_ids)}")
+    for r in data.roles:  # Phase F3b career facts
+        rid = r.get("role_id", "")
+        if not r.get("first_job_titles"):
+            errors.append(f"{rid}: needs first_job_titles")
+        months = r.get("months_to_job_ready")
+        if not (isinstance(months, list) and len(months) == 2 and 0 < months[0] <= months[1] <= 36):
+            errors.append(f"{rid}: months_to_job_ready must be [min, max] months")
+        for other in r.get("related_roles", []):
+            if other not in role_ids or other == rid:
+                errors.append(f"{rid}: related role {other} is not another known role")
+        if not r.get("leads_to"):
+            errors.append(f"{rid}: needs leads_to")
 
     requires: dict[str, list[str]] = {}
     for p in data.prerequisites:
@@ -219,6 +237,10 @@ def upsert(db: Session, data: SeedData) -> SeedCounts:
         role.title = r["title"]
         role.category = r["category"]
         role.description = r["description"]
+        role.first_job_titles = list(r.get("first_job_titles", []))
+        role.months_min, role.months_max = (r.get("months_to_job_ready") or [None, None])[:2]
+        role.related_roles = list(r.get("related_roles", []))
+        role.leads_to = list(r.get("leads_to", []))
         db.add(role)
         db.flush()
         old = {rs.skill_id: rs for rs in db.scalars(select(RoleSkill).where(RoleSkill.role_id == r["role_id"]))}
