@@ -88,7 +88,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
   const sidebar = (
     <div className="flex h-full flex-col gap-5 px-3 py-5">
       <button type="button" onClick={() => go('landing')} className="flex items-center gap-2 self-start rounded-xl px-3" aria-label="SkillForge home">
-        <LogoMark className="h-5 w-5 text-accent" />
+        <LogoMark className="h-6 w-6" />
         <span className="text-[17px] font-semibold tracking-tight">SkillForge</span>
       </button>
 
@@ -218,7 +218,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
       {/* Small screens: top bar with a menu button */}
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-page/90 px-4 py-3 backdrop-blur-md lg:hidden">
         <button type="button" onClick={() => go('landing')} className="flex items-center gap-2 rounded-xl" aria-label="SkillForge home">
-          <LogoMark className="h-5 w-5 text-accent" />
+          <LogoMark className="h-6 w-6" />
           <span className="text-[17px] font-semibold tracking-tight">SkillForge</span>
         </button>
         <ThemeButton className="ml-auto" />

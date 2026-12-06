@@ -1,5 +1,6 @@
 import React from 'react';
 import { cx } from '../../utils/ui';
+import type { ExampleJob } from '../../utils/landing';
 
 /*
  * Small, static previews of SkillForge's results for the landing page. They are built in HTML (not images) so
@@ -151,21 +152,43 @@ export const PlanPreview: React.FC = () => (
 
 /** Careers and job market: how well careers fit. */
 export const CareersPreview: React.FC = () => (
-  <Frame label="Example career matches: Full-stack developer 84%, Data scientist 71%, Cloud engineer 63%">
+  <Frame label="Example career matches: Full-Stack Developer 84% with the reason and how the score adds up, then Data Scientist 71% and Cloud Engineer 63%">
     <p className="mb-4 text-sm font-medium">Careers that fit you</p>
-    <ul className="flex flex-col gap-3 text-[13px]">
+    <div className="rounded-xl border border-line bg-soft p-3.5 text-[13px]">
+      <div className="flex items-baseline justify-between">
+        <span className="font-medium">1. Full-Stack Developer</span>
+        <span className="text-base font-medium">84%</span>
+      </div>
+      <p className="mt-1.5 text-[12px] leading-relaxed text-fg-muted">
+        You have 9 of 14 skills, including React and Node.js. Your project “Campus Events App” already uses 4 of them.
+      </p>
+      <p className="mt-2 text-[12px] text-fg-muted"><span className="text-fg">First jobs:</span> Junior Full Stack Developer, Associate Software Engineer</p>
+      <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+        {([
+          ['Skills you have', 34],
+          ['Similar background', 25],
+          ['Job demand', 17],
+          ['Your interests', 8],
+        ] as const).map(([k, v]) => (
+          <div key={k}>
+            <div className="flex justify-between"><span className="text-fg-muted">{k}</span><span>+{v}</span></div>
+            <div className="mt-1 h-1 rounded-full bg-subtle"><div className="h-1 rounded-full bg-accent" style={{ width: `${v * 2.5}%` }} /></div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <ul className="mt-3 flex flex-col gap-3 text-[13px]">
       {([
-        ['Full-stack developer', 84],
-        ['Data scientist', 71],
-        ['Cloud engineer', 63],
-      ] as const).map(([role, fit], i) => (
+        ['Data Scientist', 71],
+        ['Cloud Engineer', 63],
+      ] as const).map(([role, fit]) => (
         <li key={role}>
           <div className="mb-1 flex justify-between">
             <span className="font-medium">{role}</span>
             <span className="text-fg-muted">{fit}% fit</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
-            <div className={cx('h-full rounded-full', i === 0 ? 'bg-accent' : 'bg-fg-subtle')} style={{ width: `${fit}%` }} />
+            <div className="h-full rounded-full bg-fg-subtle" style={{ width: `${fit}%` }} />
           </div>
         </li>
       ))}
@@ -174,3 +197,43 @@ export const CareersPreview: React.FC = () => (
 );
 
 export default HeroPreview;
+
+/** One example job card for the landing page; looks like the cards on the Skill gaps page. */
+export const JobCardPreview: React.FC<{ job: ExampleJob }> = ({ job }) => {
+  const total = job.have.length + job.missing.length;
+  const initials = job.company.split(' ').map((w) => w[0]).join('').slice(0, 2);
+  return (
+    <div
+      role="img"
+      aria-label={`Example job post: ${job.title} at ${job.company}, ${job.city}. You have ${job.have.length} of ${total} skills; missing ${job.missing.join(', ')}.`}
+      className="flex h-full flex-col rounded-2xl border border-line bg-surface p-5 shadow-sm"
+    >
+      <div aria-hidden="true" className="flex h-full flex-col">
+        <div className="flex items-start gap-3">
+          <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-semibold', job.tone)}>{initials}</span>
+          <div className="min-w-0">
+            <p className="font-medium leading-snug tracking-tight">{job.title}</p>
+            <p className="text-[13px] text-fg-muted">{job.company} · {job.city}</p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-1.5 text-[11px] text-fg-muted">
+          {[...job.tags, job.pay].map((t) => <span key={t} className="rounded-md bg-subtle px-2 py-0.5">{t}</span>)}
+        </div>
+        <div className="mt-5 flex items-baseline justify-between text-[13px]">
+          <span className="text-fg-muted">You have <span className="font-medium text-fg">{job.have.length} of {total}</span> skills</span>
+          <span className="text-[12px] text-fg-subtle">{Math.round((job.have.length / total) * 100)}%</span>
+        </div>
+        <div className="mt-1.5 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+          <div className="bg-accent" style={{ flex: job.have.length }} />
+          <div className="bg-line-strong" style={{ flex: job.missing.length }} />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-1.5 text-[11px]">
+          {job.missing.slice(0, 3).map((s) => <span key={s} className="rounded-full bg-danger-soft px-2 py-0.5 text-danger">{s}</span>)}
+          {job.have.slice(0, 3).map((s) => <span key={s} className="rounded-full bg-success-soft px-2 py-0.5 text-success">{s}</span>)}
+          {total > 6 && <span className="px-1 py-0.5 text-fg-subtle">+{total - 6} more</span>}
+        </div>
+        <span className="mt-auto pt-5 text-[13px] font-medium text-accent-text">Check my skills for this job →</span>
+      </div>
+    </div>
+  );
+};

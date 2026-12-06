@@ -30,9 +30,17 @@ export const Photo: React.FC<PhotoProps> = ({ photo, width = 1200, className = '
 );
 
 /** The SkillForge mark: a thin eight-point star. */
+/**
+ * SkillForge logo: "Summit" (user's pick, 2026-12-06): your career is the summit, the flag marks where you are going.
+ * Colours from the user's palette: burgundy tile (#610C27), off-white mountain (#EFECE9), blush flag (#E3C1B4).
+ * Fixed colours; same drawing as public/favicon.svg.
+ */
 export const LogoMark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" className={className}>
-    <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" />
+  <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
+    <rect width="32" height="32" rx="8" fill="#610C27" />
+    <path d="M5 24.5 L13.2 11.5 L17.4 18 L20.2 14 L27 24.5 Z" fill="#EFECE9" />
+    <path d="M13.2 11.5 V5.5" stroke="#E3C1B4" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M13.2 5.6 L18.4 7.4 L13.2 9.2 Z" fill="#E3C1B4" />
   </svg>
 );
 

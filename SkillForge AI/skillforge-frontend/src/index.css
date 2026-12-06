@@ -4,44 +4,45 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
- * Theme: zinc + white, with one warm accent (orange-600 #ea580c) for buttons, progress and highlights.
+ * Theme (2026-12-06, the user's "Sensual" palette): off-white #EFECE9, greige #DDD9CE / #AC9C8D, blush #E3C1B4,
+ * burgundy #610C27 as the one accent (buttons, progress, highlights), near-black #050505 text. Dark mode uses blush / rose.
  * Components use the semantic colours below (bg-surface, text-fg, border-line, ...),
  * so light and dark mode only differ in these variables.
  */
 :root {
-  --sf-page: #ffffff;
-  --sf-surface: #ffffff;
-  --sf-soft: #fafafa;
-  --sf-subtle: #f4f4f5;
-  --sf-line: #e4e4e7;
-  --sf-line-strong: #d4d4d8;
-  --sf-fg: #18181b;
-  --sf-fg-muted: #52525b;
-  --sf-fg-subtle: #71717a;
-  --sf-primary: #18181b;
-  --sf-primary-hover: #3f3f46;
-  --sf-primary-fg: #ffffff;
-  --sf-inverse: #18181b;
-  --sf-inverse-fg: #fafafa;
-  --sf-inverse-muted: #d4d4d8;
+  --sf-page: #EFECE9;
+  --sf-surface: #FBFAF8;
+  --sf-soft: #F6F3F0;
+  --sf-subtle: #E8E3DD;
+  --sf-line: #DDD9CE;
+  --sf-line-strong: #C8C0B4;
+  --sf-fg: #140F10;
+  --sf-fg-muted: #584D46;
+  --sf-fg-subtle: #6E6259;
+  --sf-primary: #140F10;
+  --sf-primary-hover: #3A2F2C;
+  --sf-primary-fg: #FBFAF8;
+  --sf-inverse: #050505;
+  --sf-inverse-fg: #EFECE9;
+  --sf-inverse-muted: #DDD9CE;
 
   /* Accent. Fills (bars, rings, journey) use --sf-accent. Buttons use --sf-accent-strong because white
-     text on orange-600 is only 3.6:1; orange-700 gives 5.2:1. --sf-accent-text is for small orange text. */
-  --sf-accent: #ea580c;
-  --sf-accent-strong: #c2410c;
-  --sf-accent-hover: #9a3412;
-  --sf-accent-fg: #ffffff;
-  --sf-accent-soft: #fff7ed;
-  --sf-accent-text: #c2410c;
+     every text pair checked at 4.5:1 or more (E:\sf_tmp\palette.py). --sf-accent-text is for small accent text. */
+  --sf-accent: #610C27;
+  --sf-accent-strong: #610C27;
+  --sf-accent-hover: #4A0A1E;
+  --sf-accent-fg: #FBFAF8;
+  --sf-accent-soft: #F3E2DC;
+  --sf-accent-text: #7A1533;
 
-  --sf-danger: #b91c1c;
-  --sf-danger-soft: #fef2f2;
-  --sf-warning: #b45309;
-  --sf-warning-soft: #fffbeb;
+  --sf-danger: #B42318;
+  --sf-danger-soft: #FCE8E6;
+  --sf-warning: #9A5B0B;
+  --sf-warning-soft: #FBF1DF;
   /* "Partly there" bar fill: a soft amber, kept well apart from the orange accent. */
-  --sf-warning-fill: #fcd34d;
-  --sf-success: #15803d;
-  --sf-success-soft: #f0fdf4;
+  --sf-warning-fill: #E3B567;
+  --sf-success: #2E6B45;
+  --sf-success-soft: #E4F0E7;
 
   /* Chart series, most prominent first */
   /* Phase M1 "someone is building this page": the design-tool selection colour and the third cursor. Used only by
@@ -50,54 +51,54 @@
   --sf-select-fg: #ffffff;
   --sf-agent-3: #7c3aed;
 
-  --sf-chart-1: #ea580c;
-  --sf-chart-2: #71717a;
-  --sf-chart-3: #a1a1aa;
-  --sf-chart-4: #3f3f46;
-  --sf-chart-5: #d4d4d8;
+  --sf-chart-1: #610C27;
+  --sf-chart-2: #AC9C8D;
+  --sf-chart-3: #E3C1B4;
+  --sf-chart-4: #050505;
+  --sf-chart-5: #DDD9CE;
 }
 
 [data-theme='dark'] {
-  --sf-page: #09090b;
-  --sf-surface: #18181b;
-  --sf-soft: #111113;
-  --sf-subtle: #27272a;
-  --sf-line: #27272a;
-  --sf-line-strong: #3f3f46;
-  --sf-fg: #fafafa;
-  --sf-fg-muted: #a1a1aa;
-  --sf-fg-subtle: #a1a1aa;
-  --sf-primary: #fafafa;
-  --sf-primary-hover: #d4d4d8;
-  --sf-primary-fg: #18181b;
-  --sf-inverse: #fafafa;
-  --sf-inverse-fg: #18181b;
-  --sf-inverse-muted: #3f3f46;
+  --sf-page: #0E0A0B;
+  --sf-surface: #191314;
+  --sf-soft: #140F10;
+  --sf-subtle: #2A2123;
+  --sf-line: #30272A;
+  --sf-line-strong: #4A3E40;
+  --sf-fg: #EFECE9;
+  --sf-fg-muted: #C9BFB5;
+  --sf-fg-subtle: #AC9C8D;
+  --sf-primary: #EFECE9;
+  --sf-primary-hover: #DDD9CE;
+  --sf-primary-fg: #191314;
+  --sf-inverse: #EFECE9;
+  --sf-inverse-fg: #191314;
+  --sf-inverse-muted: #4A3E40;
 
-  --sf-accent: #fb923c;
-  --sf-accent-strong: #fb923c;
-  --sf-accent-hover: #fdba74;
-  --sf-accent-fg: #18181b;
-  --sf-accent-soft: rgb(251 146 60 / 0.12);
-  --sf-accent-text: #fb923c;
+  --sf-accent: #D98CA0;
+  --sf-accent-strong: #E3C1B4;
+  --sf-accent-hover: #EFD5CB;
+  --sf-accent-fg: #3A0717;
+  --sf-accent-soft: rgb(227 193 180 / 0.12);
+  --sf-accent-text: #E7A9B8;
 
-  --sf-danger: #f87171;
-  --sf-danger-soft: rgb(248 113 113 / 0.12);
-  --sf-warning: #fbbf24;
-  --sf-warning-soft: rgb(251 191 36 / 0.12);
-  --sf-warning-fill: #fde68a;
-  --sf-success: #4ade80;
-  --sf-success-soft: rgb(74 222 128 / 0.12);
+  --sf-danger: #F2837A;
+  --sf-danger-soft: rgb(242 131 122 / 0.12);
+  --sf-warning: #E6B866;
+  --sf-warning-soft: rgb(230 184 102 / 0.12);
+  --sf-warning-fill: #E6C78F;
+  --sf-success: #7CC495;
+  --sf-success-soft: rgb(124 196 149 / 0.12);
 
   --sf-select: #60a5fa;
   --sf-select-fg: #09090b;
   --sf-agent-3: #a78bfa;
 
-  --sf-chart-1: #fb923c;
-  --sf-chart-2: #a1a1aa;
-  --sf-chart-3: #71717a;
-  --sf-chart-4: #d4d4d8;
-  --sf-chart-5: #52525b;
+  --sf-chart-1: #D98CA0;
+  --sf-chart-2: #AC9C8D;
+  --sf-chart-3: #E3C1B4;
+  --sf-chart-4: #EFECE9;
+  --sf-chart-5: #4A3E40;
 }
 
 @theme inline {
