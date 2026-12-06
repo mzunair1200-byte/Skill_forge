@@ -23,6 +23,8 @@ class UserAccount(Base):
     email: Mapped[str | None] = mapped_column(String(254), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(200))  # "!" for guests: never verifies
     is_guest: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Phase F6: can open the admin dashboard. Set only with scripts/make_admin.py, never from the app.
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 

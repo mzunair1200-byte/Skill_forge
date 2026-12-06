@@ -197,3 +197,16 @@ data/jobs/           sample_job_posts.json (SYNTHETIC), role_title_rules.json, R
 scripts/             check_models.py, seed_db.py, load_job_posts.py, make_sample_job_posts.py, make_sample_resumes.py, make_edge_resumes.py, check_edge_resumes.py, screenshot_app.py
 tests/               pytest suite + fixtures/resumes (fictional)
 ```
+
+## Admin dashboard (Phase F6)
+
+An admin sees `#admin` in the app (accounts, resumes analysed, sign-ups per day, most chosen careers, most missing
+skills, data checks, accounts list). Nobody can make themselves an admin from the app. Sign up first, then:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\make_admin.py --email you@example.com
+.\.venv\Scripts\python.exe scripts\make_admin.py --list
+.\.venv\Scripts\python.exe scripts\make_admin.py --email you@example.com --remove
+```
+
+API: `GET /api/admin/overview`, `GET /api/admin/accounts?q=&page=&page_size=` (admins only; everyone else gets 404).

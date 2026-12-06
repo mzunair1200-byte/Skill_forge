@@ -18,7 +18,49 @@ export interface Account {
   name: string;
   email: string | null;
   is_guest: boolean;
+  /** Phase F6: can open the admin dashboard (set only with scripts/make_admin.py). */
+  is_admin?: boolean;
   created_at: string;
+}
+
+// ---------- Phase F6: admin dashboard ----------
+export interface AdminCheck {
+  key: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface AdminOverview {
+  accounts: { total: number; members: number; guests: number; admins: number; new_last_7_days: number; new_last_30_days: number; active_last_7_days: number };
+  resumes: { analysed: number; profiles_with_resume: number; failed: number; average_score: number | null; score_bands: { strong: number; good: number; needs_work: number } };
+  activity: { skill_gap_reports: { career: number; job_board: number; pasted: number }; career_match_runs: number; learning_plans: number; skills_confirmed: number };
+  /** Last 30 days, oldest first. */
+  daily: Array<{ day: string; signups: number; resumes: number }>;
+  top_careers: Array<{ title: string; count: number }>;
+  top_missing_skills: Array<{ skill: string; count: number }>;
+  data: { skills: number; careers: number; learning_resources: number; job_posts: number; job_posts_unmapped: number; job_sources: Array<{ name: string; type: string; posts: number }>; sample_job_data: boolean };
+  checks: AdminCheck[];
+}
+
+export interface AdminAccount {
+  account_id: string;
+  name: string;
+  email: string | null;
+  is_guest: boolean;
+  is_admin: boolean;
+  created_at: string;
+  last_active: string | null;
+  career_goal: string;
+  skills: number;
+  latest_score: number | null;
+}
+
+export interface AdminAccountList {
+  items: AdminAccount[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 /** Returned by sign-up and login. Each account owns exactly one profile. */

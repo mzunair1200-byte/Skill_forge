@@ -35,6 +35,7 @@ class AccountOut(OrmModel):
     name: str
     email: str | None = None
     is_guest: bool = False
+    is_admin: bool = False  # Phase F6: shows the Admin link
     created_at: UtcDatetime
 
 

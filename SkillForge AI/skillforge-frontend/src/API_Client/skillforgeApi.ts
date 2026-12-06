@@ -24,6 +24,8 @@ import {
   ProfileExperience,
   ProfileProject,
   EntryKind,
+  AdminOverview,
+  AdminAccountList,
   EntryInput,
   EntryTypes,
   ENTRY_ID,
@@ -39,6 +41,8 @@ import {
   MOCK_CAREER_ROLES,
   MOCK_SKILL_GAP_REPORT,
   MOCK_JOB_POSTS,
+  MOCK_ADMIN_OVERVIEW,
+  MOCK_ADMIN_ACCOUNTS,
   MockPost,
   MOCK_RECOMMENDATIONS,
   MOCK_LEARNING_PATH,
@@ -238,6 +242,28 @@ export async function removeEntry(profileId: string, kind: EntryKind, entryId: s
     return;
   }
   await apiClient.delete(`/profiles/${profileId}/${kind}/${entryId}`);
+}
+
+// ---------- Phase F6: admin dashboard (admins only; others get 404) ----------
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  if (!isModuleLive('profile')) {
+    await delay(300);
+    return MOCK_ADMIN_OVERVIEW;
+  }
+  const res = await apiClient.get<AdminOverview>('/admin/overview');
+  return res.data;
+}
+
+export async function getAdminAccounts(q = '', page = 1, pageSize = 25): Promise<AdminAccountList> {
+  if (!isModuleLive('profile')) {
+    await delay(200);
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const items = MOCK_ADMIN_ACCOUNTS.filter((a) => words.every((w) => `${a.name} ${a.email ?? ''}`.toLowerCase().includes(w)));
+    return { items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, page_size: pageSize };
+  }
+  const res = await apiClient.get<AdminAccountList>('/admin/accounts', { params: { q: q.trim() || undefined, page, page_size: pageSize } });
+  return res.data;
 }
 
 export async function deleteProfile(profileId: string): Promise<{ success: boolean; message: string }> {

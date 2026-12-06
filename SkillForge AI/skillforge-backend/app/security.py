@@ -68,6 +68,13 @@ def get_current_account(token: str = Depends(get_session_token), db: Session = D
     return session.account
 
 
+def get_admin_account(account: UserAccount = Depends(get_current_account)) -> UserAccount:
+    """Phase F6: the admin dashboard. Anyone else gets 404, so the routes don't reveal that they exist."""
+    if not account.is_admin:
+        raise not_found()
+    return account
+
+
 def get_owned_profile(
     profile_id: str,
     account: UserAccount = Depends(get_current_account),

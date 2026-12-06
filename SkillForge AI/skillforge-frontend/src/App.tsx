@@ -15,6 +15,7 @@ import PortfolioAdvisorPage from './Pages/PortfolioAdvisorPage';
 import MarketAnalyticsPage from './Pages/MarketAnalyticsPage';
 import ComingSoonPage from './Pages/ComingSoonPage';
 import AccountPage from './Pages/AccountPage';
+import AdminPage from './Pages/AdminPage';
 import { isNextPhase } from './utils/journey';
 import LoginPage from './Pages/LoginPage';
 import SignupPage from './Pages/SignupPage';
@@ -32,6 +33,7 @@ const PAGE_TITLES: Record<PageId, string> = {
   portfolio: 'Portfolio | SkillForge',
   market: 'Job market | SkillForge',
   account: 'Account | SkillForge',
+  admin: 'Admin | SkillForge',
   login: 'Log in | SkillForge',
   signup: 'Sign up | SkillForge',
 };
@@ -56,6 +58,7 @@ function AppContent() {
       'portfolio',
       'market',
       'account',
+      'admin',
       'login',
       'signup',
     ];
@@ -134,6 +137,8 @@ function AppContent() {
         return isNextPhase('market') ? <ComingSoonPage page="market" onNavigate={handleNavigate} /> : <MarketAnalyticsPage onNavigate={handleNavigate} />;
       case 'account':
         return <AccountPage onNavigate={handleNavigate} />;
+      case 'admin':
+        return <AdminPage />;
       default:
         return <LandingPage onNavigate={handleNavigate} />;
     }

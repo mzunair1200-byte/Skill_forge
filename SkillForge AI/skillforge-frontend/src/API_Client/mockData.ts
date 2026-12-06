@@ -9,6 +9,8 @@ import {
   CareerRole,
   SkillGapReport,
   JobPostDetail,
+  AdminOverview,
+  AdminAccount,
   RecommendationRun,
   CareerRecommendation,
   LearningPath,
@@ -863,4 +865,46 @@ export const MOCK_JOB_POSTS: MockPost[] = [
     [['sk_python', 'Python'], ['sk_fastapi', 'FastAPI']], [['sk_postgres', 'PostgreSQL']]),
   post(8, 'Senior Frontend Engineer', 'Oakridge Apps', 'Remote', '2026-10-22', FRONTEND, 'Senior, 4+ years',
     [['sk_react', 'React'], ['sk_ts', 'TypeScript'], ['sk_graphql', 'GraphQL'], ['sk_testing', 'Playwright']]),
+];
+
+// ---------- Phase F6: admin dashboard (example numbers) ----------
+const exampleDay = (n: number) => new Date(Date.now() - (29 - n) * 86400000).toISOString().slice(0, 10);
+
+export const MOCK_ADMIN_OVERVIEW: AdminOverview = {
+  accounts: { total: 48, members: 19, guests: 29, admins: 1, new_last_7_days: 11, new_last_30_days: 48, active_last_7_days: 14 },
+  resumes: { analysed: 41, profiles_with_resume: 33, failed: 2, average_score: 71.4, score_bands: { strong: 12, good: 17, needs_work: 12 } },
+  activity: { skill_gap_reports: { career: 37, job_board: 22, pasted: 6 }, career_match_runs: 31, learning_plans: 18, skills_confirmed: 512 },
+  daily: Array.from({ length: 30 }, (_, n) => ({ day: exampleDay(n), signups: [0, 1, 2, 1, 3, 2, 0][n % 7], resumes: [1, 0, 2, 3, 1, 2, 1][n % 7] })),
+  top_careers: [
+    { title: 'Full Stack Developer', count: 9 },
+    { title: 'Data Analyst', count: 7 },
+    { title: 'AI Engineer', count: 5 },
+    { title: 'Frontend Developer', count: 4 },
+    { title: 'QA / SQA Engineer', count: 3 },
+  ],
+  top_missing_skills: [
+    { skill: 'Docker', count: 21 },
+    { skill: 'Statistics', count: 17 },
+    { skill: 'TypeScript', count: 15 },
+    { skill: 'Power BI', count: 12 },
+    { skill: 'System Design', count: 9 },
+  ],
+  data: {
+    skills: 231, careers: 29, learning_resources: 359, job_posts: 2363, job_posts_unmapped: 35,
+    job_sources: [{ name: 'SkillForge sample job posts (synthetic)', type: 'synthetic', posts: 2363 }], sample_job_data: true,
+  },
+  checks: [
+    { key: 'careers_job_posts', label: 'Every career has enough job posts', ok: true, detail: 'All 29 careers have at least 30 posts.' },
+    { key: 'unmapped_posts', label: 'Job posts are matched to a career', ok: true, detail: '35 of 2363 posts (1%) match no career title rule.' },
+    { key: 'sample_data', label: 'Job data is real', ok: false, detail: 'All job posts are sample (made-up) data. Replace them with a real dataset before the final evaluation.' },
+    { key: 'failed_resumes', label: 'Resume uploads are read', ok: false, detail: '2 uploaded resumes could not be read (scanned or damaged files).' },
+    { key: 'old_guests', label: 'No old guest accounts', ok: true, detail: 'No guest account is older than 30 days without activity.' },
+    { key: 'resources', label: 'Every career skill has learning resources', ok: true, detail: 'All 180 skills careers need have 2 or more resources.' },
+  ],
+};
+
+export const MOCK_ADMIN_ACCOUNTS: AdminAccount[] = [
+  { account_id: 'acc_ex_1', name: 'Ayesha Khan', email: 'ayesha@example.com', is_guest: false, is_admin: true, created_at: exampleDay(2), last_active: exampleDay(29), career_goal: 'Full Stack Developer', skills: 24, latest_score: 88 },
+  { account_id: 'acc_ex_2', name: 'Guest', email: null, is_guest: true, is_admin: false, created_at: exampleDay(20), last_active: exampleDay(28), career_goal: 'Data Analyst', skills: 9, latest_score: 64 },
+  { account_id: 'acc_ex_3', name: 'Bilal Ahmed', email: 'bilal@example.com', is_guest: false, is_admin: false, created_at: exampleDay(25), last_active: exampleDay(27), career_goal: '', skills: 0, latest_score: null },
 ];

@@ -8,6 +8,7 @@ import {
   LayoutTemplate,
   ListChecks,
   LogOut,
+  ShieldCheck,
   Menu,
   Target,
   UserRound,
@@ -33,6 +34,7 @@ export type PageId =
   | 'portfolio'
   | 'market'
   | 'account'
+  | 'admin'
   | 'login'
   | 'signup';
 
@@ -119,6 +121,24 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
             );
           })}
         </ul>
+        {/* Phase F6: only admins see this link (the server answers 404 to everyone else) */}
+        {account?.is_admin && (
+          <div className="mt-4 border-t border-line pt-4">
+            <button
+              type="button"
+              onClick={() => go('admin')}
+              aria-current={activePage === 'admin' ? 'page' : undefined}
+              className={cx(
+                'relative flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium transition-colors',
+                activePage === 'admin' ? 'bg-subtle text-fg' : 'text-fg-muted hover:bg-subtle hover:text-fg'
+              )}
+            >
+              {activePage === 'admin' && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" aria-hidden="true" />}
+              <ShieldCheck size={17} className={activePage === 'admin' ? 'text-accent-text' : 'text-fg-subtle'} aria-hidden="true" />
+              Admin
+            </button>
+          </div>
+        )}
       </nav>
 
       {/* Kept small so the eight links never need a scroll box at 100% zoom on a 1366 × 768 laptop.
