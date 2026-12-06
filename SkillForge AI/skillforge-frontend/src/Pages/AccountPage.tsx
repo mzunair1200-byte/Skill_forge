@@ -3,6 +3,7 @@ import { LogOut } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import ErrorAlert from '../Components/Common/ErrorAlert';
+import Switch from '../Components/Layout/Switch';
 import { Button, Card, PageHeader, SectionTitle } from '../Components/UI/primitives';
 
 interface AccountPageProps {
@@ -14,7 +15,7 @@ interface AccountPageProps {
  * who is logged in, sign up / log out, and deleting data or the account (FR-02, FR-08).
  */
 export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
-  const { account, isGuest, logout, resetAll, deleteAccount } = useProfile();
+  const { account, isGuest, logout, resetAll, deleteAccount, mockMode, toggleMockMode } = useProfile();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -70,6 +71,20 @@ export const AccountPage: React.FC<AccountPageProps> = ({ onNavigate }) => {
             </Button>
           </div>
         ) : null}
+      </Card>
+
+      {/* Developer setting, moved off the sidebar in Phase F1 so the menu fits at 100% zoom. */}
+      <Card>
+        <SectionTitle
+          title="For developers"
+          description="Example data shows built-in sample results and doesn’t use the server. Turning it on or off reloads the page."
+        />
+        <Switch
+          label="Example data"
+          checked={mockMode}
+          onChange={toggleMockMode}
+          className="-mx-3 max-w-xs text-sm text-fg"
+        />
       </Card>
 
       <Card className="border-danger/30">

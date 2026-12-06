@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { FileText, UploadCloud, X } from 'lucide-react';
+import { Check, FileText, UploadCloud, X } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import AtsScoreCard from '../Components/Resume/AtsScoreCard';
@@ -11,8 +11,6 @@ import StepFooter from '../Components/Journey/StepFooter';
 import { Button, Card, PageHeader } from '../Components/UI/primitives';
 import { cx } from '../utils/ui';
 import { stepLabel } from '../utils/journey';
-import Photo from '../Components/UI/Photo';
-import { PHOTOS } from '../utils/photos';
 import * as api from '../API_Client/skillforgeApi';
 import { isModuleLive } from '../API_Client/client';
 import type { AnalysisStage } from '../API_Client/types';
@@ -153,21 +151,9 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
           </div>
         )
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[2fr_3fr]">
-          {/* First visit: a photo with what the user will get, beside the upload area. */}
-          <div className="relative isolate min-h-64 overflow-hidden rounded-2xl bg-zinc-900">
-            <Photo photo={PHOTOS.studying} width={900} decorative eager className="absolute inset-0 -z-10" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-zinc-950/85 via-zinc-950/35 to-transparent" aria-hidden="true" />
-            <div className="flex h-full flex-col justify-end p-6 text-white sm:p-7">
-              <p className="text-xl font-medium tracking-tight">What you’ll get</p>
-              <ul className="mt-3 flex flex-col gap-1.5 text-sm text-zinc-200">
-                <li>A resume score out of 100</li>
-                <li>The changes that will help most</li>
-                <li>A list of your skills, ready to review</li>
-              </ul>
-            </div>
-          </div>
-          <Card>
+        /* First visit: the upload area with what the user will get beside it (no photo tile since Phase F1). */
+        <Card>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr] lg:items-center">
             <div
               onDragOver={(e) => {
                 e.preventDefault();
@@ -180,7 +166,7 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
                 pickFile(e.dataTransfer.files[0]);
               }}
               className={cx(
-                'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors',
+                'flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors',
                 dragging ? 'border-accent bg-accent-soft' : 'border-line-strong'
               )}
             >
@@ -201,10 +187,23 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
               </div>
             </div>
 
-            {fileRow && <div className="mt-4">{fileRow}</div>}
-            {error && <ErrorAlert className="mt-4" title="Upload problem" message={error} />}
-          </Card>
-        </div>
+            <div className="lg:pr-4">
+              <p className="text-base font-semibold">What you’ll get</p>
+              <ul className="mt-3 flex flex-col gap-2.5 text-sm text-fg-muted">
+                {['A resume score out of 100', 'The changes that will help most', 'A list of your skills, ready to review'].map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check size={16} className="mt-0.5 shrink-0 text-accent-text" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-[13px] text-fg-subtle">Your file is deleted as soon as it has been read.</p>
+            </div>
+          </div>
+
+          {fileRow && <div className="mt-4">{fileRow}</div>}
+          {error && <ErrorAlert className="mt-4" title="Upload problem" message={error} />}
+        </Card>
       )}
 
       {atsResult && !analyzing && (

@@ -12,7 +12,7 @@ interface ExampleDataNoteProps {
 
 /**
  * Says that this part shows example data because it is still being built.
- * Hidden when the module is live, and when the header "Example data" switch is on
+ * Hidden when the module is live, and when the "Example data" switch (Account page) is on
  * (then every page is example data on purpose).
  */
 export const ExampleDataNote: React.FC<ExampleDataNoteProps> = ({ module, compact = false, className = '' }) => {

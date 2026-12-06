@@ -16,7 +16,6 @@ import {
 import { LogoMark } from '../UI/Photo';
 import { useProfile } from '../../context/ProfileContext';
 import ErrorAlert from '../Common/ErrorAlert';
-import Switch from './Switch';
 import BuildStage from './BuildStage';
 import ThemeButton from './ThemeButton';
 import { buttonClass, cx } from '../../utils/ui';
@@ -85,7 +84,7 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
   }, [menuOpen]);
 
   const sidebar = (
-    <div className="flex h-full flex-col gap-6 px-3 py-5">
+    <div className="flex h-full flex-col gap-5 px-3 py-5">
       <button type="button" onClick={() => go('landing')} className="flex items-center gap-2 self-start rounded-xl px-3" aria-label="SkillForge home">
         <LogoMark className="h-5 w-5 text-accent" />
         <span className="text-[17px] font-semibold tracking-tight">SkillForge</span>
@@ -122,55 +121,43 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
         </ul>
       </nav>
 
-      <div className="flex flex-col gap-0.5 border-t border-line pt-4">
-        <Switch
-          label="Example data"
-          checked={mockMode}
-          onChange={toggleMockMode}
-          title="Use built-in example data instead of the live server"
-        />
-      </div>
-
+      {/* Kept small so the eight links never need a scroll box at 100% zoom on a 1366 × 768 laptop.
+          The "Example data" switch (a developer setting) lives on the Account page. */}
       {account && (
-        <div className="border-t border-line pt-4">
-          {isGuest ? (
-            <div className="flex flex-col gap-2 px-1">
-              <p className="px-2 text-[13px] leading-snug text-fg-muted">
-                You’re using SkillForge as a guest. Sign up to keep your progress and come back from any device.
-              </p>
-              <button type="button" onClick={() => go('signup')} className={buttonClass('primary', 'sm', 'w-full')}>
-                Sign up to save your progress
-              </button>
-              <button type="button" onClick={() => go('login')} className={buttonClass('ghost', 'sm', 'w-full')}>
-                I already have an account
-              </button>
-              <button
-                type="button"
-                onClick={() => go('account')}
-                aria-current={activePage === 'account' ? 'page' : undefined}
-                className="flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] text-fg-muted hover:bg-subtle hover:text-fg aria-[current=page]:bg-subtle aria-[current=page]:text-fg"
-              >
-                <UserRound size={16} aria-hidden="true" />
-                Account
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-1">
-              <button
-                type="button"
-                onClick={() => go('account')}
-                aria-current={activePage === 'account' ? 'page' : undefined}
-                aria-label={`Your account: ${account.name}`}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-subtle aria-[current=page]:bg-subtle"
-              >
+        <div className="flex flex-col gap-2 border-t border-line pt-4">
+          {mockMode && (
+            <button
+              type="button"
+              onClick={() => go('account')}
+              title="Example data is on. Turn it off on the Account page."
+              className="self-start rounded-full border border-line px-2 py-px text-[11px] font-medium text-fg-subtle hover:text-fg"
+            >
+              Example data is on
+            </button>
+          )}
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => go('account')}
+              aria-current={activePage === 'account' ? 'page' : undefined}
+              aria-label={isGuest ? 'Your account: guest' : `Your account: ${account.name}`}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-subtle aria-[current=page]:bg-subtle"
+            >
+              {isGuest ? (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-strong text-fg-muted" aria-hidden="true">
+                  <UserRound size={16} />
+                </span>
+              ) : (
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-strong text-[13px] font-medium text-accent-fg" aria-hidden="true">
                   {account.name.charAt(0).toUpperCase()}
                 </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{account.name}</span>
-                  <span className="block truncate text-[12px] text-fg-muted">{account.email}</span>
-                </span>
-              </button>
+              )}
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{isGuest ? 'Guest' : account.name}</span>
+                <span className="block truncate text-[12px] text-fg-muted">{isGuest ? 'Saved on this browser only' : account.email}</span>
+              </span>
+            </button>
+            {!isGuest && (
               <button
                 type="button"
                 disabled={loggingOut}
@@ -178,12 +165,18 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
                   setLoggingOut(true);
                   void logout();
                 }}
-                className="flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] text-fg-muted hover:bg-subtle hover:text-fg"
+                aria-label={loggingOut ? 'Logging out' : 'Log out'}
+                title="Log out"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-subtle hover:text-fg"
               >
                 <LogOut size={16} aria-hidden="true" />
-                {loggingOut ? 'Logging out…' : 'Log out'}
               </button>
-            </div>
+            )}
+          </div>
+          {isGuest && (
+            <button type="button" onClick={() => go('signup')} className={buttonClass('primary', 'sm', 'w-full')}>
+              Sign up to save your progress
+            </button>
           )}
         </div>
       )}
@@ -246,20 +239,26 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
         </div>
       )}
 
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        {/* Large screens: the theme button sits at the top, as on the landing page */}
-        <div className="mx-auto hidden w-full max-w-6xl justify-end px-8 pt-4 lg:flex">
+      <div className="relative flex min-h-screen flex-col lg:pl-64">
+        {/* Large screens: the theme button sits at the top right, as on the landing page. It floats instead of taking
+            its own row, so pages start higher (Phase F1, 100% zoom on a laptop). */}
+        <div className="absolute right-6 top-5 z-10 hidden lg:block">
           <ThemeButton />
         </div>
-        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10 lg:pt-2">
+        <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8 sm:py-10 lg:pt-8">
           {/* The profile could not load (e.g. server unreachable): say so on every page. */}
           {!profile && !loading && error && (
             <ErrorAlert
               className="mb-6"
               title="We couldn't load your profile"
-              message={`${error}${mockMode ? '' : ' You can turn on “Example data” in the menu to look around without the server.'}`}
+              message={`${error}${mockMode ? '' : ' You can also look around with example data instead of the server.'}`}
               onRetry={() => window.location.reload()}
             />
+          )}
+          {!profile && !loading && error && !mockMode && (
+            <button type="button" onClick={() => toggleMockMode(true)} className={buttonClass('secondary', 'sm', '-mt-3 mb-6')}>
+              Use example data
+            </button>
           )}
           {/* Phase M1: every page builds itself (named cursors drag out each section); off under reduced motion. */}
           <BuildStage pageKey={activePage}>{children}</BuildStage>

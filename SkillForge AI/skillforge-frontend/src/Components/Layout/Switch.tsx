@@ -10,7 +10,7 @@ interface SwitchProps {
   className?: string;
 }
 
-/** On/off switch with its label (used in the sidebar for example data and dark theme). */
+/** On/off switch with its label (the Example data setting on the Account page). */
 export const Switch: React.FC<SwitchProps> = ({ label, checked, onChange, title, className = '' }) => (
   <label
     title={title}

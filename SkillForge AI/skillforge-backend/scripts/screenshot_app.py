@@ -66,13 +66,16 @@ def wait_for_models(limit: float = 240) -> None:
     raise SystemExit("The backend's AI models are not ready; start the backend first.")
 
 
-def make_guest(about: bool = False) -> tuple[str, str]:
+def make_guest(about: bool = False, resume: str = "strong.pdf") -> tuple[str, str]:
+    """A fresh guest with the given sample resume analysed ("none" = no resume, for the first-visit pages)."""
     wait_for_models()
     g = api("POST", "/auth/guest", body={"remember_me": True})
     token, pid = g["token"], g["profile_id"]
+    if resume == "none":
+        return token, pid
     boundary = uuid.uuid4().hex
-    pdf = (ROOT / "tests" / "fixtures" / "resumes" / "strong.pdf").read_bytes()
-    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"strong.pdf\"\r\n"
+    pdf = (ROOT / "tests" / "fixtures" / "resumes" / resume).read_bytes()
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{resume}\"\r\n"
             "Content-Type: application/pdf\r\n\r\n").encode() + pdf + f"\r\n--{boundary}--\r\n".encode()
     api("POST", f"/profiles/{pid}/resume", token, raw=body, ctype=f"multipart/form-data; boundary={boundary}")
     api("POST", f"/profiles/{pid}/resume/analysis", token)
@@ -124,7 +127,39 @@ class Page:
         print("saved", path)
 
 
-async def run(out: Path, pages: list[str], token: str, reduced: bool = False):
+# Phase F1: what a laptop at 100% zoom shows of the page (screen minus the browser's tab and address bars, ~110 px).
+FOLD_SIZES = [(1366, 657), (1280, 610)]
+
+LAYOUT_CHECK = """(() => {
+  const nav = [...document.querySelectorAll('aside nav')].find(n => n.offsetParent !== null);
+  return JSON.stringify({
+    sidebarScrolls: nav ? nav.scrollHeight > nav.clientHeight + 1 : null,
+    sidebarFits: (() => { const a = document.querySelector('aside > div'); return a ? a.scrollHeight <= innerHeight + 1 : null; })(),
+    sideways: document.documentElement.scrollWidth > innerWidth + 1,
+  });
+})()"""
+
+
+async def fold_shots(page: "Page", out: Path, pages: list[str]) -> int:
+    """Viewport-only screenshots at laptop sizes (light + dark) and a layout check per page; returns the problem count."""
+    problems = 0
+    for theme in ("light", "dark"):
+        await page.js(f"localStorage.setItem('skillforge_theme', '{theme}'); true")
+        for name in pages:
+            for width, height in FOLD_SIZES:
+                await page.send("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+                await page.goto(f"{APP}/#{name}", wait=7)
+                data = await page.send("Page.captureScreenshot", format="png")
+                path = out / f"{name}_{width}x{height}_{theme}.png"
+                path.write_bytes(base64.b64decode(data["data"]))
+                check = json.loads(await page.js(LAYOUT_CHECK))
+                bad = check["sidebarScrolls"] or check["sidebarFits"] is False or check["sideways"]
+                problems += bool(bad)
+                print(("PROBLEM " if bad else "ok      ") + f"{path.name}  {check}")
+    return problems
+
+
+async def run(out: Path, pages: list[str], token: str, reduced: bool = False, fold: bool = False):
     with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/json") as res:
         target = next(t for t in json.loads(res.read()) if t["type"] == "page")
     async with websockets.connect(target["webSocketDebuggerUrl"], max_size=50_000_000) as ws:
@@ -140,6 +175,10 @@ async def run(out: Path, pages: list[str], token: str, reduced: bool = False):
             f"localStorage.setItem('skillforge_auth_token_live', {json.dumps(token)});"
             "localStorage.setItem('skillforge_theme', 'light'); true"
         )
+        if fold:
+            problems = await fold_shots(page, out, pages)
+            print(f"{problems} layout problem(s)")
+            return
         for theme in ("light", "dark"):
             await page.js(f"localStorage.setItem('skillforge_theme', '{theme}'); true")
             for name in pages:
@@ -182,11 +221,15 @@ def main() -> int:
     parser.add_argument("--pages", default="gaps")
     parser.add_argument("--reduced", action="store_true", help="emulate prefers-reduced-motion: reduce")
     parser.add_argument("--about", action="store_true", help="also fill in interests, experience level and industry")
+    parser.add_argument("--resume", default="strong.pdf",
+                        help="sample resume from tests/fixtures/resumes (e.g. weak.pdf), or none")
+    parser.add_argument("--fold", action="store_true",
+                        help="only what a 1366x768 / 1280x720 laptop shows at 100%% zoom, plus a sidebar / overflow check")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     profile_dir = args.out.parent / (args.out.name + "_edge_profile")
 
-    token, _ = make_guest(args.about)
+    token, _ = make_guest(args.about, args.resume)
     edge = subprocess.Popen([EDGE, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={profile_dir}",
                              "--no-first-run", "--disable-extensions", "--window-size=1366,900", "about:blank"])
     try:
@@ -196,7 +239,7 @@ def main() -> int:
                 break
             except OSError:
                 time.sleep(0.5)
-        asyncio.run(run(args.out, args.pages.split(","), token, args.reduced))
+        asyncio.run(run(args.out, args.pages.split(","), token, args.reduced, args.fold))
     finally:
         edge.terminate()
         edge.wait(timeout=10)

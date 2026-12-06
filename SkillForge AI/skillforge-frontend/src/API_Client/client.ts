@@ -115,7 +115,7 @@ export function setMockMode(enabled: boolean): void {
 /**
  * Per-module live switch. The backend is built module by module, so modules that aren't built yet
  * keep using example data (and say so on their page) while the others use the server.
- * - The "Example data" switch in the header (isMockMode) puts every module on example data.
+ * - The "Example data" switch on the Account page (isMockMode) puts every module on example data.
  * - Otherwise a module is live if it is listed in VITE_LIVE_MODULES (comma-separated); unset = all live.
  *
  * Accounts and profiles belong to the `profile` module: when it is live, login and the profile use the server.
@@ -132,7 +132,7 @@ export function isModuleLive(module: ModuleId): boolean {
 
 /**
  * True when this module shows example data only because it isn't built yet (the server is used for
- * other modules). False when the header "Example data" switch is on: then everything is example data on purpose.
+ * other modules). False when the "Example data" switch (Account page) is on: then everything is example data on purpose.
  */
 export function isUnbuiltModule(module: ModuleId): boolean {
   return !isMockMode() && !isModuleLive(module);

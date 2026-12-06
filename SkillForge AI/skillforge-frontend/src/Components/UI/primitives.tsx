@@ -104,11 +104,11 @@ export const TypedText: React.FC<{ text: string }> = ({ text }) => {
 export const PageHeader: React.FC<PageHeaderProps> = ({ eyebrow, title, description, actions }) => (
   <header className="flex flex-wrap items-end justify-between gap-4">
     <div className="max-w-2xl">
-      {eyebrow && <p className="mb-3 text-sm text-fg-muted">{eyebrow}</p>}
-      <h1 className="text-3xl font-medium tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
+      {eyebrow && <p className="mb-2 text-sm text-fg-muted">{eyebrow}</p>}
+      <h1 className="text-3xl font-medium tracking-tight sm:text-[2.25rem] sm:leading-[1.15]">
         <TypedText text={title} />
       </h1>
-      {description && <p className="mt-3 text-base leading-relaxed text-fg-muted">{description}</p>}
+      {description && <p className="mt-2 text-[15px] leading-relaxed text-fg-muted">{description}</p>}
     </div>
     {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
   </header>

@@ -1,7 +1,5 @@
 import React, { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
-import Photo from '../Components/UI/Photo';
-import { PHOTOS } from '../utils/photos';
 import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import JourneySteps from '../Components/Journey/JourneySteps';
@@ -59,6 +57,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     .sort((a, b) => b.priority_score - a.priority_score)
     .slice(0, 4);
 
+  // Shown when every step is done: the first three skills of the learning plan.
+  const upNext = (learningPath?.steps ?? []).slice().sort((a, b) => a.step_order - b.step_order).slice(0, 3);
+
   const stats = [
     { label: 'Resume score', value: atsResult ? atsResult.total_score : null, suffix: ' / 100', link: atsResult ? 'See how to improve' : 'Upload resume', page: 'resume' as PageId },
     { label: 'Role match', value: summary ? summary.match_percentage : null, suffix: '%', link: 'See skill gaps', page: 'gaps' as PageId },
@@ -69,25 +70,26 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <p className="mb-3 text-sm text-fg-muted">
+        <p className="mb-2 text-sm text-fg-muted">
           {selectedRole ? `Your path to ${selectedRole.title}` : 'Your career journey'}
         </p>
-        <h1 className="text-3xl font-medium tracking-tight sm:text-[2.75rem] sm:leading-[1.1]">
+        <h1 className="text-3xl font-medium tracking-tight sm:text-[2.25rem] sm:leading-[1.15]">
           {done.size === 0 ? 'Let’s get started' : done.size === TOTAL_STEPS ? 'You’ve completed every step' : `You’re ${done.size} of ${TOTAL_STEPS} steps in`}
         </h1>
       </header>
 
       <JourneySteps done={done} current={next?.number ?? null} onNavigate={onNavigate} notes={notes} />
 
+      {/* Phase F1: no big photo cards (they took half the screen to say one sentence). The next step is a compact
+          card; once every step is done the card shows the first skills of the learning plan instead. */}
       {next ? (
-        <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900 text-white">
-          <Photo photo={PHOTOS.forestPath} width={1600} decorative eager className="absolute inset-0 -z-10" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-zinc-950/90 via-zinc-950/60 to-zinc-950/10" aria-hidden="true" />
-          <div className="flex min-h-72 flex-col justify-end gap-6 p-6 sm:p-10">
-            <div className="max-w-xl">
-              <p className="text-sm text-zinc-300">Next step, {next.number} of {TOTAL_STEPS}</p>
-              <h2 className="mt-2 text-3xl font-normal tracking-tight sm:text-4xl">{next.action}</h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-zinc-200">
+        <section aria-labelledby="next-step-title" className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+          <span className="absolute inset-y-0 left-0 w-1 bg-accent" aria-hidden="true" />
+          <div className="flex flex-col gap-4 p-5 pl-6 sm:p-6 sm:pl-7 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-[13px] text-fg-muted">Next step, {next.number} of {TOTAL_STEPS}</p>
+              <h2 id="next-step-title" className="mt-1 text-2xl font-medium tracking-tight">{next.action}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
                 {next.number === 2 && flagged > 0
                   ? `${flagged} of the skills we found need a quick check before we use them.`
                   : next.number === 5 && gapsLeft
@@ -95,20 +97,45 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   : next.why}
               </p>
             </div>
-            <button type="button" onClick={() => onNavigate(next.page)} className={buttonClass('inverse', 'lg', 'self-start !bg-white !text-zinc-900')}>
+            <button type="button" onClick={() => onNavigate(next.page)} className={buttonClass('primary', 'md', 'shrink-0 self-start md:self-auto')}>
               {next.action}
-              <ArrowRight size={18} aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
         </section>
       ) : (
-        <section className="relative isolate overflow-hidden rounded-3xl bg-zinc-900 text-white">
-          <Photo photo={PHOTOS.ridges} width={1600} decorative className="absolute inset-0 -z-10" />
-          <div className="absolute inset-0 -z-10 bg-zinc-950/60" aria-hidden="true" />
-          <div className="p-6 sm:p-10">
-            <h2 className="text-3xl font-normal tracking-tight">Your plan is ready.</h2>
-            <p className="mt-2 max-w-lg text-zinc-200">Keep following your learning plan and come back to update your skills as you go.</p>
+        <section aria-labelledby="plan-next-title" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-[13px] text-fg-muted">Every step done. Keep going with your plan.</p>
+              <h2 id="plan-next-title" className="mt-1 text-2xl font-medium tracking-tight">Up next in your learning plan</h2>
+            </div>
+            <button type="button" onClick={() => onNavigate('learning')} className={buttonClass('secondary', 'sm')}>
+              Open learning plan
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
           </div>
+          {upNext.length > 0 ? (
+            <ol className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+              {upNext.map((step) => (
+                <li key={step.step_id} className="flex flex-col gap-1 rounded-xl border border-line p-4">
+                  <span className="text-[12px] tabular-nums text-fg-subtle">
+                    {String(step.step_order).padStart(2, '0')} · about {step.estimated_duration_weeks} {step.estimated_duration_weeks === 1 ? 'week' : 'weeks'}
+                  </span>
+                  <span className="text-sm font-semibold">{step.skill_name}</span>
+                  {step.resources[0] ? (
+                    <a href={step.resources[0].url} target="_blank" rel="noreferrer" className="mt-auto truncate pt-1 text-[13px] text-fg-muted underline-offset-2 hover:text-fg hover:underline">
+                      Start with: {step.resources[0].title}
+                    </a>
+                  ) : (
+                    <span className="mt-auto pt-1 text-[13px] text-fg-muted">No resource yet</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-3 text-sm text-fg-muted">You have every skill this career needs. Come back and update your skills as you learn more.</p>
+          )}
         </section>
       )}
 

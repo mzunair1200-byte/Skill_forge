@@ -35,32 +35,34 @@ export const CareerGoalCard: React.FC<CareerGoalCardProps> = ({ onNavigate }) =>
   };
 
   return (
-    <Card className="flex flex-col gap-4">
-      <div>
-        <h2 className="text-lg font-medium tracking-tight">Which career are you aiming for?</h2>
-        <p className="mt-1 text-sm text-fg-muted">
-          We’ll check your skills against it and build your learning plan for it. You can change it any time.
-        </p>
-      </div>
-      <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
-        <SelectField
-          label="Career goal"
-          id="resume-career-goal"
-          className="w-full sm:w-80"
-          value={careerGoalRoleId}
-          disabled={saving || roles.length === 0}
-          onChange={(e) => void change(e.target.value)}
-        >
-          <option value="">Not sure yet</option>
-          {roles.map((r) => (
-            <option key={r.role_id} value={r.role_id}>{r.title}</option>
-          ))}
-        </SelectField>
-        {!careerGoalRoleId && (
-          <button type="button" onClick={() => onNavigate('recommendations')} className="pb-3 text-sm font-semibold underline-offset-2 hover:underline">
-            Not sure? See which careers fit you
-          </button>
-        )}
+    <Card className="flex flex-col gap-3">
+      <div className="flex flex-col gap-x-8 gap-y-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-xl">
+          <h2 className="text-lg font-medium tracking-tight">Which career are you aiming for?</h2>
+          <p className="mt-1 text-sm text-fg-muted">
+            We’ll check your skills against it and build your learning plan for it. You can change it any time.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
+          <SelectField
+            label="Career goal"
+            id="resume-career-goal"
+            className="w-full sm:w-80"
+            value={careerGoalRoleId}
+            disabled={saving || roles.length === 0}
+            onChange={(e) => void change(e.target.value)}
+          >
+            <option value="">Not sure yet</option>
+            {roles.map((r) => (
+              <option key={r.role_id} value={r.role_id}>{r.title}</option>
+            ))}
+          </SelectField>
+          {!careerGoalRoleId && (
+            <button type="button" onClick={() => onNavigate('recommendations')} className="pb-2.5 text-sm font-semibold underline-offset-2 hover:underline">
+              Not sure? See which careers fit you
+            </button>
+          )}
+        </div>
       </div>
       {saved && (
         <p role="status" className="flex items-center gap-1.5 text-sm text-success">
