@@ -23,6 +23,10 @@ import {
   ProfileEducation,
   ProfileExperience,
   ProfileProject,
+  EntryKind,
+  EntryInput,
+  EntryTypes,
+  ENTRY_ID,
 } from './types';
 import {
   MOCK_PROFILE,
@@ -198,6 +202,42 @@ export async function updateProfile(profileId: string, data: Partial<Profile>): 
   }
   const res = await apiClient.put<Profile>(`/profiles/${profileId}`, data);
   return res.data;
+}
+
+// ---------- Phase F4a: education, experience and projects the user adds, edits or removes ----------
+
+/** Adds an entry; it becomes the user's own (a new resume never replaces it). */
+export async function addEntry<K extends EntryKind>(profileId: string, kind: K, data: EntryInput<K>): Promise<EntryTypes[K]> {
+  if (!isModuleLive('profile')) {
+    await delay(200);
+    const id = `${kind.slice(0, 4)}_example_${Date.now()}`;
+    return { ...data, [ENTRY_ID[kind]]: id, profile_id: profileId, source: 'user' } as unknown as EntryTypes[K];
+  }
+  const res = await apiClient.post<EntryTypes[K]>(`/profiles/${profileId}/${kind}`, data);
+  return res.data;
+}
+
+/** Changes an entry; a resume entry the user edits becomes theirs. */
+export async function editEntry<K extends EntryKind>(
+  profileId: string,
+  kind: K,
+  entryId: string,
+  data: EntryInput<K>
+): Promise<EntryTypes[K]> {
+  if (!isModuleLive('profile')) {
+    await delay(200);
+    return { ...data, [ENTRY_ID[kind]]: entryId, profile_id: profileId, source: 'user' } as unknown as EntryTypes[K];
+  }
+  const res = await apiClient.put<EntryTypes[K]>(`/profiles/${profileId}/${kind}/${entryId}`, data);
+  return res.data;
+}
+
+export async function removeEntry(profileId: string, kind: EntryKind, entryId: string): Promise<void> {
+  if (!isModuleLive('profile')) {
+    await delay(150);
+    return;
+  }
+  await apiClient.delete(`/profiles/${profileId}/${kind}/${entryId}`);
 }
 
 export async function deleteProfile(profileId: string): Promise<{ success: boolean; message: string }> {

@@ -4,12 +4,12 @@ import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import SkillReviewList from '../Components/Resume/SkillReviewList';
+import { EducationSection, ExperienceSection, ProjectsSection } from '../Components/Profile/EntrySections';
 import StepFooter from '../Components/Journey/StepFooter';
-import { Badge, Button, Card, PageHeader, SectionTitle, SelectField } from '../Components/UI/primitives';
+import { Button, Card, PageHeader, SectionTitle, SelectField } from '../Components/UI/primitives';
 import type { ExperienceLevel } from '../API_Client/types';
 import { inputClass } from '../utils/ui';
 import { stepLabel } from '../utils/journey';
-import { dateRange, joinParts } from '../utils/labels';
 
 interface ProfilePageProps {
   onNavigate: (page: PageId) => void;
@@ -24,15 +24,8 @@ const EXPERIENCE_LEVELS: Array<[ExperienceLevel, string]> = [
   ['3_plus_years', 'More than 3 years of work'],
 ];
 
-const EXPERIENCE_TYPE: Record<string, string> = {
-  job: 'Job',
-  internship: 'Internship',
-  freelance: 'Freelance',
-  research: 'Research',
-};
-
 export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
-  const { profile, roles, skills, education, experience, projects, updateProfileInfo, setSelectedRoleId, addSkill, confirmSkill, editSkill, discardSkill } =
+  const { profile, roles, skills, updateProfileInfo, setSelectedRoleId, addSkill, confirmSkill, editSkill, discardSkill } =
     useProfile();
   // A goal typed before the list existed stays selectable until the user picks a career from the list.
   const savedGoal = profile?.career_goal.trim() ?? '';
@@ -201,73 +194,13 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ onNavigate }) => {
         </form>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card>
-          <SectionTitle title="Experience" description="Found in your resume." />
-          {experience.length === 0 ? (
-            <p className="text-sm text-fg-muted">No experience found yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {experience.map((x) => (
-                <li key={x.experience_id}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold">{x.title}</p>
-                    <Badge>{EXPERIENCE_TYPE[x.type] ?? x.type}</Badge>
-                  </div>
-                  <p className="text-[13px] text-fg-muted">
-                    {joinParts(x.organization, dateRange(x.start_date, x.end_date))}
-                  </p>
-                  {/* one bullet per line, as on the resume */}
-                  <p className="mt-1 whitespace-pre-line text-sm text-fg-muted">{x.description}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card>
-          <SectionTitle title="Education" description="Found in your resume." />
-          {education.length === 0 ? (
-            <p className="text-sm text-fg-muted">No education found yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-4">
-              {education.map((ed) => (
-                <li key={ed.education_id}>
-                  <p className="text-sm font-semibold">
-                    {ed.degree && ed.field ? `${ed.degree} in ${ed.field}` : ed.degree || ed.field || ed.institution}
-                  </p>
-                  <p className="text-[13px] text-fg-muted">
-                    {joinParts(ed.institution, dateRange(ed.start_year, ed.end_year))}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+      {/* Phase F4c: filled from the resume; the user can add, edit or remove entries */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <ExperienceSection />
+        <EducationSection />
       </div>
 
-      <Card>
-        <SectionTitle title="Projects" description="Projects help us judge your practical experience." />
-        {projects.length === 0 ? (
-          <p className="text-sm text-fg-muted">No projects found yet.</p>
-        ) : (
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {projects.map((p) => (
-              <li key={p.project_id} className="rounded-xl border border-line p-4">
-                <p className="text-sm font-semibold">{p.title}</p>
-                <p className="mt-1 whitespace-pre-line text-sm text-fg-muted">{p.description}</p>
-                {p.skills && p.skills.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {p.skills.map((s) => (
-                      <Badge key={s}>{s}</Badge>
-                    ))}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <ProjectsSection />
 
       <StepFooter
         text={flagged > 0 ? `${flagged} skills still need your review. You can carry on and come back later.` : 'Your skills are ready. Next, see what you still need for your career goal.'}

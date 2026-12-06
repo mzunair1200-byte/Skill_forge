@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -176,6 +177,31 @@ def split_post_sections(description: str) -> dict[str, str]:
     return {name: "\n".join(lines) for name, lines in parts.items() if lines}
 
 
+class MemoEmbeddings:
+    """Remembers the vector of every text it has embedded (Phase F3 follow-up).
+
+    Job posts repeat the same leftover phrases thousands of times: the 2,410 sample posts give 16,020 phrases to
+    compare with the dictionary but only 45 different ones. Embedding each again made loading take about 30 minutes;
+    with this it takes a few minutes. Anything else is passed to the wrapped service.
+    """
+
+    def __init__(self, embeddings: EmbeddingService) -> None:
+        self._inner = embeddings
+        self._cache: dict[str, np.ndarray] = {}
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        new = list(dict.fromkeys(t for t in texts if t not in self._cache))
+        if new:
+            for text, vector in zip(new, self._inner.encode(new)):
+                self._cache[text] = vector
+        if not texts:
+            return self._inner.encode([])
+        return np.stack([self._cache[t] for t in texts])
+
+    def __getattr__(self, name):
+        return getattr(self._inner, name)
+
+
 def post_skill_ids(
     description: str,
     extractor: SkillExtractor,
@@ -222,6 +248,7 @@ def load_job_posts(
 
     seen: set[tuple[str, str, str]] = set()
     skill_total = 0
+    memo = MemoEmbeddings(embeddings)  # the same phrases repeat across posts: embed each once
     for post in posts:
         key = dedupe_key(post)
         if key in seen:
@@ -235,7 +262,7 @@ def load_job_posts(
             summary.unmapped_role_missing[wanted] += 1
         else:
             summary.unmapped_no_rule += 1
-        skills = post_skill_ids(post["description"], extractor, dictionary, embeddings, config)
+        skills = post_skill_ids(post["description"], extractor, dictionary, memo, config)
         skill_total += len(skills)
         if not skills:
             summary.posts_without_skills += 1

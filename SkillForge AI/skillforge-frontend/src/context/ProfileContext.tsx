@@ -12,6 +12,10 @@ import {
   ProfileEducation,
   ProfileExperience,
   ProfileProject,
+  EntryKind,
+  EntryInput,
+  EntryTypes,
+  ENTRY_ID,
 } from '../API_Client/types';
 import * as api from '../API_Client/skillforgeApi';
 import {
@@ -87,6 +91,10 @@ interface ProfileContextType {
   careerGoalRoleId: string;
   markMarketVisited: () => void;
   updateProfileInfo: (updates: Partial<Profile>) => Promise<void>;
+  /** Phase F4: education / experience / projects the user adds, edits or removes (throw ApiError for the form). */
+  addEntry: <K extends EntryKind>(kind: K, data: EntryInput<K>) => Promise<void>;
+  editEntry: <K extends EntryKind>(kind: K, entryId: string, data: EntryInput<K>) => Promise<void>;
+  removeEntry: (kind: EntryKind, entryId: string) => Promise<void>;
   addSkill: (name: string, category?: string) => void;
   confirmSkill: (profileSkillId: string) => void;
   editSkill: (profileSkillId: string, updatedName: string, category?: string) => void;
@@ -385,6 +393,7 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
     if (!profile) return;
     try {
       const data = await api.getProfile(profile.profile_id);
+      setProfile(data.profile); // the analysis may have filled the education background (Phase F4a)
       setEducation(data.education);
       setExperience(data.experience);
       setProjects(data.projects);
@@ -406,6 +415,32 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
       setError(errorMessage(err, 'Profile could not be updated.'));
       throw err;
     }
+  };
+
+  // Phase F4: entries. Each list is replaced with a new array so the pages redraw.
+  const setEntries = <K extends EntryKind>(kind: K, update: (rows: EntryTypes[K][]) => EntryTypes[K][]) => {
+    if (kind === 'education') setEducation((rows) => update(rows as EntryTypes[K][]) as ProfileEducation[]);
+    else if (kind === 'experience') setExperience((rows) => update(rows as EntryTypes[K][]) as ProfileExperience[]);
+    else setProjects((rows) => update(rows as EntryTypes[K][]) as ProfileProject[]);
+  };
+  const idOf = <K extends EntryKind>(kind: K, row: EntryTypes[K]) => (row as unknown as Record<string, string>)[ENTRY_ID[kind]];
+
+  const addEntry = async <K extends EntryKind>(kind: K, data: EntryInput<K>) => {
+    if (!profile) return;
+    const row = await api.addEntry(profile.profile_id, kind, data);
+    setEntries(kind, (rows) => [...rows, row]);
+  };
+
+  const editEntry = async <K extends EntryKind>(kind: K, entryId: string, data: EntryInput<K>) => {
+    if (!profile) return;
+    const row = await api.editEntry(profile.profile_id, kind, entryId, data);
+    setEntries(kind, (rows) => rows.map((r) => (idOf(kind, r) === entryId ? row : r)));
+  };
+
+  const removeEntry = async (kind: EntryKind, entryId: string) => {
+    if (!profile) return;
+    await api.removeEntry(profile.profile_id, kind, entryId);
+    setEntries(kind, (rows) => rows.filter((r) => idOf(kind, r) !== entryId));
   };
 
   // Results computed from the old skill list are no longer valid once skills change.
@@ -588,6 +623,9 @@ export const ProfileProvider: React.FC<{ children: ReactNode }> = ({ children })
         toggleMockMode,
         setSelectedRoleId,
         updateProfileInfo,
+        addEntry,
+        editEntry,
+        removeEntry,
         addSkill,
         confirmSkill,
         editSkill,

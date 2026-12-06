@@ -41,7 +41,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({ activePage, onNavigate
               Log in
             </button>
           )}
-          <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'sm')}>
+          <button type="button" onClick={() => onNavigate(account ? 'dashboard' : 'resume')} className={buttonClass('primary', 'sm')}>
             {account ? 'Open SkillForge' : 'Get started'}
           </button>
         </div>

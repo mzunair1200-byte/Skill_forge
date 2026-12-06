@@ -129,7 +129,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </p>
             </HeroPart>
             <HeroPart className="mt-8 flex flex-wrap gap-3">
-              <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg', 'group')}>
+              <button type="button" onClick={() => onNavigate(account ? 'dashboard' : 'resume')} className={buttonClass('primary', 'lg', 'group')}>
                 {startLabel}
                 <ArrowRight size={18} aria-hidden="true" className="transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
               </button>
@@ -258,7 +258,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <h2 className="max-w-xl text-3xl font-normal leading-tight tracking-tight text-white sm:text-5xl">See the whole picture before you choose.</h2>
             <p className="max-w-md text-base text-zinc-200">It takes about a minute to get your first results. No sign-up needed.</p>
             <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => onNavigate('dashboard')} className={buttonClass('primary', 'lg')}>
+              <button type="button" onClick={() => onNavigate(account ? 'dashboard' : 'resume')} className={buttonClass('primary', 'lg')}>
                 {startLabel}
                 <ArrowRight size={18} aria-hidden="true" />
               </button>

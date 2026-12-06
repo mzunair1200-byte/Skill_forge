@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.config import SCORING, ScoringConfig, get_settings
 from app.ids import new_id
+from app.services import entry_service
 from app.models import (
     AtsResult, Profile, ProfileEducation, ProfileExperience, ProfileProject, ProfileSkill, Resume,
 )
@@ -292,12 +293,19 @@ class ResumeAnalyzerService:
         db.execute(delete(ProfileExperience).where(ProfileExperience.profile_id == pid, ProfileExperience.source == "resume"))
         db.execute(delete(ProfileProject).where(ProfileProject.profile_id == pid, ProfileProject.source == "resume"))
 
-        education = entries.parse_education(sections.get("education"))
-        experience = entries.parse_experience(sections.get("experience"))
+        # Phase F4a: the user's own entries stay; a resume entry they already have is not added twice
+        mine = entry_service.user_keys(profile)
+        education = [e for e in entries.parse_education(sections.get("education"))
+                     if entry_service.entry_key("education", e) not in mine["education"]]
+        experience = [e for e in entries.parse_experience(sections.get("experience"))
+                      if entry_service.entry_key("experience", e) not in mine["experience"]]
         for e in education:
             db.add(ProfileEducation(education_id=new_id("edu"), profile_id=pid, source="resume", **vars(e)))
         for e in experience:
             db.add(ProfileExperience(experience_id=new_id("exp"), profile_id=pid, source="resume", **vars(e)))
+        if not (profile.academic_background or "").strip() and education:
+            # the profile's "education background" was still empty: fill it from the resume (the user can change it)
+            profile.academic_background = entry_service.background_from_education(education)
 
         def find_skills(text: str) -> list[str]:
             names: list[str] = []
@@ -307,7 +315,8 @@ class ResumeAnalyzerService:
                     names.append(skill.name)
             return names
 
-        projects = entries.parse_projects(sections.get("projects"), find_skills)
+        projects = [e for e in entries.parse_projects(sections.get("projects"), find_skills)
+                    if entry_service.entry_key("projects", e) not in mine["projects"]]
         for e in projects:
             db.add(ProfileProject(project_id=new_id("proj"), profile_id=pid, source="resume", **vars(e)))
         # Don't expire `profile` here: new ProfileSkill rows are still pending in profile.skills, and expiring the

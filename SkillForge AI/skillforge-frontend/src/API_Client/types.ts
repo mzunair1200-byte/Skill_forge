@@ -55,8 +55,10 @@ export interface ProfileEducation {
   institution: string;
   degree: string;
   field: string;
-  start_year: number;
+  start_year?: number | null;
   end_year?: number | null;
+  /** 'user' = added or edited by the user (Phase F4a): a new resume never replaces it. */
+  source?: 'resume' | 'user';
 }
 
 export interface ProfileExperience {
@@ -68,6 +70,7 @@ export interface ProfileExperience {
   start_date: string;
   end_date?: string | null;
   description: string;
+  source?: 'resume' | 'user';
 }
 
 export interface ProfileProject {
@@ -79,6 +82,17 @@ export interface ProfileProject {
   source: 'resume' | 'user';
   skills?: string[];
 }
+
+// ---------- Phase F4a: entries the user adds or edits ----------
+export interface EntryTypes {
+  education: ProfileEducation;
+  experience: ProfileExperience;
+  projects: ProfileProject;
+}
+export type EntryKind = keyof EntryTypes;
+export const ENTRY_ID = { education: 'education_id', experience: 'experience_id', projects: 'project_id' } as const;
+/** What the user sends: the entry without its id, owner and source. */
+export type EntryInput<K extends EntryKind> = Omit<EntryTypes[K], (typeof ENTRY_ID)[K] | 'profile_id' | 'source'>;
 
 export interface Resume {
   resume_id: string;

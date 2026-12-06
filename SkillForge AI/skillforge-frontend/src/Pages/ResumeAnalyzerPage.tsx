@@ -4,7 +4,7 @@ import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import AtsScoreCard from '../Components/Resume/AtsScoreCard';
 import SkillReviewList from '../Components/Resume/SkillReviewList';
-import CareerGoalCard from '../Components/Resume/CareerGoalCard';
+import CompleteProfileCard from '../Components/Resume/CompleteProfileCard';
 import AnalysisAgents from '../Components/Resume/AnalysisAgents';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import StepFooter from '../Components/Journey/StepFooter';
@@ -209,7 +209,8 @@ export const ResumeAnalyzerPage: React.FC<ResumeAnalyzerPageProps> = ({ onNaviga
       {atsResult && !analyzing && (
         <>
           <AtsScoreCard result={atsResult} />
-          <CareerGoalCard onNavigate={onNavigate} />
+          {/* Phase F4b: asks only what the resume didn't answer; re-checks when the profile changes (the resume fills the education) */}
+          <CompleteProfileCard key={profile?.updated_at} onNavigate={onNavigate} />
           <SkillReviewList
             skills={skills}
             onConfirm={confirmSkill}

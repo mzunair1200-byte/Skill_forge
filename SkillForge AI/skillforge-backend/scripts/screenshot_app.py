@@ -185,11 +185,12 @@ async def run(out: Path, pages: list[str], token: str, reduced: bool = False, fo
                 await page.goto(f"{APP}/#{name}", wait=7)
                 await page.shot(out / f"{name}_{theme}.png", 1366)
                 if name == "resume" and theme == "light":
-                    # answer "Which career are you aiming for?" with Data Scientist (later pages follow it)
+                    # "Complete your profile" (Phase F4b): career goal Data Scientist (later pages follow it), then Save
                     await page.js(
-                        "(() => { const s = document.querySelector('#resume-career-goal');"
+                        "(() => { const s = document.querySelector('#resume-career-goal'); if (!s) return false;"
                         " const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;"
-                        " set.call(s, 'role_data_scientist'); s.dispatchEvent(new Event('change', {bubbles: true})); return true; })()"
+                        " set.call(s, 'role_data_scientist'); s.dispatchEvent(new Event('change', {bubbles: true}));"
+                        " setTimeout(() => s.form.querySelector('button[type=submit]').click(), 200); return true; })()"
                     )
                     await asyncio.sleep(2)
                     await page.shot(out / "resume_goal_light.png", 1366)
