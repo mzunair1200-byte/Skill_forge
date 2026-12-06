@@ -639,7 +639,31 @@ def _surface(rng: random.Random, name: str, aliases: dict[str, list[str]]) -> st
     return name
 
 
-def _post(rng, title, skills_spec, duties, team, aliases, companies, number, about="", degree=""):
+# Monthly salary in PKR (invented for the sample data, Phase F5): a range per level, scaled per career.
+SALARY_BY_LEVEL = {"Intern": (15_000, 45_000), "Junior": (60_000, 160_000), "Associate": (70_000, 170_000),
+                   "": (150_000, 380_000), "Senior": (350_000, 750_000)}
+SALARY_SCALE = {"role_ai_engineer": 1.25, "role_ml_engineer": 1.2, "role_mlops_engineer": 1.2, "role_fullstack_ai": 1.2,
+                "role_devsecops_engineer": 1.15, "role_cloud_engineer": 1.1, "role_cloud_devops": 1.1,
+                "role_data_scientist": 1.1, "role_blockchain_developer": 1.15, "role_product_manager": 1.1,
+                "role_it_support": 0.7, "role_qa_engineer": 0.85, "role_wordpress_developer": 0.8,
+                "role_technical_writer": 0.8, "role_network_engineer": 0.9, "role_game_developer": 0.9}
+SALARY_SHOWN = 0.7  # the rest say "Competitive", as many real adverts do
+
+
+def _salary(rng, level, role_id):
+    """(min, max) PKR a month, rounded to 5,000, or None when the post doesn't give one."""
+    if rng.random() > SALARY_SHOWN:
+        return None
+    low, high = SALARY_BY_LEVEL[level]
+    scale = SALARY_SCALE.get(role_id, 1.0) * rng.uniform(0.9, 1.1)
+    start = low + (high - low) * rng.uniform(0.0, 0.45)
+    end = start * rng.uniform(1.25, 1.6)
+    step = 5_000
+    lo, hi = int(start * scale / step) * step, int(min(end, high * 1.1) * scale / step) * step
+    return (lo, max(hi, lo + step))
+
+
+def _post(rng, title, skills_spec, duties, team, aliases, companies, number, about="", degree="", role_id=""):
     posted = _date(rng)
     progress = (posted - START).days / (END - START).days  # 0 at the start of the year, 1 at the end
     chosen = []
@@ -667,7 +691,8 @@ def _post(rng, title, skills_spec, duties, team, aliases, companies, number, abo
     # Level: a title that already has one ("Junior DBA") keeps it, otherwise one is drawn for role posts.
     own = next((w for w in LEVEL_WORDS if title.split()[0] == w), None)
     level = ("Junior" if own == "Trainee" else own) if own else (_weighted(rng, LEVELS) if team else "")
-    full_title = title if own or not level else f"{level} {title}"
+    # "Full Stack Developer Intern", "Junior Data Analyst" (interns are named after the title, as in real adverts)
+    full_title = title if own or not level else f"{title} Intern" if level == "Intern" else f"{level} {title}"
     experience, min_years = rng.choice(EXPERIENCE[level])
     kind = rng.choice(KINDS)
     setup = "Remote" if location == "Remote" else _weighted(rng, SETUPS)
@@ -700,7 +725,11 @@ def _post(rng, title, skills_spec, duties, team, aliases, companies, number, abo
     if nice:
         lines += ["", rng.choice(NICE_HEADINGS)]
         lines += [_line(rng, NICE, s, aliases) for s in nice]
-    lines += ["", f"Work setup: {setup}{'' if setup == 'Remote' else f', {location}'}.",
+    salary = _salary(rng, level, role_id) if team else None
+    pay = (f"Salary: PKR {salary[0]:,} to {salary[1]:,} a month." if salary else "Salary: Competitive.")
+    if level == "Intern":
+        pay = pay.replace("Salary:", "Stipend:")
+    lines += ["", f"Work setup: {setup}{'' if setup == 'Remote' else f', {location}'}.", pay,
               f"We offer {', '.join(rng.sample(BENEFITS, 3))}.", rng.choice(APPLY)]
     post = {
         "external_id": f"sjp_{number:04d}",
@@ -712,6 +741,9 @@ def _post(rng, title, skills_spec, duties, team, aliases, companies, number, abo
     }
     if team:
         post["experience"] = experience
+        post["work_setup"] = "Hybrid" if setup.startswith("Hybrid") else setup
+        post["job_type"] = "Internship" if level == "Intern" else "Full-time"
+        post["salary_min"], post["salary_max"] = salary if salary else (None, None)
     return post
 
 
@@ -733,7 +765,7 @@ def main() -> None:
     for role_id, spec in ROLES.items():
         for _ in range(POSTS_PER_ROLE[role_id]):
             posts.append(_post(rng, rng.choice(spec["titles"]), spec["skills"], spec["duties"], spec["team"],
-                               aliases, companies, len(posts) + 1, spec["about"], spec["degree"]))
+                               aliases, companies, len(posts) + 1, spec["about"], spec["degree"], role_id))
     for _ in range(OTHER_COUNT):
         title, skills, duties = rng.choice(OTHER_POSTS)
         posts.append(_post(rng, title, skills, duties, "", aliases, companies, len(posts) + 1))

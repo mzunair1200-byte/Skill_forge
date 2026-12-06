@@ -1,0 +1,2815 @@
+{
+ "source": {
+  "name": "ESCO (European Skills, Competences, Qualifications and Occupations)",
+  "publisher": "European Commission",
+  "url": "https://esco.ec.europa.eu",
+  "licence_note": "ESCO is free to reuse, including commercially, with the credit line 'ESCO, European Commission'. See https://esco.ec.europa.eu/en/about-esco/data-science-and-esco/terms-use",
+  "fetched_at": "2026-12-06",
+  "language": "en"
+ },
+ "threshold": 0.8,
+ "careers": {
+  "role_fullstack_ai": {
+   "title": "Full-Stack AI Engineer",
+   "esco_occupations": [
+    {
+     "title": "software developer",
+     "match": "closest"
+    },
+    {
+     "title": "ICT intelligent systems designer",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python",
+    "TypeScript"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_database_design",
+     "name": "Database Design",
+     "esco": "essential",
+     "esco_terms": [
+      "design database scheme"
+     ]
+    },
+    {
+     "skill_id": "sk_design_systems",
+     "name": "Design Systems",
+     "esco": "essential",
+     "esco_terms": [
+      "design process"
+     ]
+    },
+    {
+     "skill_id": "sk_nlp",
+     "name": "Natural Language Processing",
+     "esco": "essential",
+     "esco_terms": [
+      "natural language processing"
+     ]
+    },
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "essential",
+     "esco_terms": [
+      "project management"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "optional",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 165,
+   "unmatched": 136
+  },
+  "role_ml_engineer": {
+   "title": "Machine Learning Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT intelligent systems designer",
+     "match": "closest"
+    },
+    {
+     "title": "data scientist",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_data_cleaning",
+     "name": "Data Cleaning",
+     "esco": "essential",
+     "esco_terms": [
+      "perform data cleansing"
+     ]
+    },
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "essential",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_database_design",
+     "name": "Database Design",
+     "esco": "essential",
+     "esco_terms": [
+      "design database scheme"
+     ]
+    },
+    {
+     "skill_id": "sk_design_systems",
+     "name": "Design Systems",
+     "esco": "essential",
+     "esco_terms": [
+      "design process"
+     ]
+    },
+    {
+     "skill_id": "sk_nlp",
+     "name": "Natural Language Processing",
+     "esco": "essential",
+     "esco_terms": [
+      "natural language processing"
+     ]
+    },
+    {
+     "skill_id": "sk_statistics",
+     "name": "Statistics",
+     "esco": "essential",
+     "esco_terms": [
+      "statistics"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 118,
+   "unmatched": 101
+  },
+  "role_cloud_devops": {
+   "title": "DevOps Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT system administrator",
+     "match": "closest"
+    },
+    {
+     "title": "integration engineer",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Ansible",
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_backup_recovery",
+     "name": "Backup and Recovery",
+     "esco": "essential",
+     "esco_terms": [
+      "perform backups"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_embedded",
+     "name": "Embedded Systems",
+     "esco": "optional",
+     "esco_terms": [
+      "embedded systems"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "optional",
+     "esco_terms": [
+      "perform project management"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    }
+   ],
+   "esco_skills": 120,
+   "unmatched": 108
+  },
+  "role_data_scientist": {
+   "title": "Data Scientist",
+   "esco_occupations": [
+    {
+     "title": "data scientist",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Data Cleaning",
+    "Statistics"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "essential",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_database_design",
+     "name": "Database Design",
+     "esco": "essential",
+     "esco_terms": [
+      "design database scheme"
+     ]
+    }
+   ],
+   "esco_skills": 39,
+   "unmatched": 35
+  },
+  "role_frontend_architect": {
+   "title": "Frontend Developer",
+   "esco_occupations": [
+    {
+     "title": "user interface developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "CSS",
+    "JavaScript",
+    "TypeScript"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "essential",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_sass",
+     "name": "Sass",
+     "esco": "optional",
+     "esco_terms": [
+      "Sass"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 89,
+   "unmatched": 74
+  },
+  "role_backend_engineer": {
+   "title": "Backend Engineer",
+   "esco_occupations": [
+    {
+     "title": "software developer",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "essential",
+     "esco_terms": [
+      "project management"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 86,
+   "unmatched": 70
+  },
+  "role_mobile_developer": {
+   "title": "Mobile App Developer",
+   "esco_occupations": [
+    {
+     "title": "mobile application developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "UI/UX Design",
+    "iOS Development"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "essential",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 82,
+   "unmatched": 66
+  },
+  "role_data_analyst": {
+   "title": "Data Analyst",
+   "esco_occupations": [
+    {
+     "title": "data analyst",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Data Cleaning",
+    "Statistics"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "essential",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_cloud_architecture",
+     "name": "Cloud Architecture",
+     "esco": "optional",
+     "esco_terms": [
+      "cloud technologies"
+     ]
+    }
+   ],
+   "esco_skills": 45,
+   "unmatched": 41
+  },
+  "role_cybersecurity_analyst": {
+   "title": "Cybersecurity Analyst",
+   "esco_occupations": [
+    {
+     "title": "ICT security technician",
+     "match": "closest"
+    },
+    {
+     "title": "ethical hacker",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Penetration Testing",
+    "Python",
+    "Web Application Security"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_manual_testing",
+     "name": "Manual Testing",
+     "esco": "optional",
+     "esco_terms": [
+      "levels of software testing"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "optional",
+     "esco_terms": [
+      "perform project management"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 106,
+   "unmatched": 90
+  },
+  "role_data_engineer": {
+   "title": "Data Engineer",
+   "esco_occupations": [
+    {
+     "title": "data warehouse designer",
+     "match": "closest"
+    },
+    {
+     "title": "database developer",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Data Warehousing",
+    "Database Design",
+    "PostgreSQL",
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_backup_recovery",
+     "name": "Backup and Recovery",
+     "esco": "essential",
+     "esco_terms": [
+      "perform backups"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "optional",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_sql_server",
+     "name": "Microsoft SQL Server",
+     "esco": "optional",
+     "esco_terms": [
+      "SQL Server"
+     ]
+    },
+    {
+     "skill_id": "sk_mysql",
+     "name": "MySQL",
+     "esco": "optional",
+     "esco_terms": [
+      "MySQL"
+     ]
+    },
+    {
+     "skill_id": "sk_oracle_db",
+     "name": "Oracle Database",
+     "esco": "optional",
+     "esco_terms": [
+      "Oracle Relational Database"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    }
+   ],
+   "esco_skills": 197,
+   "unmatched": 166
+  },
+  "role_fullstack_developer": {
+   "title": "Full Stack Developer",
+   "esco_occupations": [
+    {
+     "title": "web developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "CSS",
+    "JavaScript",
+    "TypeScript"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_sass",
+     "name": "Sass",
+     "esco": "optional",
+     "esco_terms": [
+      "Sass"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_web_security",
+     "name": "Web Application Security",
+     "esco": "optional",
+     "esco_terms": [
+      "web application security threats"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 86,
+   "unmatched": 69
+  },
+  "role_ai_engineer": {
+   "title": "AI Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT intelligent systems designer",
+     "match": "closest"
+    },
+    {
+     "title": "software developer",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_database_design",
+     "name": "Database Design",
+     "esco": "essential",
+     "esco_terms": [
+      "design database scheme"
+     ]
+    },
+    {
+     "skill_id": "sk_design_systems",
+     "name": "Design Systems",
+     "esco": "essential",
+     "esco_terms": [
+      "design process"
+     ]
+    },
+    {
+     "skill_id": "sk_nlp",
+     "name": "Natural Language Processing",
+     "esco": "essential",
+     "esco_terms": [
+      "natural language processing"
+     ]
+    },
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "essential",
+     "esco_terms": [
+      "project management"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "optional",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 165,
+   "unmatched": 136
+  },
+  "role_mlops_engineer": {
+   "title": "MLOps Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT intelligent systems designer",
+     "match": "closest"
+    },
+    {
+     "title": "ICT system integration consultant",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_database_design",
+     "name": "Database Design",
+     "esco": "essential",
+     "esco_terms": [
+      "design database scheme"
+     ]
+    },
+    {
+     "skill_id": "sk_design_systems",
+     "name": "Design Systems",
+     "esco": "essential",
+     "esco_terms": [
+      "design process"
+     ]
+    },
+    {
+     "skill_id": "sk_nlp",
+     "name": "Natural Language Processing",
+     "esco": "essential",
+     "esco_terms": [
+      "natural language processing"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "optional",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "optional",
+     "esco_terms": [
+      "perform project management"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 117,
+   "unmatched": 103
+  },
+  "role_bi_analyst": {
+   "title": "BI Analyst",
+   "esco_occupations": [
+    {
+     "title": "data analyst",
+     "match": "closest"
+    },
+    {
+     "title": "business intelligence manager",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Data Cleaning",
+    "Data Modeling",
+    "Statistics"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_cloud_architecture",
+     "name": "Cloud Architecture",
+     "esco": "optional",
+     "esco_terms": [
+      "cloud technologies"
+     ]
+    },
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "optional",
+     "esco_terms": [
+      "project management"
+     ]
+    }
+   ],
+   "esco_skills": 96,
+   "unmatched": 89
+  },
+  "role_cloud_engineer": {
+   "title": "Cloud Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT system architect",
+     "match": "closest"
+    },
+    {
+     "title": "ICT system administrator",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_backup_recovery",
+     "name": "Backup and Recovery",
+     "esco": "essential",
+     "esco_terms": [
+      "perform backups"
+     ]
+    },
+    {
+     "skill_id": "sk_design_systems",
+     "name": "Design Systems",
+     "esco": "essential",
+     "esco_terms": [
+      "design information system",
+      "design process"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_database_design",
+     "name": "Database Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design database scheme"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 117,
+   "unmatched": 103
+  },
+  "role_devsecops_engineer": {
+   "title": "DevSecOps Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT security administrator",
+     "match": "closest"
+    },
+    {
+     "title": "ICT security technician",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "Python",
+    "Web Application Security"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "essential",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_backup_recovery",
+     "name": "Backup and Recovery",
+     "esco": "optional",
+     "esco_terms": [
+      "perform backups"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 103,
+   "unmatched": 89
+  },
+  "role_network_engineer": {
+   "title": "Network Engineer",
+   "esco_occupations": [
+    {
+     "title": "ICT network engineer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_cloud_architecture",
+     "name": "Cloud Architecture",
+     "esco": "essential",
+     "esco_terms": [
+      "cloud technologies"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode",
+      "iOS"
+     ]
+    }
+   ],
+   "esco_skills": 84,
+   "unmatched": 69
+  },
+  "role_it_support": {
+   "title": "IT Support / System Administrator",
+   "esco_occupations": [
+    {
+     "title": "ICT help desk agent",
+     "match": "same"
+    },
+    {
+     "title": "ICT system administrator",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Backup and Recovery"
+   ],
+   "suggestions": [],
+   "esco_skills": 66,
+   "unmatched": 65
+  },
+  "role_database_administrator": {
+   "title": "Database Administrator",
+   "esco_occupations": [
+    {
+     "title": "database administrator",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Backup and Recovery",
+    "Database Design",
+    "Microsoft SQL Server",
+    "MySQL",
+    "Oracle Database",
+    "PostgreSQL",
+    "Query Optimization"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_data_modeling",
+     "name": "Data Modeling",
+     "esco": "essential",
+     "esco_terms": [
+      "data models"
+     ]
+    },
+    {
+     "skill_id": "sk_system_design",
+     "name": "System Design",
+     "esco": "essential",
+     "esco_terms": [
+      "distributed computing"
+     ]
+    }
+   ],
+   "esco_skills": 53,
+   "unmatched": 44
+  },
+  "role_qa_engineer": {
+   "title": "QA / SQA Engineer",
+   "esco_occupations": [
+    {
+     "title": "software tester",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "JavaScript",
+    "Manual Testing",
+    "Python",
+    "Test Automation"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_system_design",
+     "name": "System Design",
+     "esco": "essential",
+     "esco_terms": [
+      "software architecture models"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 78,
+   "unmatched": 65
+  },
+  "role_android_developer": {
+   "title": "Android Developer",
+   "esco_occupations": [
+    {
+     "title": "mobile application developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Java",
+    "Object-Oriented Programming",
+    "UI/UX Design"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "essential",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode",
+      "iOS"
+     ]
+    }
+   ],
+   "esco_skills": 82,
+   "unmatched": 66
+  },
+  "role_ios_developer": {
+   "title": "iOS Developer",
+   "esco_occupations": [
+    {
+     "title": "mobile application developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Object-Oriented Programming",
+    "UI/UX Design",
+    "iOS Development"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "essential",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 82,
+   "unmatched": 66
+  },
+  "role_game_developer": {
+   "title": "Game Developer",
+   "esco_occupations": [
+    {
+     "title": "digital games developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "C#",
+    "C++",
+    "Object-Oriented Programming",
+    "Python",
+    "UI/UX Design"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 77,
+   "unmatched": 62
+  },
+  "role_ui_ux_designer": {
+   "title": "UI/UX Designer",
+   "esco_occupations": [
+    {
+     "title": "user interface designer",
+     "match": "same"
+    },
+    {
+     "title": "user experience analyst",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Design Systems",
+    "UI/UX Design",
+    "Wireframing and Prototyping"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_agile",
+     "name": "Agile and Scrum",
+     "esco": "optional",
+     "esco_terms": [
+      "Agile development"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_nlp",
+     "name": "Natural Language Processing",
+     "esco": "optional",
+     "esco_terms": [
+      "natural language processing"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    }
+   ],
+   "esco_skills": 132,
+   "unmatched": 118
+  },
+  "role_product_manager": {
+   "title": "Product Manager",
+   "esco_occupations": [
+    {
+     "title": "ICT product manager",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "Agile and Scrum",
+    "Wireframing and Prototyping"
+   ],
+   "suggestions": [],
+   "esco_skills": 48,
+   "unmatched": 46
+  },
+  "role_technical_writer": {
+   "title": "Technical Writer",
+   "esco_occupations": [
+    {
+     "title": "technical communicator",
+     "match": "same"
+    }
+   ],
+   "agreed": [],
+   "suggestions": [
+    {
+     "skill_id": "sk_css",
+     "name": "CSS",
+     "esco": "optional",
+     "esco_terms": [
+      "CSS"
+     ]
+    },
+    {
+     "skill_id": "sk_sass",
+     "name": "Sass",
+     "esco": "optional",
+     "esco_terms": [
+      "Sass"
+     ]
+    }
+   ],
+   "esco_skills": 40,
+   "unmatched": 38
+  },
+  "role_blockchain_developer": {
+   "title": "Blockchain Developer",
+   "esco_occupations": [
+    {
+     "title": "software developer",
+     "match": "closest"
+    }
+   ],
+   "agreed": [
+    "JavaScript",
+    "TypeScript"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_project_management",
+     "name": "Project Management",
+     "esco": "essential",
+     "esco_terms": [
+      "project management"
+     ]
+    },
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_iot",
+     "name": "Internet of Things (IoT)",
+     "esco": "optional",
+     "esco_terms": [
+      "Internet of Things"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 86,
+   "unmatched": 70
+  },
+  "role_wordpress_developer": {
+   "title": "WordPress / Shopify Developer",
+   "esco_occupations": [
+    {
+     "title": "web developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "CSS",
+    "JavaScript",
+    "PHP"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_cpp",
+     "name": "C++",
+     "esco": "optional",
+     "esco_terms": [
+      "C++"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_python",
+     "name": "Python",
+     "esco": "optional",
+     "esco_terms": [
+      "Python (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_sass",
+     "name": "Sass",
+     "esco": "optional",
+     "esco_terms": [
+      "Sass"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_web_security",
+     "name": "Web Application Security",
+     "esco": "optional",
+     "esco_terms": [
+      "web application security threats"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 86,
+   "unmatched": 69
+  },
+  "role_embedded_engineer": {
+   "title": "Embedded / IoT Engineer",
+   "esco_occupations": [
+    {
+     "title": "embedded systems software developer",
+     "match": "same"
+    }
+   ],
+   "agreed": [
+    "C++",
+    "Embedded Systems",
+    "Internet of Things (IoT)",
+    "Python"
+   ],
+   "suggestions": [
+    {
+     "skill_id": "sk_dotnet",
+     "name": ".NET",
+     "esco": "optional",
+     "esco_terms": [
+      "ASP.NET"
+     ]
+    },
+    {
+     "skill_id": "sk_ansible",
+     "name": "Ansible",
+     "esco": "optional",
+     "esco_terms": [
+      "Ansible"
+     ]
+    },
+    {
+     "skill_id": "sk_csharp",
+     "name": "C#",
+     "esco": "optional",
+     "esco_terms": [
+      "C#"
+     ]
+    },
+    {
+     "skill_id": "sk_java",
+     "name": "Java",
+     "esco": "optional",
+     "esco_terms": [
+      "Java (computer programming)"
+     ]
+    },
+    {
+     "skill_id": "sk_javascript",
+     "name": "JavaScript",
+     "esco": "optional",
+     "esco_terms": [
+      "JavaScript"
+     ]
+    },
+    {
+     "skill_id": "sk_oop",
+     "name": "Object-Oriented Programming",
+     "esco": "optional",
+     "esco_terms": [
+      "object-oriented modelling",
+      "use object-oriented programming"
+     ]
+    },
+    {
+     "skill_id": "sk_php",
+     "name": "PHP",
+     "esco": "optional",
+     "esco_terms": [
+      "PHP"
+     ]
+    },
+    {
+     "skill_id": "sk_r",
+     "name": "R",
+     "esco": "optional",
+     "esco_terms": [
+      "R"
+     ]
+    },
+    {
+     "skill_id": "sk_typescript",
+     "name": "TypeScript",
+     "esco": "optional",
+     "esco_terms": [
+      "TypeScript"
+     ]
+    },
+    {
+     "skill_id": "sk_ux_design",
+     "name": "UI/UX Design",
+     "esco": "optional",
+     "esco_terms": [
+      "design user interface"
+     ]
+    },
+    {
+     "skill_id": "sk_ios",
+     "name": "iOS Development",
+     "esco": "optional",
+     "esco_terms": [
+      "Xcode"
+     ]
+    }
+   ],
+   "esco_skills": 74,
+   "unmatched": 58
+  }
+ }
+}

@@ -21,6 +21,7 @@ SORTS = ("match", "newest")
 _YEARS = re.compile(r"\b(\d{1,2})\s*(?:\+|plus)?\s*(?:(?:to|-|–)\s*(\d{1,2})\s*)?years?\b", re.I)
 _INTERN = re.compile(r"\b(?:intern|internship)\b", re.I)
 _ENTRY = re.compile(r"\b(?:junior|associate|graduate|trainee|entry[- ]level|fresh(?:er)?)\b", re.I)
+_SETUP = re.compile(r"work setup:\s*(remote|on-site|onsite|hybrid)", re.I)
 _SENIOR = re.compile(r"\b(?:senior|sr\.?|lead|principal|staff)\b", re.I)
 
 
@@ -44,6 +45,20 @@ def experience_needed(title: str, description: str) -> str:
         return f"Senior, {years}" if years else "Senior"
     return years or "Not stated"
 
+def work_setup(location: str, description: str) -> str | None:
+    """"On-site", "Hybrid" or "Remote", read from the post (Phase F5 job cards); None when the post doesn't say."""
+    m = _SETUP.search(description)
+    if m:
+        word = m.group(1).lower()
+        return "Remote" if word == "remote" else "Hybrid" if word == "hybrid" else "On-site"
+    return "Remote" if location.strip().lower() == "remote" else None
+
+
+def job_type(title: str, experience: str) -> str:
+    """"Internship" or "Full-time" (the sample posts are all one or the other)."""
+    return "Internship" if _INTERN.search(title) or experience.lower().startswith("internship") else "Full-time"
+
+
 @dataclass
 class BoardSkill:
     skill_id: str
@@ -63,6 +78,10 @@ class BoardPost:
     experience: str
     sample_data: bool
     skills: list[BoardSkill] = field(default_factory=list)
+    work_setup: str | None = None  # On-site | Hybrid | Remote
+    job_type: str = "Full-time"  # Full-time | Internship
+    salary_min: int | None = None  # PKR a month (sample data: invented)
+    salary_max: int | None = None
     description: str = ""
 
     @property
@@ -104,6 +123,11 @@ def _to_post(row: JobPosting, names: dict[str, str], roles: dict[str, str], have
         sample_data=row.source_id in synthetic,
         skills=[BoardSkill(sid, names[sid], sid in have) for sid in row.skill_ids or [] if sid in names],
         description=row.description if with_text else "",
+        # stored fields first (Phase F5 data); older data: read from the post
+        work_setup=row.work_setup or work_setup(row.location, row.description),
+        job_type=row.job_type or job_type(row.title, row.experience or experience_needed(row.title, row.description)),
+        salary_min=row.salary_min,
+        salary_max=row.salary_max,
     )
 
 

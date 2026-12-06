@@ -55,6 +55,11 @@ class JobPosting(Base):
     description: Mapped[str] = mapped_column(Text)
     # Phase F3c: what the post asks for in plain words ("1 to 3 years", "Fresh graduates welcome"); "" = not given
     experience: Mapped[str] = mapped_column(String(60), default="")
+    # Phase F5 job cards (optional in the file): On-site | Hybrid | Remote, Full-time | Internship, PKR a month
+    work_setup: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    job_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    salary_min: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    salary_max: Mapped[int | None] = mapped_column(Integer, nullable=True)
     skill_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
 
     source: Mapped[DataSource] = relationship(back_populates="postings")

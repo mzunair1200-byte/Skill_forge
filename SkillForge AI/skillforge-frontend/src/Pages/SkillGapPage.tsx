@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Banknote, Briefcase, Clock, MapPin } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { PageId } from '../Components/Layout/AppShell';
 import SkillGapTable from '../Components/Gaps/SkillGapTable';
 import MarketInsightsPanel from '../Components/Gaps/MarketInsightsPanel';
 import GapCategoryChart from '../Components/Gaps/GapCategoryChart';
-import JobBoard, { HaveMeter } from '../Components/Gaps/JobBoard';
+import JobBoard, { CompanyLogo, HaveMeter, JobTag } from '../Components/Gaps/JobBoard';
 import DisclaimerBanner from '../Components/Layout/DisclaimerBanner';
 import AgentLoader from '../Components/Common/AgentLoader';
 import ErrorAlert from '../Components/Common/ErrorAlert';
@@ -13,7 +13,7 @@ import NeedsResume from '../Components/Common/NeedsResume';
 import StepFooter from '../Components/Journey/StepFooter';
 import { Badge, Button, Card, PageHeader, SelectField } from '../Components/UI/primitives';
 import { stepLabel } from '../utils/journey';
-import { formatPostDate, gapSummaryText } from '../utils/gaps';
+import { experienceLabel, formatPostDate, gapSummaryText, salaryLabel } from '../utils/gaps';
 import { cx, inputClass } from '../utils/ui';
 import { useCountUp, useMounted } from '../utils/motion';
 import type { JobPost, SkillGapReport } from '../API_Client/types';
@@ -146,15 +146,28 @@ const PostHeader: React.FC<{ post: JobPost; onBack: () => void }> = ({ post, onB
       Back to job posts
     </button>
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+      <div className="flex min-w-0 items-start gap-4">
+      <CompanyLogo name={post.company} size="lg" />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-2xl font-medium tracking-tight">{post.title}</h2>
           {post.sample_data && <Badge tone="outline">Sample post</Badge>}
         </div>
-        <p className="mt-1.5 text-sm text-fg-muted">
-          {[post.company, post.location, post.experience === 'Not stated' ? 'Experience not stated' : post.experience, `Posted ${formatPostDate(post.posted_at)}`].join(' · ')}
-          {post.role_title ? ` · Career: ${post.role_title}` : ''}
+        <p className="mt-1 text-sm text-fg-muted">
+          {post.company} <span aria-hidden="true">·</span> {post.location}
         </p>
+        <ul className="mt-2.5 flex flex-wrap gap-1.5 text-[12px]" aria-label="About this job">
+          {post.work_setup && <JobTag icon={MapPin}>{post.work_setup}</JobTag>}
+          <JobTag icon={Briefcase}>{post.job_type ?? 'Full-time'}</JobTag>
+          <JobTag icon={Clock}>{experienceLabel(post.experience)}</JobTag>
+          {salaryLabel(post.salary_min, post.salary_max, post.job_type) && (
+            <JobTag icon={Banknote}>{salaryLabel(post.salary_min, post.salary_max, post.job_type)}</JobTag>
+          )}
+        </ul>
+        <p className="mt-2 text-[13px] text-fg-subtle">
+          Posted {formatPostDate(post.posted_at)}{post.role_title ? ` · Career: ${post.role_title}` : ''}
+        </p>
+      </div>
       </div>
       <HaveMeter have={post.have_count} total={post.skill_count} />
     </div>

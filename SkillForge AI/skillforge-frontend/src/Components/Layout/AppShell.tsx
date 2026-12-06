@@ -260,6 +260,18 @@ export const AppShell: React.FC<AppShellProps> = ({ activePage, onNavigate, chil
               Use example data
             </button>
           )}
+          {/* Example data is remembered in the browser, so say so on every page with a one-click way back
+              (a teammate thought the job board had shrunk to 8 posts: it was the example data). */}
+          {mockMode && (
+            <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+              <span>
+                <span className="font-semibold">You’re looking at example data.</span> Nothing here is yours and nothing is saved to the server.
+              </span>
+              <button type="button" onClick={() => toggleMockMode(false)} className={buttonClass('secondary', 'sm')}>
+                Use my real data
+              </button>
+            </div>
+          )}
           {/* Phase M1: every page builds itself (named cursors drag out each section); off under reduced motion. */}
           <BuildStage pageKey={activePage}>{children}</BuildStage>
         </main>

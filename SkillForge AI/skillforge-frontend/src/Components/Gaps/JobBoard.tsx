@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Search } from 'lucide-react';
+import { ArrowUpRight, Banknote, Briefcase, Check, Clock, MapPin, Search } from 'lucide-react';
 import type { CareerRole, JobPost, JobPostList, JobPostSort } from '../../API_Client/types';
 import * as api from '../../API_Client/skillforgeApi';
 import ErrorAlert from '../Common/ErrorAlert';
 import EmptyState from '../Common/EmptyState';
-import { Badge, Button, SelectField } from '../UI/primitives';
+import { Button, SelectField } from '../UI/primitives';
 import { cx, inputClass } from '../../utils/ui';
 import { staggerStyle } from '../../utils/motion';
-import { formatPostDate } from '../../utils/gaps';
+import { companyInitials, experienceLabel, formatPostDate, logoTone, postedAgo, salaryLabel } from '../../utils/gaps';
 
 interface JobBoardProps {
   profileId: string;
@@ -20,9 +20,12 @@ interface JobBoardProps {
 const PAGE_SIZE = 12;
 const CHIPS_SHOWN = 6;
 
-/** How much of a post's skill list the user has, as a small bar and words. */
-export const HaveMeter: React.FC<{ have: number; total: number }> = ({ have, total }) => (
-  <div className="flex min-w-36 flex-col items-end gap-1.5">
+/** How much of a post's skill list the user has, as a small bar and words (`inline`: one row, for the card footer). */
+export const HaveMeter: React.FC<{ have: number; total: number; inline?: boolean }> = ({ have, total, inline = false }) => (
+  <div className={inline ? 'flex items-center gap-2.5' : 'flex min-w-36 flex-col items-end gap-1.5'}>
+    <span className="flex h-1.5 w-24 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
+      <span className="h-full rounded-full bg-accent" style={{ width: `${total ? (have / total) * 100 : 0}%` }} />
+    </span>
     <span className="text-[13px] text-fg-muted">
       {total ? (
         <>
@@ -32,10 +35,28 @@ export const HaveMeter: React.FC<{ have: number; total: number }> = ({ have, tot
         'No skills listed'
       )}
     </span>
-    <span className="flex h-1.5 w-32 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-      <span className="h-full rounded-full bg-accent" style={{ width: `${total ? (have / total) * 100 : 0}%` }} />
-    </span>
   </div>
+);
+
+/** Square logo tile with the company's initials (the sample companies are made up and have no logos). */
+export const CompanyLogo: React.FC<{ name: string; size?: 'md' | 'lg' }> = ({ name, size = 'md' }) => (
+  <span
+    aria-hidden="true"
+    className={cx(
+      'flex shrink-0 items-center justify-center rounded-xl font-semibold tracking-tight',
+      size === 'lg' ? 'h-14 w-14 text-lg' : 'h-11 w-11 text-sm',
+      logoTone(name)
+    )}
+  >
+    {companyInitials(name)}
+  </span>
+);
+
+export const JobTag: React.FC<{ icon: React.ElementType; children: React.ReactNode }> = ({ icon: Icon, children }) => (
+  <li className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-0.5 text-fg-muted">
+    <Icon size={12} aria-hidden="true" />
+    {children}
+  </li>
 );
 
 /**
@@ -179,48 +200,65 @@ export const JobBoard: React.FC<JobBoardProps> = ({ profileId, roles, skillsKey,
             return (
               <li key={p.posting_id} style={staggerStyle(Math.min(i, 11))}>
                 {/* The whole card is clickable through the button's stretched ::after (valid HTML: no lists in a button). */}
-                <article className="group relative flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-line-strong hover:bg-soft">
-                  <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold">{p.title}</h3>
-                        {p.sample_data && <Badge tone="outline">Sample post</Badge>}
+                {/* Phase F5: laid out like a listing on a job site; the whole card opens the job (stretched button). */}
+                <article className="group relative flex gap-4 rounded-2xl border border-line bg-surface p-4 transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-[0_6px_20px_-12px_rgb(0_0_0/0.25)] sm:p-5">
+                  <CompanyLogo name={p.company} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="text-base font-semibold leading-snug group-hover:underline group-hover:underline-offset-2">{p.title}</h3>
+                        <p className="mt-0.5 text-sm text-fg-muted">
+                          {p.company} <span aria-hidden="true">·</span> {p.location}
+                        </p>
                       </div>
-                      <p className="mt-1 text-[13px] text-fg-muted">
-                        {[p.company, p.location, p.experience === 'Not stated' ? 'Experience not stated' : p.experience, `Posted ${formatPostDate(p.posted_at)}`].join(' · ')}
-                      </p>
+                      <span className="shrink-0 whitespace-nowrap text-[12px] text-fg-subtle" title={`Posted ${formatPostDate(p.posted_at)}`}>
+                        {postedAgo(p.posted_at)}
+                      </span>
                     </div>
-                    <HaveMeter have={p.have_count} total={p.skill_count} />
-                  </div>
-                  {shown.length > 0 && (
-                    <ul className="flex flex-wrap gap-1.5" aria-label="Skills in this post">
-                      {shown.map((s) => (
-                        <li
-                          key={s.skill_id}
-                          className={cx(
-                            'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                            s.have ? 'bg-subtle text-fg' : 'border border-line text-fg-muted'
-                          )}
-                        >
-                          {s.have && <Check size={12} aria-hidden="true" />}
-                          {s.name}
-                          <span className="sr-only">{s.have ? ' (you have it)' : ' (you don’t have it yet)'}</span>
-                        </li>
-                      ))}
-                      {p.skills.length > shown.length && (
-                        <li className="px-1 py-0.5 text-xs text-fg-subtle">+{p.skills.length - shown.length} more</li>
+                    <ul className="flex flex-wrap gap-1.5 text-[12px]" aria-label="About this job">
+                      {p.work_setup && <JobTag icon={MapPin}>{p.work_setup}</JobTag>}
+                      <JobTag icon={Briefcase}>{p.job_type ?? 'Full-time'}</JobTag>
+                      <JobTag icon={Clock}>{experienceLabel(p.experience)}</JobTag>
+                      {salaryLabel(p.salary_min, p.salary_max, p.job_type) && (
+                        <JobTag icon={Banknote}>{salaryLabel(p.salary_min, p.salary_max, p.job_type)}</JobTag>
                       )}
                     </ul>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onOpen(p)}
-                    aria-label={`Check my skills for ${p.title} at ${p.company}`}
-                    className="inline-flex items-center gap-1 self-start rounded-md text-sm font-semibold underline-offset-2 after:absolute after:inset-0 after:rounded-2xl group-hover:underline"
-                  >
-                    Check my skills for this job
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </button>
+                    {shown.length > 0 && (
+                      <ul className="flex flex-wrap gap-1.5" aria-label="Skills in this post">
+                        {shown.map((s) => (
+                          <li
+                            key={s.skill_id}
+                            className={cx(
+                              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium',
+                              s.have ? 'bg-success-soft text-success' : 'bg-subtle text-fg-muted'
+                            )}
+                          >
+                            {s.have && <Check size={12} aria-hidden="true" />}
+                            {s.name}
+                            <span className="sr-only">{s.have ? ' (you have it)' : ' (you don’t have it yet)'}</span>
+                          </li>
+                        ))}
+                        {p.skills.length > shown.length && (
+                          <li className="px-1 py-0.5 text-xs text-fg-subtle">+{p.skills.length - shown.length} more</li>
+                        )}
+                      </ul>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3">
+                      <HaveMeter have={p.have_count} total={p.skill_count} inline />
+                      <div className="flex items-center gap-3">
+                        {p.sample_data && <span className="text-[12px] text-fg-subtle">Sample post</span>}
+                        <button
+                          type="button"
+                          onClick={() => onOpen(p)}
+                          aria-label={`View ${p.title} at ${p.company} and check my skills`}
+                          className="inline-flex items-center gap-1 rounded-md text-sm font-semibold text-accent-text underline-offset-2 after:absolute after:inset-0 after:rounded-2xl hover:underline"
+                        >
+                          View job
+                          <ArrowUpRight size={15} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </article>
               </li>
             );

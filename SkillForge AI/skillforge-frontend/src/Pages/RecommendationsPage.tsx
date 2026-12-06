@@ -9,18 +9,20 @@ import AgentLoader from '../Components/Common/AgentLoader';
 import ErrorAlert from '../Components/Common/ErrorAlert';
 import EmptyState from '../Components/Common/EmptyState';
 import NeedsResume from '../Components/Common/NeedsResume';
-import { Button, Card, PageHeader } from '../Components/UI/primitives';
-import { cx } from '../utils/ui';
+import { Button, Card, PageHeader, SelectField } from '../Components/UI/primitives';
 import { stepLabel } from '../utils/journey';
 
 interface RecommendationsPageProps {
   onNavigate: (page: PageId) => void;
 }
 
+const TOP_SHOWN = 6;
+
 export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavigate }) => {
   const { profile, hasSkillData, roles, recommendations, loadRecommendations, loading, error, selectedRoleId, roleChosen, careerGoalRoleId, setSelectedRoleId, chooseCareer } = useProfile();
   const needsResume = !!profile && !hasSkillData;
   const [category, setCategory] = useState('all');
+  const [showAll, setShowAll] = useState(false); // Phase F5: 29 careers, so the top ones first
   const [showTuning, setShowTuning] = useState(false);
   const [weights, setWeights] = useState<FactorWeights>(DEFAULT_WEIGHTS);
 
@@ -46,7 +48,12 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
   const leftOut = leftOutFactors(recommendations);
 
   const categories = ['all', ...Array.from(new Set(recommendations.map((r) => r.category)))];
-  const visible = category === 'all' ? ranked : ranked.filter((r) => r.category === category);
+  const inField = category === 'all' ? ranked : ranked.filter((r) => r.category === category);
+  // The top careers first; the target career always stays in view even when it ranks lower.
+  const isTargetRole = (roleId: string) => roleId === selectedRoleId && (roleChosen || roleId === careerGoalRoleId);
+  const visible = showAll || inField.length <= TOP_SHOWN
+    ? inField
+    : inField.filter((r, i) => i < TOP_SHOWN || isTargetRole(r.role_id));
 
   // Choosing a career completes this step; the learning plan is then built for it.
   const choose = (roleId: string) => {
@@ -106,22 +113,26 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
         </Card>
       )}
 
-      {categories.length > 2 && (
-        <div role="group" aria-label="Filter by field" className="flex flex-wrap gap-1.5">
-          {categories.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={category === c}
-              onClick={() => setCategory(c)}
-              className={cx(
-                'h-9 rounded-full px-3.5 text-sm font-medium transition-colors',
-                category === c ? 'bg-primary text-primary-fg' : 'border border-line text-fg-muted hover:bg-subtle'
-              )}
-            >
-              {c === 'all' ? 'All fields' : c}
-            </button>
-          ))}
+      {categories.length > 2 && !needsResume && recommendations.length > 0 && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <p className="text-sm text-fg-muted">
+            <span className="font-semibold text-fg">{inField.length}</span> {inField.length === 1 ? 'career' : 'careers'} ranked for you
+            {category !== 'all' && ` in ${category}`}
+          </p>
+          <SelectField
+            label="Field"
+            id="career-field"
+            className="w-full sm:w-64"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setShowAll(false);
+            }}
+          >
+            {categories.map((c) => (
+              <option key={c} value={c}>{c === 'all' ? 'All fields' : c}</option>
+            ))}
+          </SelectField>
         </div>
       )}
 
@@ -155,11 +166,16 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({ onNavi
               key={r.recommendation_id}
               defaultOpen={i === 0}
               recommendation={r}
-              isTarget={r.role_id === selectedRoleId && (roleChosen || r.role_id === careerGoalRoleId)}
+              isTarget={isTargetRole(r.role_id)}
               onSelectRole={choose}
               onViewGaps={viewGaps}
             />
           ))}
+          {inField.length > TOP_SHOWN && (
+            <Button variant="secondary" className="self-center" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+              {showAll ? 'Show fewer careers' : `Show all ${inField.length} careers`}
+            </Button>
+          )}
         </div>
       )}
 

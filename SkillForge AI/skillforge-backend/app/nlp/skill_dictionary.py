@@ -167,23 +167,31 @@ class SkillDictionary:
         word = normalize_text(term)
         if len(word) < 4 or (len(word) < 6 and (word in _EVERYDAY_WORDS or not word.isascii())):
             return None
+        # Speed (2026-12-06): remember each word's answer, and prepare the names once. Loading 2,410 job posts asked
+        # 21,218 times about 45 different words and re-normalised all 702 names each time (10 of the 11 minutes).
+        cache = self.__dict__.setdefault("_spelling_cache", {})
+        if word in cache:
+            return cache[word]
+        if "_spelling_terms" not in self.__dict__:
+            self._spelling_terms = [
+                (normalize_text(t.text), self.skills[t.skill_id]) for t in self._terms
+                if not (t.case_sensitive or self.skills[t.skill_id].case_sensitive)
+            ]
         limit = 2 if len(word) >= 9 else 1
         # 4-letter names sit too close to everyday words (aria/area, node/note, helm/help): short typos only match
         # names of 5+ letters
         min_other = 5 if len(word) < 6 else 6
         best: tuple[int, int, DictSkill] | None = None
-        for t in self._terms:
-            if t.case_sensitive or self.skills[t.skill_id].case_sensitive:
-                continue
-            other = normalize_text(t.text)
+        for other, skill in self._spelling_terms:
             if len(other) < min_other or abs(len(other) - len(word)) > limit:
                 continue
             if len(word) < 6 and other[0] != word[0]:
                 continue
             d = _typo_distance(word, other, limit)
             if d <= limit and (best is None or (d, len(other)) < best[:2]):
-                best = (d, len(other), self.skills[t.skill_id])
-        return best[2] if best else None
+                best = (d, len(other), skill)
+        cache[word] = best[2] if best else None
+        return cache[word]
 
     def vector(self, skill_id: str) -> np.ndarray | None:
         if self.embeddings is None or skill_id not in self._row:

@@ -165,3 +165,35 @@ def test_saved_run_records_weights(live_client, db, profile_id):
     assert "Left out: job demand and interest match" in run.rebalanced_note
     assert len(run.recommendations) == 29
     json.dumps(run.weights_used)  # stored as plain JSON
+
+
+# ---------- Phase F5: the explanation points to the user's own projects and jobs ----------
+
+def test_explanation_names_the_project_that_fits(live_client, profile_id):
+    _set_skills(live_client, profile_id, ["SQL", "Power BI", "Excel", "Data Visualization", "Python"])
+    base = f"/api/profiles/{profile_id}"
+    live_client.post(f"{base}/projects", json={"title": "Sales dashboard", "skills": ["Power BI", "SQL", "Excel"]},
+                     headers=auth())
+    live_client.post(f"{base}/experience", json={"title": "Data Intern", "organization": "Copperleaf Retail",
+                                                 "type": "internship",
+                                                 "description": "Built weekly reports with SQL and Excel."}, headers=auth())
+    recs = {r["role_id"]: r for r in _recommend(live_client, profile_id).json()}
+    bi = recs["role_bi_analyst"]["explanation"]
+    sentence = next(x for x in bi.split(". ") if x.startswith('Your project "Sales dashboard" used'))
+    assert sentence.endswith("which BI Analyst needs") and all(n in sentence for n in ("SQL", "Power BI", "Excel")), bi
+    # a career whose skills the project doesn't show gets no such sentence
+    assert "Your project" not in recs["role_game_developer"]["explanation"]
+
+
+def test_explanation_can_name_a_job_and_needs_two_shared_skills(live_client, profile_id):
+    _set_skills(live_client, profile_id, ["SQL", "Excel", "Python"])
+    live_client.post(f"/api/profiles/{profile_id}/experience",
+                     json={"title": "Data Intern", "organization": "Copperleaf Retail", "type": "internship",
+                           "description": "Built weekly reports with SQL and Excel."}, headers=auth())
+    live_client.post(f"/api/profiles/{profile_id}/projects", json={"title": "Calculator", "skills": ["Python"]},
+                     headers=auth())
+    recs = {r["role_id"]: r for r in _recommend(live_client, profile_id).json()}
+    analyst = recs["role_data_analyst"]["explanation"]
+    sentence = next(x for x in analyst.split(". ") if x.startswith("Your internship at Copperleaf Retail used"))
+    assert sentence.endswith("which Data Analyst needs") and "SQL" in sentence and "Excel" in sentence, analyst
+    assert "Calculator" not in analyst  # one shared skill is not enough to name a project

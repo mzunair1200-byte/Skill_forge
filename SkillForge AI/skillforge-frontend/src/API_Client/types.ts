@@ -275,6 +275,13 @@ export interface JobPost {
   role_title?: string | null;
   /** Plain words: "Entry level", "2+ years", "Not stated". */
   experience: string;
+  /** Phase F5 job cards: "On-site" | "Hybrid" | "Remote" (missing when the post doesn't say). */
+  work_setup?: string | null;
+  /** "Full-time" | "Internship". */
+  job_type?: string;
+  /** Monthly pay in PKR (sample data: invented). Missing = the post says "Competitive". */
+  salary_min?: number | null;
+  salary_max?: number | null;
   /** Synthetic sample post (always say so). */
   sample_data: boolean;
   skills: JobPostSkill[];

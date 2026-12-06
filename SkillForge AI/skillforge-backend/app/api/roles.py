@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import CareerRole, RoleSkill
 from app.schemas.role import CareerRoleOut
+from app.services.esco import esco_for
 
 router = APIRouter(prefix="/roles", tags=["roles"])
 
@@ -30,6 +31,7 @@ def list_roles(db: Session = Depends(get_db)) -> list[CareerRoleOut]:
             months_max=r.months_max,
             related_roles=r.related_roles or [],
             leads_to=r.leads_to or [],
+            esco=esco_for(r.role_id),
         )
         for r in roles
     ]

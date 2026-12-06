@@ -74,6 +74,18 @@ def rescaled_weights(used: list[str], config: ScoringConfig = SCORING) -> dict[s
     return {f: config.REC_WEIGHTS[f] / total for f in used}
 
 
+EVIDENCE_MIN_SKILLS = 2  # a project or job is named only when it shows at least this many of the career's skills
+WORK_LABEL = {"job": "Your job", "internship": "Your internship", "freelance": "Your freelance work",
+              "research": "Your research"}
+
+
+@dataclass
+class WorkItem:
+    """A project or a job from the profile, with the dictionary skills it shows (Phase F5)."""
+    label: str  # 'Your project "Sales dashboard"', "Your internship at Brightpath Labs"
+    skills: list[str]  # skill names, in the order found
+
+
 def _join(names: list[str]) -> str:
     if len(names) <= 1:
         return "".join(names)
@@ -173,9 +185,52 @@ class RecommendationService:
         scores.sort(key=lambda s: (-s.final, -s.skill_match, s.role.title))
         return scores
 
+    # ---------- evidence from projects and experience (Phase F5) ----------
+
+    def work_items(self, profile: Profile) -> list[WorkItem]:
+        """Projects and jobs with the skills each one shows. Projects: their skill list (from the resume or typed by
+        the user) plus skills named in the text; jobs: skills named in the title and description."""
+        extractor = getattr(self.gap_service, "extractor", None)
+
+        def named_in(text: str) -> list[str]:
+            if extractor is None or not text.strip():
+                return []
+            out: list[str] = []
+            for cand in extractor.find_exact(text, "projects"):
+                skill = self.dictionary.get(cand.skill_id or "")
+                if skill and skill.name not in out:
+                    out.append(skill.name)
+            return out
+
+        items: list[WorkItem] = []
+        for proj in profile.projects:
+            names: list[str] = []
+            for raw in list(proj.skills or []) + named_in(f"{proj.title}. {proj.description}"):
+                skill = self.dictionary.lookup(raw)
+                name = skill.name if skill else raw
+                if name not in names:
+                    names.append(name)
+            items.append(WorkItem(f'Your project "{proj.title}"', names))
+        for job in profile.experience:
+            where = f" at {job.organization}" if job.organization else f" as {job.title}"
+            items.append(WorkItem(f"{WORK_LABEL.get(job.type, 'Your job')}{where}",
+                                  named_in(f"{job.title}. {job.description}")))
+        return [i for i in items if i.skills]
+
+    @staticmethod
+    def best_evidence(have: list[str], items: list[WorkItem]) -> tuple[WorkItem, list[str]] | None:
+        """The project or job that shows the most skills the user has for this career (at least EVIDENCE_MIN_SKILLS)."""
+        best: tuple[WorkItem, list[str]] | None = None
+        for item in items:
+            shared = [name for name in have if name in item.skills]  # career order: most important first
+            if len(shared) >= EVIDENCE_MIN_SKILLS and (best is None or len(shared) > len(best[1])):
+                best = (item, shared)
+        return best
+
     # ---------- explanation ----------
 
-    def explain(self, s: RoleScore, profile: Profile, used: list[str], sample_data: bool) -> str:
+    def explain(self, s: RoleScore, profile: Profile, used: list[str], sample_data: bool,
+                work: list[WorkItem] | None = None) -> str:
         title = s.role.title
         sentences: list[str] = []
         if s.have:
@@ -183,6 +238,10 @@ class RecommendationService:
                 f"You already have {len(s.have)} of the {s.total_skills} skills {title} asks for, "
                 f"including {_join(s.have[:3])}."
             )
+            evidence = self.best_evidence(s.have, work or [])
+            if evidence:  # Phase F5: point to the user's own work, not only to a skill list
+                item, shared = evidence
+                sentences.append(f"{item.label} used {_join(shared[:3])}, which {title} needs.")
         else:
             sentences.append(f"You don't have any of the {s.total_skills} skills {title} asks for yet.")
         if s.partly:
@@ -211,6 +270,7 @@ class RecommendationService:
         weights = rescaled_weights(used, self.config) if used else {}
         left_out = [FACTOR_LABEL[f] for f in FACTORS if f not in used]
         sample_data = bool(db.scalars(select(RoleMarketStat.synthetic_only)).first())
+        work = self.work_items(profile)
 
         run = RecommendationRun(
             run_id=new_id("run"),
@@ -232,7 +292,7 @@ class RecommendationService:
                 semantic_score=round(100 * s.semantic, 1),
                 demand_score=round(100 * s.market_demand, 1) if "market_demand" in used else None,
                 interest_score=round(100 * s.interest, 1) if "interest" in used else None,
-                explanation=self.explain(s, profile, used, sample_data),
+                explanation=self.explain(s, profile, used, sample_data, work),
                 top_matching_skills=s.have[:5],
                 key_missing_skills=s.missing[:5],
             )

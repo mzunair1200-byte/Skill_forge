@@ -20,6 +20,10 @@ class JobPostOut(BaseModel):
     role_id: str | None = None  # the SkillForge career this title maps to, if any
     role_title: str | None = None
     experience: str  # plain words: "Entry level", "2+ years", "Not stated"
+    work_setup: str | None = None  # On-site | Hybrid | Remote (Phase F5 job cards)
+    job_type: str = "Full-time"  # Full-time | Internship
+    salary_min: int | None = None  # PKR a month; sample data: invented
+    salary_max: int | None = None
     sample_data: bool  # True = synthetic sample post (always say so in the app)
     skills: list[JobPostSkillOut]
     have_count: int
@@ -30,6 +34,7 @@ class JobPostOut(BaseModel):
         return cls(
             posting_id=p.posting_id, title=p.title, company=p.company, location=p.location, posted_at=p.posted_at,
             role_id=p.role_id, role_title=p.role_title, experience=p.experience, sample_data=p.sample_data,
+            work_setup=p.work_setup, job_type=p.job_type, salary_min=p.salary_min, salary_max=p.salary_max,
             skills=[JobPostSkillOut(**vars(s)) for s in p.skills], have_count=p.have_count, skill_count=p.skill_count,
         )
 

@@ -54,6 +54,18 @@ def _list(client, pid, **params):
     return res.json()
 
 
+def test_work_setup_and_job_type():
+    from app.services.market.job_board import job_type, work_setup
+
+    assert work_setup("Lahore", "...\nWork setup: Hybrid (3 days a week in the office), Lahore.") == "Hybrid"
+    assert work_setup("Karachi", "Work setup: On-site, Karachi.") == "On-site"
+    assert work_setup("Remote", "No setup line") == "Remote"
+    assert work_setup("Lahore", "No setup line") is None
+    assert job_type("Data Analyst Intern", "") == "Internship"
+    assert job_type("Junior Data Analyst", "Internship (3 to 6 months)") == "Internship"
+    assert job_type("Junior Data Analyst", "Fresh graduates welcome") == "Full-time"
+
+
 @pytest.mark.parametrize("title, text, expected", [
     ("Data Analyst Intern", "1+ years", "Internship"),
     ("Junior Data Analyst", "1+ years of SQL", "Entry level"),

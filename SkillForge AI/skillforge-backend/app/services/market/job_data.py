@@ -130,6 +130,13 @@ def read_job_file(path: Path) -> tuple[dict, list[dict]]:
             problems.append(f"post {n}: posted_at must be a date like 2026-03-14")
         if len(post["description"]) < 50:
             problems.append(f"post {n}: description is too short to read skills from")
+        for key in ("salary_min", "salary_max"):
+            if post.get(key) is not None and (not isinstance(post[key], int) or post[key] < 0):
+                problems.append(f"post {n}: {key} must be a whole number of rupees a month")
+        if post.get("salary_min") and post.get("salary_max") and post["salary_max"] < post["salary_min"]:
+            problems.append(f"post {n}: salary_max is below salary_min")
+        if post.get("work_setup") not in (None, "On-site", "Hybrid", "Remote"):
+            problems.append(f"post {n}: work_setup must be On-site, Hybrid or Remote")
         if "experience" in post and (not isinstance(post["experience"], str) or len(post["experience"]) > 60):
             problems.append(f"post {n}: experience must be short text such as \"1 to 3 years\"")
     if problems:
@@ -277,6 +284,10 @@ def load_job_posts(
             posted_at=date.fromisoformat(post["posted_at"]),
             description=post["description"],
             experience=str(post.get("experience", "")).strip()[:60],
+            work_setup=post.get("work_setup"),
+            job_type=post.get("job_type"),
+            salary_min=post.get("salary_min"),
+            salary_max=post.get("salary_max"),
             skill_ids=skills,
         ))
         summary.stored += 1
